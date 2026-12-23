@@ -187,6 +187,9 @@ dd { margin: 0; text-align: right; }
 .shapes .mini span i.a { height: 10px; width: 70%; }
 
 footer { background: var(--shell); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; font-size: 14px; }
+.give { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.give p { font-size: 16px; color: var(--text); }
+#coffee { color: var(--acc); }
 #toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 8px; background: var(--text); color: #161b26; font-weight: 600; visibility: hidden; }
 #toast.on { visibility: visible; }
 
@@ -198,12 +201,13 @@ footer { background: var(--shell); border-top: 1px solid var(--line); display: f
   .feat ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .top { flex-wrap: wrap; }
   nav { order: 3; width: 100%; justify-content: space-between; }
-  .top .seg { margin-left: auto; }
+  #coffee { margin-left: auto; padding-inline: 12px; }
 }
 @media (max-width: 520px) {
   .feat ul { grid-template-columns: minmax(0, 1fr); }
   nav a { padding-inline: 8px; font-size: 15px; }
   .hide-s { display: none; }
+  #coffee span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   td, th { padding-inline: 4px; }
   .grp input { width: 130px; }
   td .ic { display: none; }

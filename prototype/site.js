@@ -248,7 +248,9 @@
     $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
     $("#view").innerHTML = PAGES[view]();
-    $("#foot").innerHTML = `<p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("Prototipo: precios y ofertas inventados", "Prototype: invented prices and offers")} · © ${new Date().getFullYear()} Agio</p>`;
+    const cup = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1.500a2.500 2.500 0 010 5H17M8 3v2.500M12.500 3v2.500"/></svg>`;
+    $("#coffee").innerHTML = `${cup}<span>${L("Invítame un café", "Buy me a coffee")}</span>`;
+    $("#foot").innerHTML = `<div class="give"><p>${L("Agio es gratis. Si te sirve, puedes apoyarlo con lo que quieras en Ko-fi; no desbloquea nada.", "Agio is free. If it helps you, you can support it with any amount on Ko-fi; it unlocks nothing.")}</p><button class="main" type="button" data-do="coffee">${cup}${L("Invítame un café", "Buy me a coffee")}</button></div><p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("Prototipo: precios y ofertas inventados", "Prototype: invented prices and offers")} · © ${new Date().getFullYear()} Agio</p>`;
     for (const [k, y] of tops) { const x = $(`[data-keep="${k}"]`); if (x) x.scrollTop = y; }
     const back = f && document.getElementById(f);
     if (back) { back.focus({ preventScroll: true }); try { if (at !== null) back.setSelectionRange(at, at); } catch { /* same */ } }
@@ -282,6 +284,7 @@
     else if (d.style) { style = d.style; const y = scrollY; draw(); scrollTo(0, y); }
     else if (d.copyskin) { const s = ALL.find((x) => x.id === d.copyskin); copy(code(fromSkin(s)), L(`«${s.name}» copiada. Pégala en Agio.`, `“${s.name}” copied. Paste it into Agio.`)); }
     else if (d.edit) { mine = fromSkin(ALL.find((x) => x.id === d.edit)); store.set("skin", mine); draw(); scrollTo(0, 0); }
+    else if (d.do === "coffee") toast(L("Aquí se abrirá la página de Ko-fi cuando exista la cuenta.", "This will open the Ko-fi page once the account exists."));
     else if (d.do === "paste") { pasting = !pasting; draw(); $("#listText")?.focus(); }
     else if (d.do === "new") { lists.push({ name: L("Lista nueva", "New list"), items: [], groups: [] }); cur = lists.length - 1; gone = null; save(); draw(); $("#listName").select(); }
     else if (d.do === "drop") { gone = { at: cur, list: lists[cur] }; lists.splice(cur, 1); cur = Math.max(0, cur - 1); save(); draw(); }
