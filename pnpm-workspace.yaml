@@ -1,0 +1,4 @@
+# wrangler needs the install scripts of these two.
+allowBuilds:
+  esbuild: true
+  workerd: true

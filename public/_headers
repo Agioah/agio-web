@@ -1,0 +1,8 @@
+# Security headers of the agioah.com landing page (Cloudflare Static Assets `_headers`).
+# The page loads only its own files; its one inline <script> and <style> are allowed by hash.
+# Changing either block changes its hash: recompute it (sha256, base64) and update the policy below.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-Sez1a2b+UV8c3TZLTvTRab9OZY4F5yonTnQUMdcxiCw='; style-src 'self' 'sha256-EXtHUDYVKVPBg849X87sh+w+uIDeaO99WfqfNDQgAks='; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY

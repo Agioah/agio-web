@@ -1,0 +1,14 @@
+{
+  // The agioah.com website: static files only, served by Cloudflare. Deploy with `mise run deploy`.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agio-site",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": false,
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    { "pattern": "agioah.com", "custom_domain": true },
+    { "pattern": "www.agioah.com", "custom_domain": true }
+  ]
+}
