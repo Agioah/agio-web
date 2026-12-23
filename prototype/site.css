@@ -98,7 +98,10 @@ tr.sel td { background: var(--raised); }
 .money { white-space: nowrap; }
 .money i { font-style: normal; color: var(--gold); }
 .money i.s { color: #c3cad6; }
-td input { width: 92px; text-align: right; }
+.grp td { padding-top: 14px; }
+.grp input { width: 220px; font-weight: 700; }
+.grp small { margin-right: auto; color: var(--dim); }
+.mv { width: 170px; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
 .found { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -133,6 +136,6 @@ footer { background: var(--shell); border-top: 1px solid var(--line); display: f
   nav a { padding-inline: 8px; font-size: 15px; }
   .hide-s { display: none; }
   td, th { padding-inline: 4px; }
-  td input { width: 70px; padding-inline: 6px; }
+  .grp input { width: 130px; }
   td .ic { display: none; }
 }

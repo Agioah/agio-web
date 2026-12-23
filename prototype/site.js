@@ -68,33 +68,39 @@
   const dots = (list, on) => `<div class="dots">${list.map((s) => `<button type="button" class="dot" data-skin="${s.id}" style="${vars(s)}" aria-pressed="${s.id === on}" aria-label="${esc(s.name)}" title="${esc(s.name)}"><i></i></button>`).join("")}</div>`;
 
   // ---- Lists ----
+  // As in the addon: a list holds items and named groups of items, with no amount and no maximum price.
   const SAMPLE = [
-    { name: "Encantamiento", items: [{ id: 16204, want: 40, max: 13500 }, { id: 16203, want: 10, max: 130000 }, { id: 12363, want: 4, max: 290000 }] },
-    { name: "Alquimia de raid", items: [{ id: 13468, want: 5, max: 900000 }, { id: 13464, want: 60, max: 35000 }, { id: 7080, want: 20, max: 40000 }] },
+    { name: "Gemas", items: [12361, 12364], groups: [{ name: "Encantamiento", items: [12363, 16204, 16203] }] },
+    { name: "Farmeo de telas", items: [], groups: [{ name: "Telas", items: [14047, 14227] }, { name: "Cueros", items: [8170] }] },
   ];
+  const text = (v, or) => String(v || or).trim().slice(0, 60) || or;
+  // Any stored or pasted list in the page's own shape: nested groups become groups of the list, unknown items are counted.
+  const tidy = (l, miss = { n: 0 }) => {
+    const seen = new Set();
+    const ids = (a) => (Array.isArray(a) ? a : []).map((i) => i?.id ?? i).filter((id) => (itemOf(id) ? !seen.has(id) && seen.add(id) : (miss.n++, false)));
+    const walk = (a, deep = 0) => (Array.isArray(a) && deep < 8 ? a.flatMap((g) => [{ name: text(g?.name, L("Grupo", "Group")), items: ids(g?.items) }, ...walk(g?.groups, deep + 1)]) : []);
+    return { name: text(l?.name, L("Lista", "List")), items: ids(l?.items), groups: walk(l?.groups) };
+  };
   let lists = store.get("lists", SAMPLE), cur = 0, gone = null, query = "", pasting = false;
-  if (!Array.isArray(lists)) lists = SAMPLE;
+  lists = (Array.isArray(lists) ? lists : SAMPLE).map((l) => tidy(l));
   const save = () => store.set("lists", lists);
-  const exportList = (l) => JSON.stringify({ format: "agio-lists", version: 1, lists: [{ name: l.name, items: l.items.map((i) => ({ id: i.id, want: i.want || undefined, maxPrice: i.max || undefined })) }] });
-  const readLists = (text) => {
+  const count = (l) => l.items.length + l.groups.reduce((n, g) => n + g.items.length, 0);
+  const has = (l, id) => l.items.includes(id) || l.groups.some((g) => g.items.includes(id));
+  const drop = (l, id) => { for (const g of [l, ...l.groups]) g.items = g.items.filter((x) => x !== id); };
+  const exportList = (l) => { const items = (a) => a.map((id) => ({ id })); return JSON.stringify({ format: "agio-lists", version: 1, lists: [{ name: l.name, items: items(l.items), groups: l.groups.map((g) => ({ name: g.name, items: items(g.items) })) }] }); };
+  const readLists = (raw) => {
     let o;
-    try { o = JSON.parse(text); } catch { return null; }
+    try { o = JSON.parse(raw); } catch { return null; }
     if (!o || o.format !== "agio-lists" || o.version !== 1 || !Array.isArray(o.lists)) return null;
-    let skipped = 0;
-    const whole = (n) => (Number.isInteger(n) && n > 0 && n < 1e10 ? n : 0);
-    const flat = (n, deep = 0) => [...(Array.isArray(n?.items) ? n.items : []), ...(deep < 8 && Array.isArray(n?.groups) ? n.groups.flatMap((x) => flat(x, deep + 1)) : [])];
-    const out = o.lists.slice(0, 50).map((l) => ({
-      name: String(l?.name || L("Lista", "List")).slice(0, 60),
-      items: flat(l).flatMap((i) => (itemOf(i?.id) ? [{ id: i.id, want: whole(i.want), max: whole(i.maxPrice) }] : (skipped++, []))),
-    }));
-    return { out, skipped };
+    const miss = { n: 0 };
+    return { out: o.lists.slice(0, 50).map((l) => tidy(l, miss)), skipped: miss.n };
   };
   const addTo = (id) => {
-    if (!lists.length) lists.push({ name: L("Mi lista", "My list"), items: [] });
+    if (!lists.length) lists.push({ name: L("Mi lista", "My list"), items: [], groups: [] });
     cur = Math.min(cur, lists.length - 1);
     const l = lists[cur];
-    if (l.items.some((i) => i.id === id)) return toast(L(`Ya está en «${l.name}».`, `Already in “${l.name}”.`));
-    l.items.push({ id, want: 20, max: itemOf(id).min });
+    if (has(l, id)) return toast(L(`Ya está en «${l.name}».`, `Already in “${l.name}”.`));
+    l.items.push(id);
     save();
     toast(L(`Agregado a «${l.name}».`, `Added to “${l.name}”.`));
   };
@@ -127,7 +133,7 @@
       <section class="band feat"><h2>${L("Qué hace Agio dentro del juego", "What Agio does in the game")}</h2><ul>${[
         [L("Comprar con contexto", "Buy with context"), L("Cada oferta muestra cuánto cuesta frente al precio de mercado.", "Each offer shows its price against the market.")],
         [L("Vender", "Sell"), L("Ves la competencia y lo que recibirás después de la comisión.", "See the competition and what you get after the fee.")],
-        [L("Listas de compra", "Buy lists"), L("Cantidad y precio máximo por objeto, ordenados en grupos.", "Amount and maximum price per item, in groups.")],
+        [L("Listas de compra", "Buy lists"), L("Tus objetos ordenados en grupos, con su precio mínimo y su % de mercado.", "Your items in groups, with their lowest price and % of market.")],
         [L("Contabilidad", "Accounting"), L("Ventas, compras, depósitos y oro de tus personajes.", "Sales, purchases, deposits and gold of your characters.")],
         [L("Correo", "Mail"), L("Recoge lo vendido y lo comprado sin abrir carta por carta.", "Collect sales and purchases without opening each letter.")],
         [L("Profesiones y farmeo", "Professions and farming"), L("Cuánto cuesta fabricar y cuánto vale lo que juntas.", "What crafting costs and what your loot is worth.")],
@@ -143,17 +149,21 @@
 
     listas: () => {
       const l = lists[cur];
-      const total = l ? l.items.reduce((n, i) => n + i.want * (itemOf(i.id)?.min || 0), 0) : 0;
+      const line = (id, at) => {
+        const i = itemOf(id), pct = Math.round((i.min / i.mkt) * 100);
+        const move = l.groups.length ? `<select data-move="${id}" id="move${id}" aria-label="${L("Mover a un grupo", "Move to a group")}: ${esc(i[lang])}"><option value="-1">${L("Sin grupo", "No group")}</option>${l.groups.map((g, n) => `<option value="${n}"${n === at ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select>` : "";
+        return `<tr><td><span class="it">${item(i)}</span></td><td>${money(i.min)}</td><td class="${pct <= 100 ? "good" : "bad"}">${pct}%</td><td class="hide-s mv">${move}</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>`;
+      };
       const hits = query ? ITEMS.filter((i) => i[lang].toLowerCase().includes(query.toLowerCase())).slice(0, 6) : [];
       return `<section class="band tool"><div class="head"><div><h1>${L("Listas de compra", "Buy lists")}</h1><p>${L("Se guardan en este navegador. Precios de ejemplo.", "Saved in this browser. Sample prices.")}</p></div>
         <div class="row"><button type="button" data-do="paste">${L("Importar", "Import")}</button><button type="button" data-do="new">${L("Lista nueva", "New list")}</button></div></div>
         ${pasting ? `<div class="box"><label for="listText">${L("Pega el texto exportado desde Agio", "Paste the text exported from Agio")}<textarea id="listText" spellcheck="false" placeholder='{"format":"agio-lists","version":1,...}'></textarea></label><div class="row"><button class="main" type="button" data-do="import">${L("Importar", "Import")}</button><button class="quiet" type="button" data-do="paste">${L("Cancelar", "Cancel")}</button></div></div>` : ""}
         ${gone ? `<div class="row"><p>${L(`Eliminaste «${esc(gone.list.name)}».`, `You deleted “${esc(gone.list.name)}”.`)}</p><button type="button" data-do="undo">${L("Deshacer", "Undo")}</button></div>` : ""}
-        <div class="cols"><div class="pick">${lists.map((x, n) => `<button type="button" data-list="${n}" aria-pressed="${n === cur}"><span>${esc(x.name)}</span><small>${x.items.length}</small></button>`).join("")}</div>
+        <div class="cols"><div class="pick">${lists.map((x, n) => `<button type="button" data-list="${n}" aria-pressed="${n === cur}"><span>${esc(x.name)}</span><small>${count(x)}</small></button>`).join("")}</div>
         ${l ? `<div class="box"><div class="row"><label for="listName" style="flex:1 1 220px">${L("Nombre", "Name")}<input id="listName" maxlength="60" value="${esc(l.name)}"></label><label for="search" style="flex:1 1 220px">${L("Agregar un objeto", "Add an item")}<input id="search" type="search" value="${esc(query)}" placeholder="${L("Escribe su nombre", "Type its name")}" autocomplete="off"></label></div>
           <div class="found" id="hits">${hits.map((i) => `<button type="button" data-add="${i.id}">${item(i)}</button>`).join("")}</div>
-          ${l.items.length ? `<table><thead><tr><th>${L("Objeto", "Item")}</th><th>${L("Cantidad", "Amount")}</th><th>${L("Máx. c/u", "Max each")} (${L("oro", "gold")})</th><th class="hide-s">${L("Mínimo hoy", "Lowest today")}</th><th><span class="hide-s">${L("Quitar", "Remove")}</span></th></tr></thead><tbody>${l.items.map((x, n) => { const i = itemOf(x.id); return i ? `<tr><td><span class="it">${item(i)}</span></td><td><input id="want${n}" data-want="${n}" type="number" min="0" step="1" value="${x.want}" aria-label="${L("Cantidad", "Amount")}: ${esc(i[lang])}"></td><td><input id="max${n}" data-max="${n}" type="number" min="0" step="0.01" value="${x.max / G}" aria-label="${L("Máximo", "Maximum")}: ${esc(i[lang])}"></td><td class="hide-s ${x.max && i.min > x.max ? "bad" : "good"}">${money(i.min)}</td><td><button class="quiet" type="button" data-del="${n}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>` : ""; }).join("")}</tbody></table>
-          <div class="head"><div><span class="note">${L("Costo al mínimo de hoy", "Cost at today's lowest")}</span><span class="big" id="total">${money(total)}</span></div><div class="row"><button class="main" type="button" data-do="copy">${L("Copiar para Agio", "Copy for Agio")}</button><button type="button" data-do="link">${L("Copiar enlace", "Copy link")}</button></div></div>` : `<p>${L("La lista está vacía. Busca un objeto o agrégalo desde la subasta.", "This list is empty. Search for an item or add one from the auction house.")}</p>`}
+          ${count(l) || l.groups.length ? `<table><thead><tr><th>${L("Objeto", "Item")}</th><th>${L("Mínimo", "Lowest")}</th><th>${L("% mercado", "% market")}</th><th class="hide-s">${l.groups.length ? L("Grupo", "Group") : ""}</th><th></th></tr></thead><tbody>${l.items.map((id) => line(id, -1)).join("")}${l.groups.map((g, n) => `<tr class="grp"><td colspan="5"><div class="row"><input id="grp${n}" data-group="${n}" maxlength="60" value="${esc(g.name)}" aria-label="${L("Nombre del grupo", "Group name")}"><small>${g.items.length}</small><button class="quiet" type="button" data-ungroup="${n}">${L("Quitar grupo", "Remove group")}</button></div></td></tr>${g.items.map((id) => line(id, n)).join("")}`).join("")}</tbody></table>` : `<p>${L("La lista está vacía. Busca un objeto o agrégalo desde la subasta.", "This list is empty. Search for an item or add one from the auction house.")}</p>`}
+          <div class="row"><button type="button" data-do="group">${L("Grupo nuevo", "New group")}</button><button class="main" type="button" data-do="copy" style="margin-left:auto"${count(l) ? "" : " disabled"}>${L("Copiar para Agio", "Copy for Agio")}</button><button type="button" data-do="link"${count(l) ? "" : " disabled"}>${L("Copiar enlace", "Copy link")}</button></div>
           <div class="row"><button class="quiet" type="button" data-do="drop">${L("Eliminar lista", "Delete list")}</button></div></div>` : `<div class="box"><p>${L("Todavía no tienes listas. Crea una o importa las de Agio.", "You have no lists yet. Make one or import yours from Agio.")}</p></div>`}</div></section>`;
     },
 
@@ -213,7 +223,9 @@
     else if (d.skin) { heroSkin = d.skin; $("#heroWnd").innerHTML = wnd(ALL.find((s) => s.id === heroSkin)); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
     else if (d.list) { cur = +d.list; query = ""; draw(); }
     else if (d.add) { addTo(+d.add); query = ""; draw(); $("#search")?.focus(); }
-    else if (d.del) { lists[cur].items.splice(+d.del, 1); save(); draw(); }
+    else if (d.del) { drop(lists[cur], +d.del); save(); draw(); }
+    else if (d.ungroup) { const l = lists[cur]; l.items.push(...l.groups.splice(+d.ungroup, 1)[0].items); save(); draw(); toast(L("Sus objetos quedan en la lista.", "Its items stay in the list.")); }
+    else if (d.do === "group") { const l = lists[cur]; l.groups.push({ name: L("Grupo", "Group"), items: [] }); save(); draw(); $(`#grp${l.groups.length - 1}`).select(); }
     else if (d.tolist) { addTo(+d.tolist); draw(); }
     else if (d.pick) { picked = +d.pick; draw(); if (innerWidth <= 1000) $("#detail").scrollIntoView({ block: "start" }); }
     else if (d.house) { house = d.house; draw(); }
@@ -222,7 +234,7 @@
     else if (d.copyskin) { const s = ALL.find((x) => x.id === d.copyskin); copy(code(fromSkin(s)), L(`«${s.name}» copiada. Pégala en Agio.`, `“${s.name}” copied. Paste it into Agio.`)); }
     else if (d.edit) { mine = fromSkin(ALL.find((x) => x.id === d.edit)); store.set("skin", mine); draw(); scrollTo(0, 0); }
     else if (d.do === "paste") { pasting = !pasting; draw(); $("#listText")?.focus(); }
-    else if (d.do === "new") { lists.push({ name: L("Lista nueva", "New list"), items: [] }); cur = lists.length - 1; gone = null; save(); draw(); $("#listName").select(); }
+    else if (d.do === "new") { lists.push({ name: L("Lista nueva", "New list"), items: [], groups: [] }); cur = lists.length - 1; gone = null; save(); draw(); $("#listName").select(); }
     else if (d.do === "drop") { gone = { at: cur, list: lists[cur] }; lists.splice(cur, 1); cur = Math.max(0, cur - 1); save(); draw(); }
     else if (d.do === "undo") { lists.splice(gone.at, 0, gone.list); cur = gone.at; gone = null; save(); draw(); }
     else if (d.do === "copy") copy(exportList(lists[cur]), L("Lista copiada. Pégala en Agio.", "List copied. Paste it into Agio."));
@@ -242,13 +254,16 @@
     else if (t.id === "search") { query = t.value; draw(true); }
     else if (t.id === "find") { find = t.value; draw(true); }
     else if (t.id === "cat") { cat = t.value; draw(true); }
-    else if (d.want) { lists[cur].items[d.want].want = Math.max(0, Math.floor(+t.value || 0)); save(); $("#total").innerHTML = money(lists[cur].items.reduce((n, i) => n + i.want * (itemOf(i.id)?.min || 0), 0)); }
-    else if (d.max) { const x = lists[cur].items[d.max]; x.max = Math.max(0, Math.round((+t.value || 0) * G)); save(); t.closest("tr").querySelector("td.hide-s").className = `hide-s ${x.max && itemOf(x.id).min > x.max ? "bad" : "good"}`; }
+    else if (d.group) { lists[cur].groups[d.group].name = t.value; save(); }
     else if (t.id === "skName") { mine.name = t.value; store.set("skin", mine); }
     else if (d.col) { mine[d.col] = t.value; store.set("skin", mine); $("#skinWnd").innerHTML = wnd(build(mine)); }
   });
   // The colour window stays open while it is dragged: the readability line is redrawn when the choice ends.
-  document.addEventListener("change", (e) => { if (e.target.dataset.col) draw(true); });
+  document.addEventListener("change", (e) => {
+    const d = e.target.dataset;
+    if (d.move) { const l = lists[cur]; drop(l, +d.move); (l.groups[e.target.value] || l).items.push(+d.move); save(); draw(true); }
+    else if (d.col || d.group) draw(true);
+  });
   addEventListener("hashchange", route);
   route();
 }
