@@ -41,7 +41,7 @@
   // ---- Skins ----
   const skinOf = (a) => ({ id: a[0], name: a[1], shape: a[2], b: a[3], p: a[4], p2: a[5], t: a[6], d: a[7], a: a[8], o: a[9], g: a[10] });
   const ALL = SKINS.map(skinOf);
-  const RADIUS = { sobria: 6, recta: 1, redondeada: 14 };
+  const RADIUS = { sobria: 4, recta: 1, redondeada: 10 }; // the addon's own corners; the rest of each shape is in site.css
   const shapeName = (s) => ({ sobria: L("Sobria", "Sober"), recta: L("Recta", "Square"), redondeada: L("Redondeada", "Rounded") })[s];
   const vars = (s) => ["b", "p", "p2", "t", "d", "a", "o", "g"].map((k) => `--${k}:${s[k]}`).join(";") + `;--r:${RADIUS[s.shape]}px`;
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -63,7 +63,7 @@
   const wnd = (s) => {
     const rows = [0, 2, 5, 6, 9].map((n, i) => `<div class="ln${i ? "" : " on"}"><span>${esc(ITEMS[n][lang])}</span><span>${money(ITEMS[n].min)}</span></div>`).join("");
     const offers = [[85, 98], [91, 105], [97, 112], [104, 120]].map(([p, c], i) => `<div class="ln"><span class="${p < 100 ? "g" : "d"}">${p}%</span><span>${20 * (i + 1)}</span><span>${money(c * S)}</span><span class="bt">${L("Comprar", "Buy")}</span></div>`).join("");
-    return `<div class="wnd" data-shape="${s.shape}" style="${vars(s)}"><b>${L("Casa de subastas", "Auction House")}</b><div class="in"><div class="pn">${rows}</div><div class="pn"><div class="ln"><b>${esc(ITEMS[0][lang])}</b><span class="d">${L("7 días", "7 days")}</span></div><svg viewBox="0 0 300 74" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9" fill="none" stroke="var(--a)" stroke-width="2"/><path d="M0 52 40 46 80 58 120 49 160 61 200 50 250 64 300 57" fill="none" stroke="var(--g)" stroke-width="2"/></svg>${offers}</div></div><div class="ft"><b>${L("Comprar", "Buy")}</b><span>${L("Vender", "Sell")}</span><span>${L("Mis subastas", "My auctions")}</span></div></div>`;
+    return `<div class="wnd" data-shape="${s.shape}" style="${vars(s)}"><b><i class="lg">A</i>${L("Casa de subastas", "Auction House")}</b><div class="in"><div class="pn">${rows}</div><div class="pn"><div class="ln"><b>${esc(ITEMS[0][lang])}</b><span class="d">${L("7 días", "7 days")}</span></div><svg viewBox="0 0 300 74" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9" fill="none" stroke="var(--a)" stroke-width="2"/><path d="M0 52 40 46 80 58 120 49 160 61 200 50 250 64 300 57" fill="none" stroke="var(--g)" stroke-width="2"/></svg>${offers}</div></div><div class="ft"><b>${L("Comprar", "Buy")}</b><span>${L("Vender", "Sell")}</span><span>${L("Mis subastas", "My auctions")}</span></div></div>`;
   };
   const dots = (list, on) => `<div class="dots">${list.map((s) => `<button type="button" class="dot" data-skin="${s.id}" style="${vars(s)}" aria-pressed="${s.id === on}" aria-label="${esc(s.name)}" title="${esc(s.name)}"><i></i></button>`).join("")}</div>`;
 
@@ -223,11 +223,12 @@
     skins: () => {
       const s = build(mine), c1 = contrast(mine.text, s.p2), c2 = contrast(mine.accent, mine.back), ok = c1 >= 4.5 && c2 >= 3;
       const shown = ALL.filter((x) => style === "all" || x.shape === style);
-      const card = (x) => `<div style="${vars(x)}"><div class="mini" aria-hidden="true"><span><i></i><i></i><i></i></span><span><i></i><i class="g"></i><i class="a"></i></span></div><div class="row"><h3 style="margin-right:auto">${esc(x.name)}</h3><button type="button" data-copyskin="${x.id}">${L("Copiar", "Copy")}</button><button class="quiet" type="button" data-edit="${x.id}">${L("Editar", "Edit")}</button></div></div>`;
+      const card = (x) => `<div style="${vars(x)}"><div class="mini" data-shape="${x.shape}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i><i></i></span><span><i></i><i class="g"></i><i class="a"></i></span></div><div class="row"><h3 style="margin-right:auto">${esc(x.name)}</h3><button type="button" data-copyskin="${x.id}">${L("Copiar", "Copy")}</button><button class="quiet" type="button" data-edit="${x.id}">${L("Editar", "Edit")}</button></div></div>`;
       const inside = shown.filter((x) => BUILT_IN.includes(x.id)), more = shown.filter((x) => !BUILT_IN.includes(x.id));
       return `<section class="band tool"><div class="head"><div><h1>Skins</h1><p>${L("Elige tres colores y una forma. Copia el texto y pégalo en Configuración > Apariencia.", "Choose three colours and a shape. Copy the text and paste it in Settings > Appearance.")}</p></div></div>
         <div class="cols right"><div id="skinWnd">${wnd(s)}</div><div class="box"><label for="skName">${L("Nombre", "Name")}<input id="skName" maxlength="30" value="${esc(mine.name)}"></label>
-          <div class="seg" role="group" aria-label="${L("Forma", "Shape")}">${Object.keys(RADIUS).map((k) => `<button type="button" data-shape="${k}" aria-pressed="${k === mine.shape}" style="flex:1;padding-inline:8px">${shapeName(k)}</button>`).join("")}</div>
+          <div class="shapes" role="group" aria-label="${L("Forma", "Shape")}">${Object.keys(RADIUS).map((k) => `<button type="button" data-shape="${k}" aria-pressed="${k === mine.shape}" style="${vars({ ...s, shape: k })}"><span class="mini" data-shape="${k}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i></span><span><i class="g"></i><i class="a"></i></span></span>${shapeName(k)}</button>`).join("")}</div>
+          <p class="note">${{ sobria: L("Título al centro, logo redondo y esquinas pequeñas.", "Centred title, round logo and small corners."), recta: L("Título en mayúsculas a la izquierda, filas bajas y sin curvas.", "Title in capitals at the left, low rows and no curves."), redondeada: L("Título grande a la izquierda, otra letra, filas altas y esquinas amplias.", "Large title at the left, another font, tall rows and wide corners.") }[mine.shape]}</p>
           ${[["back", L("Fondo", "Background")], ["text", L("Texto", "Text")], ["accent", L("Acento", "Accent")]].map(([k, n]) => `<label for="sk-${k}" style="display:flex;align-items:center;gap:12px"><input id="sk-${k}" data-col="${k}" type="color" value="${mine[k]}">${n}</label>`).join("")}
           <p id="skOk" class="${ok ? "good" : "bad"}">${ok ? L("Se lee bien.", "Easy to read.") : L("Cuesta leerla: separa más el fondo del texto o del acento.", "Hard to read: move the background away from the text or the accent.")}</p>
           <button class="main" type="button" data-do="skcopy">${L("Copiar para Agio", "Copy for Agio")}</button>
