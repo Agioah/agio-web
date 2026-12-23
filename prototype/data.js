@@ -61,13 +61,14 @@ const ITEMS = [
   [8170, "Cuero rugoso", "Rugged Leather", 1, "leather", 1 * G + 5 * S, 92 * S, 2100],
 ].map(([id, es, en, q, cat, mkt, min, vol]) => ({ id, es, en, q, cat, mkt, min, vol }));
 
-const CATS = [
-  ["cloth", "Tela", "Cloth"],
-  ["metal", "Metal", "Metal"],
-  ["herb", "Hierbas", "Herbs"],
-  ["potion", "Pociones", "Potions"],
-  ["element", "Elemental", "Elemental"],
-  ["enchant", "Encantamiento", "Enchanting"],
-  ["gem", "Gemas", "Gems"],
-  ["leather", "Cuero", "Leather"],
+// The category tree of the addon's "Ver subasta": [es, en, [[key, es, en, item category], ...]].
+const TREE = [
+  ["Armas", "Weapons", [["Espadas", "Swords"], ["Hachas", "Axes"], ["Dagas", "Daggers"]]],
+  ["Armaduras", "Armor", [["Telas", "Cloth"], ["Cuero", "Leather"], ["Mallas", "Mail"], ["Placas", "Plate"]]],
+  ["Contenedores", "Containers", [["Bolsas", "Bags"]]],
+  ["Consumibles", "Consumables", [["Pociones", "Potions", "potion"], ["Comida", "Food"]]],
+  ["Glifos", "Glyphs", []],
+  ["Objetos de comercio", "Trade goods", [["Telas", "Cloth", "cloth"], ["Metal y piedra", "Metal and stone", "metal"], ["Hierbas", "Herbs", "herb"], ["Elemental", "Elemental", "element"], ["Encantamiento", "Enchanting", "enchant"], ["Gemas", "Gems", "gem"], ["Cuero", "Leather", "leather"], ["Carnes", "Meat"]]],
+  ["Recetas", "Recipes", [["Alquimia", "Alchemy"], ["Herrería", "Blacksmithing"], ["Cocina", "Cooking"], ["Sastrería", "Tailoring"]]],
+  ["Misceláneo", "Miscellaneous", []],
 ];

@@ -106,17 +106,61 @@
   };
 
   // ---- Auction house ----
-  const HOUSES = [["horde", "Horda", "Horde", 1], ["alliance", "Alianza", "Alliance", 1.06], ["neutral", "Neutral", "Neutral", 1.31]];
-  let house = "horde", cat = "", find = "", picked = 14047;
-  const factor = () => HOUSES.find((h) => h[0] === house)[3];
-  const price = (i, k) => Math.round((i[k] * factor()) / S) * S;
-  const series = (i, k, wave) => Array.from({ length: 14 }, (_, d) => price(i, k) * (1 + wave * Math.sin((d + (i.id % 7)) * 1.3) + 0.03 * Math.cos(d * 2.1 + i.id) * (d < 13)));
+  // The addon's "Ver subasta": categories or best sellers and their items on the left, the price panel of the item on the right.
+  const HOUSES = [["horde", "Horda", "Horde", 1, "#f59a9a"], ["alliance", "Alianza", "Alliance", 1.06, "#7db4f5"], ["neutral", "Blackwater", "Blackwater", 1.31, "#9aa2b4"]];
+  const RANGES = [7, 14, 30, 60, 90];
+  const SORTS = [["", "Manual", "Manual"], ["name", "Nombre", "Name"], ["price", "Precio", "Price"], ["pct", "% del mercado", "% of market"]];
+  const LINES = [["min", "Mínimo", "Lowest", "var(--good)"], ["mkt", "Mercado", "Market", "var(--acc)"], ["hist", "Histórico", "Historical", "var(--text)"]];
+  let house = "horde", cat = "", find = "", picked = 14047, listMode = "cats", order = "", range = 7;
+  const opened = new Set([5]), hiddenLines = new Set();
+  const factor = (h = house) => HOUSES.find((x) => x[0] === h)[3];
+  const price = (i, k, h) => Math.round((i[k] * factor(h)) / S) * S;
+  const pctOf = (i) => Math.round((i.min / i.mkt) * 100);
+  const sales = (i) => 40 + ((i.id * 37) % 380);
+  // A category key is "group" or "group/sub"; an item belongs to the sub-category with its own category.
+  const inCat = (i, key) => { const [g, n] = key.split("/"), subs = TREE[g][2]; return n === undefined ? subs.some((x) => x[2] === i.cat) : subs[n][2] === i.cat; };
+  // The invented history, one value per day, ending in today's price: always the same for an item.
+  const series = (i, k, days) => Array.from({ length: days + 1 }, (_, n) => {
+    const ago = days - n, w = { min: 0.07, mkt: 0.05, hist: 0.015 }[k], base = price(i, k === "min" ? "min" : "mkt");
+    return base * (1 + (ago ? w * (Math.sin((ago + (i.id % 9)) * 1.3) + 0.6 * Math.cos(ago * 0.37 + i.id)) : 0));
+  });
+  const median = (v) => { const a = v.slice().sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+  const day = (ago) => new Date(Date.now() - ago * 864e5).toLocaleDateString(lang === "en" ? "en-GB" : "es", { day: "2-digit", month: "2-digit" });
   const chart = (i) => {
-    const m = series(i, "mkt", 0.05), n = series(i, "min", 0.06);
-    m[13] = price(i, "mkt"); n[13] = price(i, "min");
-    const hi = Math.max(...m, ...n) * 1.04, lo = Math.min(...m, ...n) * 0.92;
-    const line = (v) => v.map((x, d) => `${d ? "L" : "M"}${(d * 300) / 13} ${140 - ((x - lo) / (hi - lo)) * 130}`).join("");
-    return `<svg class="chart" viewBox="0 0 300 150" preserveAspectRatio="none" role="img" aria-label="${L("Mercado y mínimo de los últimos 14 días", "Market and minimum of the last 14 days")}"><path d="${line(m)}" fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="${line(n)}" fill="none" stroke="var(--good)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+    const on = LINES.filter((x) => !hiddenLines.has(x[0])).map((x) => [x, series(i, x[0], range)]);
+    if (!on.length) return `<p class="none">${L("Activa al menos una serie.", "Turn on at least one line.")}</p>`;
+    const all = on.flatMap((x) => x[1]), hi = Math.max(...all) * 1.02, lo = Math.min(...all) * 0.96;
+    const line = (v) => v.map((x, d) => `${d ? "L" : "M"}${((d * 600) / range).toFixed(1)} ${(176 - ((x - lo) / (hi - lo)) * 168).toFixed(1)}`).join("");
+    return `<svg class="chart" viewBox="0 0 600 180" preserveAspectRatio="none" role="img" aria-label="${L("Historial de precios", "Price history")}: ${esc(i[lang])}">${[45, 90, 135].map((y) => `<path d="M0 ${y}H600" stroke="var(--line)" vector-effect="non-scaling-stroke"/>`).join("")}${on.map(([x, v]) => `${x[0] === "mkt" ? `<path d="${line(v)}V180H0Z" fill="var(--acc)" opacity=".1"/>` : ""}<path d="${line(v)}" fill="none" stroke="${x[3]}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join("")}</svg><div class="ends"><span>${day(range)}</span><span>${L("hoy", "today")}</span></div>`;
+  };
+  const tree = () => {
+    const row = (key, name, sub, n) => {
+      const g = sub ? "" : TREE[key][2].length ? `<button type="button" class="pm" data-open="${key}" aria-expanded="${opened.has(+key)}" aria-label="${L("Abrir o cerrar", "Open or close")}: ${name}">${opened.has(+key) ? "−" : "+"}</button>` : '<span class="pm"></span>';
+      return `<div class="tr${sub ? " sub" : ""}">${g}<button type="button" data-cat="${key}" aria-pressed="${key === cat}"><span>${name}</span><small>${n}</small></button></div>`;
+    };
+    const n = (key) => ITEMS.filter((i) => inCat(i, key)).length;
+    return `<div class="tree" data-keep="tree">${TREE.map((g, x) => row(String(x), L(g[0], g[1]), false, n(String(x))) + (opened.has(x) ? g[2].map((c, y) => row(`${x}/${y}`, L(c[0], c[1]), true, n(`${x}/${y}`))).join("") : "")).join("")}</div>`;
+  };
+  const browseList = () => {
+    const q = find.trim().toLowerCase();
+    let rows = q ? ITEMS.filter((i) => i[lang].toLowerCase().includes(q)) : listMode === "top" ? ITEMS.slice().sort((a, b) => sales(b) - sales(a)) : cat ? ITEMS.filter((i) => inCat(i, cat)) : [];
+    if (order) rows = rows.slice().sort((a, b) => (order === "name" ? a[lang].localeCompare(b[lang], lang) : order === "price" ? a.min - b.min : a.min / a.mkt - b.min / b.mkt));
+    if (!rows.length) return `<p class="none">${q ? L("Ningún objeto coincide.", "No item matches.") : cat ? L("No hay objetos en esta categoría.", "There are no items in this category.") : L("Elige una categoría para ver sus objetos.", "Choose a category to see its items.")}</p>`;
+    return rows.map((i) => `<div class="li"><button type="button" data-pick="${i.id}" aria-pressed="${i.id === picked}">${item(i)}<span class="p">${money(price(i, "min"))}</span><span class="${pctOf(i) <= 100 ? "good" : "bad"}">${pctOf(i)}%</span></button></div>`).join("");
+  };
+  const pricePanel = (i) => {
+    const daily = series(i, "mkt", 60), med14 = median(daily.slice(-14)), cut = house === "neutral" ? 15 : 5, low = price(i, "min");
+    const dl = (rows) => `<dl class="box">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`;
+    const l = lists[cur], inList = l && has(l, i.id);
+    return `<div class="phead"><div class="it">${icon(i)}<h2 class="q${i.q}n">${esc(i[lang])}</h2></div><button class="main" type="button" data-tolist="${i.id}"${inList ? " disabled" : ""}>${inList ? L(`En «${esc(l.name)}»`, `In “${esc(l.name)}”`) : l ? L(`Agregar a «${esc(l.name)}»`, `Add to “${esc(l.name)}”`) : L("Agregar a una lista", "Add to a list")}</button></div>
+      <label class="inl" for="range">${L("Periodo", "Period")}<select id="range">${RANGES.map((n) => `<option value="${n}"${n === range ? " selected" : ""}>${L(`Últimos ${n} días`, `Last ${n} days`)}</option>`).join("")}</select></label>
+      <div>${chart(i)}</div>
+      <div class="legend">${LINES.map((x) => `<button type="button" data-line="${x[0]}" aria-pressed="${!hiddenLines.has(x[0])}"><i style="background:${x[3]}"></i>${L(x[1], x[2])}</button>`).join("")}</div>
+      <div class="facts"><div><h3>${L("Precio por casa", "Price by house")}</h3><div class="three">${HOUSES.map((h, n) => `<div class="card"><small><i style="background:${h[4]}"></i>${L(h[1], h[2])}</small><b>${money(price(i, "mkt", h[0]))}</b><small>${L(`hace ${n + 5} h`, `${n + 5} h ago`)}</small></div>`).join("")}</div>
+        <div class="three">${[[L("Histórico", "Historical"), money(mean(daily))], [L("Ventas/día", "Sales/day"), sales(i)], [L("Ventas/h", "Sales/h"), Math.round(sales(i) / 24)]].map(([a, b]) => `<div class="card"><small>${a}</small><b>${b}</b></div>`).join("")}</div></div>
+        ${dl([[L("Mínimo actual", "Current lowest"), money(low)], [L("Mediana 14 d", "Median 14 d"), money(med14)], [L("Mediana 60 d", "Median 60 d"), money(median(daily))], [L("En venta", "On sale"), i.vol.toLocaleString(lang)], [L("Fecha del dato", "Data from"), day(0)]])}
+        ${dl([[L(`Neto tras ${cut}%`, `Net after ${cut}%`), money(price(i, "mkt") * (1 - cut / 100))], [L("Equilibrio", "Break-even"), money(med14 * (1 - cut / 100))]])}</div>`;
   };
 
   let heroSkin = "noche", mine = store.get("skin", null), style = "all";
@@ -167,16 +211,14 @@
           <div class="row"><button class="quiet" type="button" data-do="drop">${L("Eliminar lista", "Delete list")}</button></div></div>` : `<div class="box"><p>${L("Todavía no tienes listas. Crea una o importa las de Agio.", "You have no lists yet. Make one or import yours from Agio.")}</p></div>`}</div></section>`;
     },
 
-    subasta: () => {
-      const rows = ITEMS.filter((i) => (!cat || i.cat === cat) && i[lang].toLowerCase().includes(find.toLowerCase()));
-      const p = itemOf(picked), pct = Math.round((p.min / p.mkt) * 100);
-      return `<section class="band tool"><div class="head"><div><h1>${L("Subasta", "Auction house")}</h1><p>${L("Últimos precios conocidos: ejemplo de hace 40 minutos. Aquí no se compra.", "Last known prices: a sample from 40 minutes ago. Nothing is bought here.")}</p></div>
+    subasta: () => `<section class="band tool"><div class="head"><div><h1>${L("Ver subasta", "Browse auctions")}</h1><p>${L("Los mismos precios que ves en Agio. Ejemplo de hace 40 minutos; aquí no se compra.", "The same prices you see in Agio. A sample from 40 minutes ago; nothing is bought here.")}</p></div>
         <div class="seg" role="group" aria-label="${L("Casa", "House")}">${HOUSES.map((h) => `<button type="button" data-house="${h[0]}" aria-pressed="${h[0] === house}">${L(h[1], h[2])}</button>`).join("")}</div></div>
-        <div class="cols right"><div class="box"><div class="row"><label for="find" style="flex:2 1 220px">${L("Buscar", "Search")}<input id="find" type="search" value="${esc(find)}" autocomplete="off"></label><label for="cat" style="flex:1 1 160px">${L("Categoría", "Category")}<select id="cat"><option value="">${L("Todas", "All")}</option>${CATS.map((c) => `<option value="${c[0]}"${c[0] === cat ? " selected" : ""}>${L(c[1], c[2])}</option>`).join("")}</select></label></div>
-          ${rows.length ? `<table><thead><tr><th>${L("Objeto", "Item")}</th><th>${L("Mínimo", "Lowest")}</th><th class="hide-s">${L("Mercado", "Market")}</th><th class="hide-s">${L("En venta", "On sale")}</th><th></th></tr></thead><tbody>${rows.map((i) => `<tr class="${i.id === picked ? "sel" : ""}"><td><button class="it" type="button" data-pick="${i.id}">${item(i)}</button></td><td>${money(price(i, "min"))}</td><td class="hide-s">${money(price(i, "mkt"))}</td><td class="hide-s">${i.vol.toLocaleString(lang)}</td><td><button type="button" data-tolist="${i.id}" aria-label="${L("Agregar a la lista", "Add to list")}: ${esc(i[lang])}">+</button></td></tr>`).join("")}</tbody></table>` : `<p>${L("Ningún objeto coincide.", "No item matches.")}</p>`}</div>
-        <aside class="box" id="detail"><div class="it">${icon(p)}<h2 style="font-size:22px">${esc(p[lang])}</h2></div><div><span class="big">${money(price(p, "min"))}</span><p class="good">${pct}% ${L("del precio de mercado", "of the market price")}</p></div>${chart(p)}<p class="note"><span style="color:var(--acc)">${L("Mercado", "Market")}</span> · <span class="good">${L("Mínimo", "Lowest")}</span> · ${L("últimos 14 días", "last 14 days")}</p>
-          <dl><dt>${L("Mercado", "Market")}</dt><dd>${money(price(p, "mkt"))}</dd><dt>${L("En venta", "On sale")}</dt><dd>${p.vol.toLocaleString(lang)}</dd></dl><button class="main" type="button" data-tolist="${p.id}">${lists[cur] ? L(`Agregar a «${esc(lists[cur].name)}»`, `Add to “${esc(lists[cur].name)}”`) : L("Agregar a una lista", "Add to a list")}</button></aside></div></section>`;
-    },
+        <div class="browse"><div class="side"><input id="find" type="search" value="${esc(find)}" autocomplete="off" placeholder="${L("Buscar un objeto", "Search for an item")}" aria-label="${L("Buscar un objeto", "Search for an item")}">
+          <div class="seg wide" role="group" aria-label="${L("Lista", "List")}">${[["cats", L("Categorías", "Categories")], ["top", L("Más vendidos", "Best sellers")]].map(([k, n]) => `<button type="button" data-mode="${k}" aria-pressed="${k === listMode}">${n}</button>`).join("")}</div>
+          ${listMode === "cats" && !find.trim() ? tree() : ""}
+          <label class="inl end" for="order">${L("Orden", "Order")}<select id="order">${SORTS.map((x) => `<option value="${x[0]}"${x[0] === order ? " selected" : ""}>${L(x[1], x[2])}</option>`).join("")}</select></label>
+          <div class="list" data-keep="list">${browseList()}</div></div>
+          <div class="panel" id="detail">${pricePanel(itemOf(picked))}</div></div></section>`,
 
     skins: () => {
       const s = build(mine), c1 = contrast(mine.text, s.p2), c2 = contrast(mine.accent, mine.back), ok = c1 >= 4.5 && c2 >= 3;
@@ -201,10 +243,12 @@
     let at = null;
     try { at = el ? el.selectionStart : null; } catch { /* number fields have no selection */ }
     document.documentElement.lang = lang;
+    const tops = [...document.querySelectorAll("[data-keep]")].map((x) => [x.dataset.keep, x.scrollTop]);
     $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
     $("#view").innerHTML = PAGES[view]();
     $("#foot").innerHTML = `<p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("Prototipo: precios y ofertas inventados", "Prototype: invented prices and offers")} · © ${new Date().getFullYear()} Agio</p>`;
+    for (const [k, y] of tops) { const x = $(`[data-keep="${k}"]`); if (x) x.scrollTop = y; }
     const back = f && document.getElementById(f);
     if (back) { back.focus({ preventScroll: true }); try { if (at !== null) back.setSelectionRange(at, at); } catch { /* same */ } }
   };
@@ -227,8 +271,12 @@
     else if (d.ungroup) { const l = lists[cur]; l.items.push(...l.groups.splice(+d.ungroup, 1)[0].items); save(); draw(); toast(L("Sus objetos quedan en la lista.", "Its items stay in the list.")); }
     else if (d.do === "group") { const l = lists[cur]; l.groups.push({ name: L("Grupo", "Group"), items: [] }); save(); draw(); $(`#grp${l.groups.length - 1}`).select(); }
     else if (d.tolist) { addTo(+d.tolist); draw(); }
-    else if (d.pick) { picked = +d.pick; draw(); if (innerWidth <= 1000) $("#detail").scrollIntoView({ block: "start" }); }
+    else if (d.pick) { picked = +d.pick; draw(); $(`[data-pick="${picked}"]`)?.focus({ preventScroll: true }); if (innerWidth <= 820) $("#detail").scrollIntoView({ block: "start" }); }
     else if (d.house) { house = d.house; draw(); }
+    else if (d.mode) { listMode = d.mode; draw(); }
+    else if (d.open) { if (!opened.delete(+d.open)) opened.add(+d.open); draw(); $(`[data-open="${d.open}"]`).focus(); }
+    else if (d.cat) { cat = d.cat; if (!cat.includes("/")) opened.add(+cat); draw(); $(`[data-cat="${cat}"]`).focus(); }
+    else if (d.line) { if (!hiddenLines.delete(d.line)) hiddenLines.add(d.line); draw(); $(`[data-line="${d.line}"]`).focus(); }
     else if (d.shape) { mine.shape = d.shape; store.set("skin", mine); draw(); }
     else if (d.style) { style = d.style; const y = scrollY; draw(); scrollTo(0, y); }
     else if (d.copyskin) { const s = ALL.find((x) => x.id === d.copyskin); copy(code(fromSkin(s)), L(`«${s.name}» copiada. Pégala en Agio.`, `“${s.name}” copied. Paste it into Agio.`)); }
@@ -253,7 +301,8 @@
     if (t.id === "listName") { lists[cur].name = t.value; save(); $(`[data-list="${cur}"] span`).textContent = t.value; }
     else if (t.id === "search") { query = t.value; draw(true); }
     else if (t.id === "find") { find = t.value; draw(true); }
-    else if (t.id === "cat") { cat = t.value; draw(true); }
+    else if (t.id === "order") { order = t.value; draw(true); }
+    else if (t.id === "range") { range = +t.value; draw(true); }
     else if (d.group) { lists[cur].groups[d.group].name = t.value; save(); }
     else if (t.id === "skName") { mine.name = t.value; store.set("skin", mine); }
     else if (d.col) { mine[d.col] = t.value; store.set("skin", mine); $("#skinWnd").innerHTML = wnd(build(mine)); }
