@@ -57,7 +57,9 @@ mise run deploy         # publish agioah.com: only with the owner's approval, se
   the owner reviews it.
 - Destructive git and gh commands are denied in `.claude/settings.json` (force push, `reset --hard`, `branch -D`,
   `--no-verify`, gh deletes). That list is a guardrail, not a boundary: branch protection is the boundary.
-- Never push to `main`, never merge a pull request and never change the repository's visibility or settings. The owner
+- The branches are `dev` (the work, the default branch) and `prod` (what agioah.com serves). A change goes by pull request
+  to `dev`; a pull request from `dev` to `prod` releases it.
+- Never push to `dev` or `prod`, never merge a pull request and never change the repository's visibility or settings. The owner
   does those.
 - Track the work in issues (`Agioah/agio-web`). A pull request that resolves an issue says `Closes #N`.
 - The issue triage agent is only designed, in `docs/issue-triage.md`. Do not add a workflow that needs an API key.
