@@ -186,6 +186,8 @@
       msg.textContent = good ? L("Se lee bien.", "Easy to read.") : L("Cuesta leerla: separa más el fondo del texto o del acento.", "Hard to read: move the background away from the text or the accent.");
     }
   };
+  // The hex field of a colour is highlighted while its dot is under the pointer or focused.
+  const linkHot = (k) => document.querySelectorAll("[data-hexrow]").forEach((x) => x.classList.toggle("hot", x.dataset.hexrow === k));
   const applyColours = (list) => {
     ensure();
     KEYS.forEach((k, i) => { col[k] = toHsl(list[i], col[k].h); });
@@ -219,10 +221,10 @@
           <div class="pk-top">
             <div class="wheel" id="wheel">
               <svg class="links" viewBox="0 0 230 230" aria-hidden="true"><line/><line/><line/></svg>
-              ${KEYS.map((k) => `<div class="dot${k === "accent" ? " big" : ""}" data-dot="${k}" role="slider" tabindex="0" aria-label="${keyName(k)}" aria-valuemin="0" aria-valuemax="360"></div>`).join("")}
+              ${KEYS.map((k) => `<div class="pin${k === "accent" ? " pin-accent" : ""}" data-dot="${k}" data-letter="${keyName(k)[0]}" role="slider" tabindex="0" aria-label="${keyName(k)}" aria-valuemin="0" aria-valuemax="360"></div>`).join("")}
             </div>
             <div class="pk-side">
-              <div class="hexes">${KEYS.map((k) => `<label class="hx">${keyName(k)}<input data-hex="${k}" maxlength="7" spellcheck="false" autocomplete="off"></label>`).join("")}</div>
+              <div class="hexes">${KEYS.map((k) => `<label class="hx" data-hexrow="${k}">${keyName(k)}<input data-hex="${k}" maxlength="7" spellcheck="false" autocomplete="off"></label>`).join("")}</div>
             </div>
           </div>
           <div class="seg wide" role="group" aria-label="${L("Modo", "Mode")}"><button type="button" data-colmode="together" aria-pressed="true">${L("Juntos", "Together")}</button><button type="button" data-colmode="one" aria-pressed="false">${L("Uno a uno", "One by one")}</button></div>
@@ -348,7 +350,7 @@
         <ol class="show">${[
           ["buy", 1680, 1020, L("Compra lo más barato primero", "Buy the cheapest first"), L("Las ofertas salen de la más barata a la más cara, con la ganancia de cada una.", "Offers run from cheapest to dearest, with the profit of each one."), L("Ventana Comprar: ofertas ordenadas por precio y con su ganancia", "Buy window: offers sorted by price, each with its profit")],
           ["sell", 1680, 1020, L("Vende sin perder oro", "Sell without losing gold"), L("Ves el precio de mercado y la competencia, y te avisa si un vendedor paga más.", "See the market price and the competition, and get a warning when a vendor pays more."), L("Ventana Vender: competencia y aviso de un vendedor que paga más", "Sell window: competition and a warning when a vendor pays more")],
-          ["lists", 510, 1020, L("Listas junto a la subasta", "Buy lists beside the auction"), L("Tus listas de compra, con grupos, se abren junto a la casa de subastas.", "Your buy lists, with groups, open beside the auction house."), L("Lista de compra con grupos junto a la casa de subastas", "Buy list with groups beside the auction house")],
+          ["lists", 510, 570, L("Listas junto a la subasta", "Buy lists beside the auction"), L("Tus listas de compra, con grupos, se abren junto a la casa de subastas.", "Your buy lists, with groups, open beside the auction house."), L("Lista de compra con grupos junto a la casa de subastas", "Buy list with groups beside the auction house")],
           ["sniper", 1680, 1020, L("Busca ofertas bajo el mercado", "Find offers below market"), L("El Sniper encuentra las ofertas que están por debajo del precio de mercado.", "The Sniper finds offers below the market price."), L("Ventana Sniper con las ofertas que encontró", "Sniper window with the offers it found")],
           ["mail", 1470, 930, L("Correo y contabilidad", "Mail and accounting"), L("Recoge el buzón de una vez y mira cuánto ganaste y cuánto gastaste.", "Collect the inbox in one go and see what you earned and spent."), L("Ventana Buzón con las cartas de los personajes", "Mail window with the characters' letters")],
           ["professions", 1290, 870, L("Qué vale la pena fabricar", "What is worth crafting"), L("Mira qué recetas dejan ganancia antes de fabricarlas.", "See which recipes make a profit before you craft them."), L("Ventana Profesiones con la ganancia de cada receta", "Professions window with the profit of each recipe")],
@@ -586,8 +588,12 @@
     paintPicker();
   });
   document.addEventListener("focusin", (e) => {
-    const dot = e.target.closest?.("[data-dot]");
+    const dot = e.target.closest?.("[data-dot]"), field = e.target.closest?.("[data-hex]");
     if (dot && active !== dot.dataset.dot) { active = dot.dataset.dot; paintPicker(); }
-  });  addEventListener("hashchange", route);
+    if (field && active !== field.dataset.hex) { active = field.dataset.hex; paintPicker(); }
+    if (dot || field) linkHot(dot ? dot.dataset.dot : field.dataset.hex);
+  });
+  document.addEventListener("focusout", (e) => { if (e.target.closest?.("[data-dot], [data-hex]")) linkHot(null); });
+  document.addEventListener("pointerover", (e) => { const dot = e.target.closest?.("[data-dot]"); linkHot(dot ? dot.dataset.dot : null); });  addEventListener("hashchange", route);
   route();
 }
