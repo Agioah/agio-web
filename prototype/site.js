@@ -8,8 +8,8 @@
     get(k, or) { try { return JSON.parse(localStorage.getItem("agio-web." + k)) ?? or; } catch { return or; } },
     set(k, v) { try { localStorage.setItem("agio-web." + k, JSON.stringify(v)); } catch { /* private mode: not kept */ } },
   };
-  // The public page starts in the visitor's language; the prototype in Spanish, as before.
-  let lang = store.get("lang", !FULL && (navigator.language || "").toLowerCase().startsWith("en") ? "en" : "es") === "en" ? "en" : "es";
+  // The public page starts in Spanish for Spanish browsers and in English for the rest; the prototype starts in Spanish.
+  let lang = store.get("lang", FULL || (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en") === "en" ? "en" : "es";
   const L = (es, en) => (lang === "en" ? en : es);
   const VIEWS = FULL ? ["inicio", "listas", "subasta", "skins"] : ["inicio"];
   let view = "inicio";
@@ -785,8 +785,7 @@
         <div class="fl-link l2"><span class="fl-chip">${money(LOW)}</span><p class="fl-cap">${tx("flow.l2")}</p></div>
         <div class="fl-side fl-p2"><p class="fl-name">${tx("flow.other")}</p>
           <div class="tt"><div class="tt-name"><span class="it">${item(itemOf(ROW))}</span></div><div class="tt-l"><span>${tx("ex.tip.min")}</span><b>${money(LOW)}</b></div></div></div>
-      </div>
-      <p class="note ex-sample">${tx("ex.sample")}</p>`);
+      </div>`);
   // Once, when a block enters the screen: the chips travel and the farm counts. Reduced motion, or no observer: the final state stays.
   let homeIO = null;
   const homeLeave = () => { homeIO?.disconnect(); homeIO = null; };
@@ -819,10 +818,10 @@
         <div class="row"><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button>${FULL ? `<a class="btn" href="#listas">${L("Crear una lista", "Make a list")}</a>` : ""}</div>
       </div>
         <div class="hero-set"><div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}</div>
-        <div class="hero-reel">${reelHTML()}<p class="note">${tx("ex.sample")}</p></div></section>
+        <div class="hero-reel">${reelHTML()}<p class="note ex-sample">${tx("ex.sample")}</p></div></section>
       ${extrasHTML()}
       ${flowHTML()}
-      <section class="band split"><div><h2>Agio Sync</h2><p>${L("Agio funciona solo. La app opcional Agio Sync añade historial de precios y precios de otras casas de subastas.", "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.")}</p></div>
+      <section class="band split"><div><h2>Agio Sync</h2><p>${L("Agio funciona solo. La app opcional Agio Sync añade historial de precios y precios de otras casas de subastas.", "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.")}</p><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button><ul class="sync-facts">${[[L("Opcional y gratis", "Optional and free"), "M12 3a9 9 0 100 18 9 9 0 000-18zM8.5 12.2l2.4 2.4 4.6-5.2"], [L("Código abierto próximamente", "Source code coming soon"), "M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"], [L("Funciona en segundo plano", "Works in the background"), "M12 3a9 9 0 100 18 9 9 0 000-18zM12 7.5V12l3 2"]].map(([t, d]) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${t}</li>`).join("")}</ul></div>
         <div><h2>${L("Preguntas", "Questions")}</h2>${[
           [L("¿Agio compra o vende solo?", "Does Agio buy or sell by itself?"), L("No. Cada compra y cada publicación necesita tu clic.", "No. Every purchase and every posting needs your click.")],
           [L("¿Necesito TSM o Agio Sync?", "Do I need TSM or Agio Sync?"), L("No. Agio funciona con tus propios escaneos. Con TSM o Agio Sync tiene más precios.", "No. Agio works with your own scans. With TSM or Agio Sync it has more prices.")],
