@@ -39,3 +39,11 @@ depends = ["check:build", "check:csp", "check:wrangler", "check:secrets"]
 description = "Publish agioah.com to Cloudflare (owner approval first)"
 depends = ["check"]
 run = "pnpm exec wrangler deploy"
+
+[tasks.data]
+description = "Generate the public price data into public/data/"
+run = "node scripts/data.mjs"
+
+[tasks.catalogue]
+description = "Generate scripts/catalogue.json from the Forever item tables"
+run = "node scripts/catalogue.mjs"

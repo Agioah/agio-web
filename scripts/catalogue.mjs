@@ -1,0 +1,183 @@
+// Builds scripts/catalogue.json (item id, names, quality, required level, class) from the Forever item tables of a Wago export.
+// `mise run catalogue`. The folder comes from AGIO_WAGO_DIR or the key wagoDir of scripts/local.json (git-ignored).
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const LOCAL = join(ROOT, "scripts", "local.json");
+const OUT = join(ROOT, "scripts", "catalogue.json");
+const MAX_BYTES = 1_500_000;
+
+// The three inputs, relative to the Wago folder. Columns are looked up by name in each header row.
+const TABLES = {
+  item: { path: ["wago-forever-enUS", "Item.csv"], columns: ["ID", "ClassID", "SubclassID"] },
+  enSparse: { path: ["wago-forever-enUS", "ItemSparse.csv"], columns: ["ID", "Display_lang", "OverallQualityID", "RequiredLevel"] },
+  esSparse: { path: ["wago-forever-esMX", "ItemSparse_esES.csv"], columns: ["ID", "Display_lang", "OverallQualityID", "RequiredLevel"] },
+};
+
+/** Error for a failed build step: its message is printed as is, without a stack. */
+class BuildError extends Error {}
+
+/** Reads scripts/local.json (git-ignored private settings), or an empty object when it is absent. */
+function readLocalConfig() {
+  if (!existsSync(LOCAL)) return {};
+  try {
+    return JSON.parse(readFileSync(LOCAL, "utf8"));
+  } catch {
+    throw new BuildError("scripts/local.json is not valid JSON");
+  }
+}
+
+/**
+ * Parses CSV text into rows of fields: quoted fields, "" escapes, commas and line breaks inside quotes.
+ * @param {string} text
+ * @returns {string[][]}
+ */
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i += 2;
+        } else {
+          quoted = false;
+          i += 1;
+        }
+      } else {
+        field += c;
+        i += 1;
+      }
+    } else if (c === '"') {
+      quoted = true;
+      i += 1;
+    } else if (c === ",") {
+      row.push(field);
+      field = "";
+      i += 1;
+    } else if (c === "\r" || c === "\n") {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+      i += c === "\r" && text[i + 1] === "\n" ? 2 : 1;
+    } else {
+      field += c;
+      i += 1;
+    }
+  }
+  if (field !== "" || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows.filter((r) => !(r.length === 1 && r[0] === ""));
+}
+
+/**
+ * Reads one Wago table and maps its required columns to their indexes in the header row.
+ * @param {keyof typeof TABLES} key
+ * @param {string} wagoDir
+ * @returns {{ rows: string[][], col: Record<string, number> }}
+ */
+function readTable(key, wagoDir) {
+  const { path, columns } = TABLES[key];
+  const label = path.join("/");
+  const file = join(wagoDir, ...path);
+  if (!existsSync(file)) throw new BuildError(`missing input: ${label}`);
+  const [header, ...rows] = parseCsv(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  const col = {};
+  for (const name of columns) {
+    const index = header.indexOf(name);
+    if (index === -1) throw new BuildError(`${label}: column ${name} not found`);
+    col[name] = index;
+  }
+  return { rows, col };
+}
+
+/**
+ * Maps item id to its names, quality and required level from one ItemSparse table.
+ * @param {{ rows: string[][], col: Record<string, number> }} table
+ * @returns {Map<number, { name: string, quality: number, level: number }>}
+ */
+function readSparse(table) {
+  const byId = new Map();
+  for (const r of table.rows) {
+    const id = Number(r[table.col.ID]);
+    if (!Number.isInteger(id) || byId.has(id)) continue;
+    byId.set(id, {
+      name: (r[table.col.Display_lang] ?? "").trim(),
+      quality: Number(r[table.col.OverallQualityID]) || 0,
+      level: Number(r[table.col.RequiredLevel]) || 0,
+    });
+  }
+  return byId;
+}
+
+/**
+ * Builds the catalogue rows, sorted by id: items with at least one name, and the other language as fallback.
+ * @param {{ rows: string[][], col: Record<string, number> }} item
+ * @param {Map<number, { name: string, quality: number, level: number }>} en
+ * @param {Map<number, { name: string, quality: number, level: number }>} es
+ * @returns {{ items: unknown[][], skipped: number, sparseOnly: number }}
+ */
+function buildCatalogue(item, en, es) {
+  const items = [];
+  const seen = new Set();
+  let skipped = 0;
+  for (const r of item.rows) {
+    const id = Number(r[item.col.ID]);
+    if (!Number.isInteger(id) || seen.has(id)) continue;
+    seen.add(id);
+    const e = en.get(id);
+    const s = es.get(id);
+    let nameEn = e?.name ?? "";
+    let nameEs = s?.name ?? "";
+    if (!nameEn && !nameEs) {
+      skipped += 1;
+      continue;
+    }
+    nameEn ||= nameEs;
+    nameEs ||= nameEn;
+    const base = e ?? s;
+    items.push([id, nameEs, nameEn, base.quality, base.level, Number(r[item.col.ClassID]) || 0, Number(r[item.col.SubclassID]) || 0]);
+  }
+  items.sort((a, b) => a[0] - b[0]);
+  const sparseOnly = [...new Set([...en.keys(), ...es.keys()])].filter((id) => !seen.has(id)).length;
+  return { items, skipped, sparseOnly };
+}
+
+/**
+ * Generates scripts/catalogue.json, or fails without writing when it would be over the size limit.
+ * @returns {Promise<void>}
+ */
+async function main() {
+  const local = readLocalConfig();
+  const wagoDir = process.env.AGIO_WAGO_DIR || local.wagoDir;
+  if (!wagoDir) throw new BuildError("set AGIO_WAGO_DIR or the key wagoDir in scripts/local.json");
+
+  const item = readTable("item", wagoDir);
+  const en = readSparse(readTable("enSparse", wagoDir));
+  const es = readSparse(readTable("esSparse", wagoDir));
+  const { items, skipped, sparseOnly } = buildCatalogue(item, en, es);
+
+  const text = JSON.stringify({ v: 1, items });
+  const bytes = Buffer.byteLength(text, "utf8");
+  if (bytes > MAX_BYTES) {
+    throw new BuildError(`catalogue is ${bytes} bytes, over the ${MAX_BYTES} byte limit: nothing written`);
+  }
+  writeFileSync(OUT, text, "utf8");
+  console.log(`catalogue: ${items.length} items, ${bytes} bytes`);
+  console.log(`skipped without any name: ${skipped}; named in the sparse tables but missing from Item.csv: ${sparseOnly}`);
+}
+
+main().catch((error) => {
+  console.error(`catalogue: ${error instanceof BuildError ? error.message : "unexpected error " + (error.code ?? error.name)}`);
+  process.exitCode = 1;
+});
