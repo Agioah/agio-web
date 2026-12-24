@@ -195,7 +195,7 @@
       const l = lists[cur];
       const line = (id, at) => {
         const i = itemOf(id), pct = Math.round((i.min / i.mkt) * 100);
-        return `<tr draggable="true" data-item="${id}" data-at="${at}"><td><span class="it">${item(i)}</span></td><td>${money(i.min)}</td><td class="${pct <= 100 ? "good" : "bad"}">${pct}%</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>`;
+        return `<tr data-item="${id}" data-at="${at}"><td><span class="it">${item(i)}</span></td><td>${money(i.min)}</td><td class="${pct <= 100 ? "good" : "bad"}">${pct}%</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>`;
       };
       const hits = query ? ITEMS.filter((i) => i[lang].toLowerCase().includes(query.toLowerCase())).slice(0, 6) : [];
       return `<section class="band tool"><div class="head"><div><h1>${L("Listas de compra", "Buy lists")}</h1><p>${L("Se guardan en este navegador. Precios de ejemplo.", "Saved in this browser. Sample prices.")}</p></div>
@@ -205,7 +205,7 @@
         <div class="cols"><div class="pick">${lists.map((x, n) => `<button type="button" data-list="${n}" aria-pressed="${n === cur}"><span>${esc(x.name)}</span><small>${count(x)}</small></button>`).join("")}</div>
         ${l ? `<div class="box"><div class="row"><label for="listName" style="flex:1 1 220px">${L("Nombre", "Name")}<input id="listName" maxlength="60" value="${esc(l.name)}"></label><label for="search" style="flex:1 1 220px">${L("Agregar un objeto", "Add an item")}<input id="search" type="search" value="${esc(query)}" placeholder="${L("Escribe su nombre", "Type its name")}" autocomplete="off"></label></div>
           <div class="found" id="hits">${hits.map((i) => `<button type="button" data-add="${i.id}">${item(i)}</button>`).join("")}</div>
-          ${count(l) || l.groups.length ? `<table><thead><tr><th>${L("Objeto", "Item")}</th><th>${L("Mínimo", "Lowest")}</th><th>${L("% mercado", "% market")}</th><th></th></tr></thead><tbody>${l.items.map((id) => line(id, -1)).join("")}${l.groups.map((g, n) => `<tr class="grp" data-at="${n}"><td colspan="4"><div class="row"><input id="grp${n}" data-group="${n}" maxlength="60" value="${esc(g.name)}" aria-label="${L("Nombre del grupo", "Group name")}"><small>${g.items.length}</small><button class="quiet" type="button" data-ungroup="${n}" title="${L("Quitar el grupo; sus objetos quedan en la lista", "Remove the group; its items stay in the list")}" aria-label="${L("Quitar el grupo", "Remove the group")} ${esc(g.name)}">×</button></div></td></tr>${g.items.map((id) => line(id, n)).join("")}`).join("")}</tbody></table>` : `<p>${L("La lista está vacía. Busca un objeto o agrégalo desde la subasta.", "This list is empty. Search for an item or add one from the auction house.")}</p>`}
+          ${count(l) || l.groups.length ? `<table><thead><tr data-at="-1"><th>${L("Objeto", "Item")}</th><th>${L("Mínimo", "Lowest")}</th><th>${L("% mercado", "% market")}</th><th></th></tr></thead><tbody>${l.items.map((id) => line(id, -1)).join("")}${l.groups.map((g, n) => `<tr class="grp" data-at="${n}"><td colspan="4"><div class="row"><input id="grp${n}" data-group="${n}" maxlength="60" value="${esc(g.name)}" aria-label="${L("Nombre del grupo", "Group name")}"><small>${g.items.length}</small><button class="quiet" type="button" data-ungroup="${n}" title="${L("Quitar el grupo; sus objetos quedan en la lista", "Remove the group; its items stay in the list")}" aria-label="${L("Quitar el grupo", "Remove the group")} ${esc(g.name)}">×</button></div></td></tr>${g.items.map((id) => line(id, n)).join("")}`).join("")}</tbody></table>` : `<p>${L("La lista está vacía. Busca un objeto o agrégalo desde la subasta.", "This list is empty. Search for an item or add one from the auction house.")}</p>`}
           ${l.groups.length && count(l) ? `<p class="note">${L("Arrastra un objeto para cambiarlo de grupo.", "Drag an item to move it to another group.")}</p>` : ""}
           <div class="row"><button type="button" data-do="group">${L("Grupo nuevo", "New group")}</button><button class="main" type="button" data-do="copy" style="margin-left:auto"${count(l) ? "" : " disabled"}>${L("Copiar para Agio", "Copy for Agio")}</button><button type="button" data-do="link"${count(l) ? "" : " disabled"}>${L("Copiar enlace", "Copy link")}</button></div>
           <div class="row"><button class="quiet" type="button" data-do="drop">${L("Eliminar lista", "Delete list")}</button></div></div>` : `<div class="box"><p>${L("Todavía no tienes listas. Crea una o importa las de Agio.", "You have no lists yet. Make one or import yours from Agio.")}</p></div>`}</div></section>`;
@@ -316,24 +316,58 @@
     const d = e.target.dataset;
     if (d.col || d.group) draw(true);
   });
-  // Items change group by dragging, as in the addon: a drop on a group or on one of its items puts the item there.
-  let held = 0;
-  const over = (e) => (held ? e.target.closest("tr[data-at]") : null);
-  const mark = (row) => document.querySelectorAll("tr[data-at]").forEach((x) => x.classList.toggle("drop", !!row && x.dataset.at === row.dataset.at));
-  document.addEventListener("dragstart", (e) => { const row = e.target.closest?.("tr[data-item]"); if (row) { held = +row.dataset.item; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", ""); } });
-  document.addEventListener("dragover", (e) => { const row = over(e); mark(row); if (row) e.preventDefault(); });
-  document.addEventListener("drop", (e) => {
-    const row = over(e);
-    if (!row) return;
-    e.preventDefault();
-    const l = lists[cur], to = l.groups[row.dataset.at] || l;
-    drop(l, held);
-    const at = to.items.indexOf(+row.dataset.item);
-    to.items.splice(at < 0 ? to.items.length : at, 0, held);
+  // Items change group by dragging, as in the addon: the whole group under the pointer lights up and takes the item.
+  // The mouse drags after a few pixels; a finger holds the row first, so that the page still scrolls.
+  let drag = null;
+  const mark = (at) => document.querySelectorAll("tr[data-at]").forEach((x) => x.classList.toggle("drop", at !== null && x.dataset.at === at));
+  const lift = () => {
+    const ghost = document.createElement("div");
+    ghost.className = "ghost";
+    ghost.innerHTML = item(itemOf(drag.id));
+    document.body.append(ghost);
+    drag.ghost = ghost;
+    drag.row.classList.add("held");
+    follow();
+  };
+  const follow = () => {
+    drag.ghost.style.translate = `${drag.x + 12}px ${drag.y + 8}px`;
+    const at = document.elementFromPoint(drag.x, drag.y)?.closest("tr[data-at]")?.dataset.at ?? null;
+    drag.at = at === drag.row.dataset.at ? null : at;
+    mark(drag.at);
+  };
+  const letGo = (put) => {
+    if (!drag) return;
+    const { id, at, ghost, row, timer } = drag;
+    drag = null;
+    clearTimeout(timer);
+    ghost?.remove();
+    row.classList.remove("held");
+    mark(null);
+    if (!put || !ghost || at === null) return;
+    const l = lists[cur];
+    drop(l, id);
+    (l.groups[at] || l).items.push(id);
     save();
     draw();
+  };
+  document.addEventListener("pointerdown", (e) => {
+    const row = e.button === 0 && !e.target.closest("button, input") && e.target.closest("tr[data-item]");
+    if (!row || drag) return;
+    drag = { id: +row.dataset.item, row, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pointer: e.pointerId, at: null };
+    if (e.pointerType !== "mouse") drag.timer = setTimeout(lift, 300);
   });
-  document.addEventListener("dragend", () => { held = 0; mark(null); });
+  document.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.ghost) return follow();
+    if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 6) return;
+    if (e.pointerType === "mouse") lift(); else letGo(false);
+  });
+  document.addEventListener("pointerup", (e) => { if (e.pointerId === drag?.pointer) letGo(true); });
+  document.addEventListener("pointercancel", () => letGo(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") letGo(false); });
+  document.addEventListener("touchmove", (e) => { if (drag?.ghost) e.preventDefault(); }, { passive: false });
+  document.addEventListener("contextmenu", (e) => { if (drag) e.preventDefault(); });
   addEventListener("hashchange", route);
   route();
 }

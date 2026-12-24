@@ -108,8 +108,10 @@ tr.sel td { background: var(--raised); }
 .grp input { width: 220px; font-weight: 700; padding-inline: 0; background: none; border-color: transparent; color: var(--acc); }
 .grp input:hover, .grp input:focus { border-color: var(--line); background: var(--field); padding-inline: 8px; }
 .grp small { margin-right: auto; color: var(--dim); }
-tr[draggable] { cursor: grab; }
-tr.drop td { background: #dca77f1f; }
+tr[data-item] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+tr.held { opacity: .4; }
+.ghost { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; background: var(--raised); border: 1px solid var(--acc); border-radius: 6px; box-shadow: 0 8px 24px #0009; }
+tr.drop :is(td, th) { background: #dca77f1f; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
 .found { display: flex; flex-wrap: wrap; gap: 6px; }
