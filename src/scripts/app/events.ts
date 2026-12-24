@@ -1,11 +1,11 @@
 // The app's own global listeners: the language list of the header, the height of the sticky header (--top), a shared
 // link opened on the lists page, and the retry button of the auction and lists data. Every other key belongs to a feature.
 import { retryData } from "@/scripts/data/live";
-import { setLangPick } from "@/scripts/lib/i18n";
 import { $ } from "@/scripts/lib/dom";
 import { importFromHash } from "@/scripts/lists/page";
 import { draw } from "./draw";
-import { pageOf } from "./view";
+import { chooseLanguage } from "./language";
+import { getView, pageOf } from "./view";
 
 /** Keeps the real height of the sticky header in --top: the sample window under it sticks just below the header. */
 export function setTop(): void {
@@ -24,12 +24,11 @@ function onHashChange(): void {
   draw();
 }
 
-// The language list: the choice is stored and the page is drawn again in that language.
+// The language list: the choice is stored and the page opens in that language (the same page, its query and hash).
 function onChange(e: Event): void {
   const t = e.target;
   if (!(t instanceof HTMLSelectElement) || t.id !== "lang") return;
-  setLangPick(t.value);
-  draw();
+  chooseLanguage(t.value, getView());
 }
 
 // The retry button of a failed download: the failed entries are asked for again by the data module.

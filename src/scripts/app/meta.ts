@@ -1,11 +1,10 @@
-// The page's own paint: the title and description of the page in the visitor's language, and the accent of the Agio mark
-// in the header (the hero's skin, or the skin being edited on the Skins page).
+// The accent of the Agio mark in the header: the hero's skin, or the skin being edited on the Skins page. (The title and the
+// description of a page are in its HTML, written by the build in the page's language.)
 import { SKINS } from "@/data/sample";
-import { currentLang } from "@/scripts/lib/i18n";
 import { contrast, skinOf } from "@/scripts/skins/format";
 import { mine } from "@/scripts/skins/picker";
 import { heroSkin } from "@/scripts/skins/window";
-import { META, getView } from "./view";
+import { getView } from "./view";
 
 // The built-in skins as the page paints them (the hero's skin is looked up here by its id).
 const ALL = SKINS.map(skinOf);
@@ -23,19 +22,4 @@ export function paintMark(): void {
   document.querySelectorAll<HTMLElement>(".brand-mark").forEach((m) => {
     m.style.color = colour;
   });
-}
-
-/** The title, the description and their Open Graph copies, in the language of the page. */
-export function setMeta(): void {
-  const [t, d] = META[getView()][currentLang()];
-  document.title = t;
-  document
-    .querySelector('meta[name="description"]')
-    ?.setAttribute("content", d);
-  document
-    .querySelector('meta[property="og:title"]')
-    ?.setAttribute("content", t);
-  document
-    .querySelector('meta[property="og:description"]')
-    ?.setAttribute("content", d);
 }

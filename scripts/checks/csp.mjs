@@ -1,13 +1,17 @@
 // Fails when the built site (dist/, from `astro build`) needs anything the strict Content-Security-Policy in public/_headers
 // would refuse: inline scripts or styles, style attributes, inline event handlers, eval, a policy that allows unsafe sources,
-// or a page that loads a file it does not have. The report page (/report) is the one page that may reach the report service;
-// its policy is the strict one plus that origin.
+// or a page that loads a file it does not have. The report pages (/report and its English /en/report) are the only pages
+// that may reach the report service; their policy is the strict one plus that origin.
+// An inline <script type="application/ld+json"> is data, not code: it is allowed only with that exact type and valid JSON.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 const REPORT_ORIGIN = "https://vault.agioah.com";
 const SITE_ORIGIN = "https://agioah.com";
 const DIST = "dist";
-const REPORT_PAGE = "report.html";
+// The report page in each language, and the _headers rule that names it.
+const REPORT_PAGES = ["report.html", "en/report.html"];
+const REPORT_RULES = ["/report", "/en/report"];
+const JSON_LD = 'type="application/ld+json"';
 const problems = [];
 
 // The rules of _headers: a pattern line, then its indented header lines.
@@ -50,32 +54,36 @@ if (
 )
   problems.push(`img-src must be 'self' data:`);
 
-// /report: its own policy replaces the general one (the "! " line removes it), and only the connect source differs.
-const reportLines = rules
-  .filter((r) => r.pattern === "/report")
-  .flatMap((r) => r.lines);
-if (!reportLines.includes("! Content-Security-Policy"))
-  problems.push(
-    "/report must remove the general policy with '! Content-Security-Policy'",
-  );
-const reportPolicy = cspOf(reportLines);
-const reportDirectives = parse(reportPolicy);
-if (
-  JSON.stringify(reportDirectives["img-src"]) !==
-  JSON.stringify(["'self'", "data:"])
-)
-  problems.push(`/report img-src must be 'self' data:`);
-if (
-  JSON.stringify(reportDirectives["connect-src"]) !==
-  JSON.stringify(["'self'", REPORT_ORIGIN])
-)
-  problems.push(`/report connect-src must be 'self' ${REPORT_ORIGIN} only`);
-const { ["connect-src"]: _a, ...reportRest } = reportDirectives;
-const { ["connect-src"]: _b, ...generalRest } = directives;
-if (JSON.stringify(reportRest) !== JSON.stringify(generalRest))
-  problems.push(
-    "/report must differ from the general policy only in connect-src",
-  );
+// The report rules: each one's own policy replaces the general one (the "! " line removes it), and only the connect
+// source differs. The Spanish and the English report page are checked the same way.
+for (const pattern of REPORT_RULES) {
+  const lines = rules
+    .filter((r) => r.pattern === pattern)
+    .flatMap((r) => r.lines);
+  if (!lines.includes("! Content-Security-Policy"))
+    problems.push(
+      `${pattern} must remove the general policy with '! Content-Security-Policy'`,
+    );
+  const reportDirectives = parse(cspOf(lines));
+  if (
+    JSON.stringify(reportDirectives["img-src"]) !==
+    JSON.stringify(["'self'", "data:"])
+  )
+    problems.push(`${pattern} img-src must be 'self' data:`);
+  if (
+    JSON.stringify(reportDirectives["connect-src"]) !==
+    JSON.stringify(["'self'", REPORT_ORIGIN])
+  )
+    problems.push(
+      `${pattern} connect-src must be 'self' ${REPORT_ORIGIN} only`,
+    );
+  const { ["connect-src"]: _a, ...reportRest } = reportDirectives;
+  const { ["connect-src"]: _b, ...generalRest } = directives;
+  if (JSON.stringify(reportRest) !== JSON.stringify(generalRest))
+    problems.push(
+      `${pattern} must differ from the general policy only in connect-src`,
+    );
+}
 /** The addresses written in a text. */
 function addressesOf(text) {
   return text.match(/https?:\/\/[^"'\s;)`]+/g) ?? [];
@@ -85,9 +93,9 @@ function originOf(address) {
   return URL.canParse(address) ? new URL(address).origin : "";
 }
 
-// Outside /report the report origin is open for images only (the icons), never for a script, a request or a frame.
+// Outside the report rules the report origin is open for images only (the icons), never for a script, a request or a frame.
 for (const { pattern, lines } of rules) {
-  if (pattern === "/report") continue;
+  if (REPORT_RULES.includes(pattern)) continue;
   if (addressesOf(cspOf(lines)).some((a) => originOf(a) === REPORT_ORIGIN))
     problems.push(`${pattern} must not open ${REPORT_ORIGIN}`);
 }
@@ -114,12 +122,30 @@ const loadedBy = (html) =>
         .map(([, f]) => f),
     );
 
+/** Why an inline JSON-LD block is not valid JSON, or null when it is. */
+function jsonProblem(text) {
+  try {
+    JSON.parse(text);
+    return null;
+  } catch (error) {
+    return error.message;
+  }
+}
+
 for (const page of pages) {
   const html = read(page);
-  for (const [, body] of html.matchAll(
-    /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g,
-  ))
-    if (body.trim()) problems.push(`${page}: inline script`);
+  for (const [, attrs, body] of html.matchAll(
+    /<script(?![^>]*\ssrc=)([^>]*)>([\s\S]*?)<\/script>/g,
+  )) {
+    if (!body.trim()) continue;
+    if (attrs.trim() === JSON_LD) {
+      const why = jsonProblem(body);
+      if (why)
+        problems.push(`${page}: inline JSON-LD is not valid JSON (${why})`);
+      continue;
+    }
+    problems.push(`${page}: inline script`);
+  }
   if (/<style[\s>]/.test(html)) problems.push(`${page}: inline <style>`);
   if (/\sstyle="/.test(html)) problems.push(`${page}: style attribute`);
   if (/\son[a-z]+="/i.test(html))
@@ -136,12 +162,18 @@ for (const file of scripts) {
   if (/\beval\(|new Function\(/.test(js)) problems.push(`${file}: eval`);
 }
 
-// The report script sends to the report service, and carries none of the prototype's result control.
-// Only the report page may load a script that names the report service: no other page may reach it.
-const reportFiles = files.includes(REPORT_PAGE)
-  ? loadedBy(read(REPORT_PAGE)).filter((f) => f.endsWith(".js"))
-  : [];
-if (!reportFiles.length) problems.push(`${REPORT_PAGE}: loads no script`);
+// The report scripts send to the report service, and carry none of the prototype's result control.
+// Only the report pages may load a script that names the report service: no other page may reach it.
+const reportFiles = [];
+for (const page of REPORT_PAGES) {
+  if (!files.includes(page)) {
+    problems.push(`${page}: is missing`);
+    continue;
+  }
+  const loaded = loadedBy(read(page)).filter((f) => f.endsWith(".js"));
+  if (!loaded.length) problems.push(`${page}: loads no script`);
+  reportFiles.push(...loaded);
+}
 const sendsReport = scripts.filter((f) =>
   read(f).includes(`${REPORT_ORIGIN}/v1/reports`),
 );
@@ -152,7 +184,7 @@ for (const file of scripts) {
   const isReport = reportFiles.includes(file);
   if (addressesOf(js).some((a) => originOf(a) === REPORT_ORIGIN) && !isReport)
     problems.push(
-      `${file}: names ${REPORT_ORIGIN} but is not the report page's script`,
+      `${file}: names ${REPORT_ORIGIN} but is not a report page's script`,
     );
   if (!isReport) continue;
   if (js.includes("rp-sim"))
@@ -164,7 +196,7 @@ for (const file of scripts) {
       problems.push(`${file}: outside address ${address}`);
   }
 }
-for (const page of pages.filter((p) => p !== REPORT_PAGE)) {
+for (const page of pages.filter((p) => !REPORT_PAGES.includes(p))) {
   for (const file of loadedBy(read(page)))
     if (sendsReport.includes(file))
       problems.push(`${page}: loads the report script ${file}`);
@@ -184,9 +216,12 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(`ok   strict policy: ${policy}`);
-console.log(`ok   /report policy opens only ${REPORT_ORIGIN} for connect-src`);
+console.log(`ok   report policies open only ${REPORT_ORIGIN} for connect-src`);
 console.log(
   `ok   ${pages.length} pages: no inline script, style or handler, every loaded file exists`,
+);
+console.log(
+  `ok   the inline JSON-LD blocks are valid JSON, and no other inline script exists`,
 );
 console.log(
   `ok   the report script is the only one that sends to ${REPORT_ORIGIN}`,

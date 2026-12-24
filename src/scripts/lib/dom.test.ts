@@ -1,6 +1,9 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { copy, esc, toast } from "./dom";
-import { setLangPick } from "./i18n";
+
+/** Sets the language of the page the way the browser does: by its address. */
+const setLang = (lang: "es" | "en") =>
+  vi.stubGlobal("location", { pathname: lang === "en" ? "/en/listas" : "/listas" });
 
 /** A stand-in for the #toast element: the text and the "on" class are what the page reads. */
 function fakeToast() {
@@ -59,7 +62,7 @@ describe("toast", () => {
 describe("copy", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    setLangPick("es");
+    setLang("es");
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -78,14 +81,14 @@ describe("copy", () => {
   it.each([
     ["es", "No se pudo copiar. Selecciona el texto y cópialo a mano."],
     ["en", "Could not copy. Select the text and copy it by hand."],
-  ])(
+  ] as const)(
     "shows the failure message in %s when the browser refuses",
     async (lang, text) => {
       const el = fakeToast();
       vi.stubGlobal("navigator", {
         clipboard: { writeText: () => Promise.reject(new Error("denied")) },
       });
-      setLangPick(lang);
+      setLang(lang);
       await copy("texto", "Copiado");
       expect(el.textContent).toBe(text);
     },

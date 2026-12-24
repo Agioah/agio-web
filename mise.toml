@@ -29,6 +29,11 @@ description = "The built pages need nothing the strict policy in public/_headers
 depends = ["build"]
 run = "node scripts/checks/csp.mjs"
 
+[tasks."check:seo"]
+description = "Every built page has its language, one h1, its text, its head, its links in its language, its alternates and its sitemap entry"
+depends = ["build"]
+run = "node scripts/checks/seo.mjs"
+
 [tasks."check:wrangler"]
 description = "Validate the Cloudflare configuration without publishing"
 depends = ["build"]
@@ -55,8 +60,8 @@ description = "The sample icon map in src/data/ is the one the generator makes f
 run = "node scripts/icons/samples.mjs --check"
 
 [tasks.check]
-description = "Every check: types, unit tests, sample icons, build, policy, Cloudflare configuration, format, secret scan"
-depends = ["check:types", "test", "check:samples", "check:csp", "check:wrangler", "check:format", "check:secrets"]
+description = "Every check: types, unit tests, sample icons, build, policy, search metadata, Cloudflare configuration, format, secret scan"
+depends = ["check:types", "test", "check:samples", "check:csp", "check:seo", "check:wrangler", "check:format", "check:secrets"]
 
 [tasks.deploy]
 description = "Publish agioah.com to Cloudflare (owner approval first)"

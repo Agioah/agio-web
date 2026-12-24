@@ -5,7 +5,7 @@
 // link's lists come in as new ones; the fragment is then removed).
 
 import { redraw } from "@/scripts/app/redraw";
-import { pageOf } from "@/scripts/app/view";
+import { pageHref, pageOf } from "@/scripts/app/view";
 import { $, copy, esc, toast } from "@/scripts/lib/dom";
 import { L, currentLang } from "@/scripts/lib/i18n";
 import { item } from "@/scripts/lib/icons";
@@ -308,7 +308,7 @@ export function initLists(): void {
       );
     } else if (d.do === "link") {
       void copy(
-        `${location.origin}/listas#${shareHash(lists[cur])}`,
+        `${location.origin}${pageHref("listas")}#${shareHash(lists[cur])}`,
         L("Enlace copiado.", "Link copied."),
       );
     } else if (d.do === "import") {

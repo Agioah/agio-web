@@ -1,37 +1,35 @@
 ---
-// The one page frame of agioah.com: the head (metadata, icons, font preloads), the header, the page's main view, the footer and the toast.
-// The page's stylesheet and its script are imported by the page itself (src/pages), so each page loads only what it needs.
+// The one page frame of agioah.com: the head (title, description, address, language alternates, icons, font preloads and the
+// structured data), the header, the page's main view, the footer and the toast. Each page is built in its language: the
+// title and the description come from the one table (config/meta.ts), and the markup is passed in as `html`.
+// The 404 page is the one exception: it is bilingual, it is not indexed, and it brings its own <main> (the slot).
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import { SITE, type PageKey } from "@/config/site";
+import { META, NOT_FOUND } from "@/config/meta";
+import { pathOf, type Lang, type PageKey, otherLang } from "@/config/paths";
+import { OG_LOCALE, absolute, alternatesOf, jsonLd } from "@/config/seo";
 // The two fonts the first paint needs (Inter 400 for the text, Manrope 800 for the titles), hashed by Vite.
 import interText from "../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import manropeTitle from "../../node_modules/@fontsource/manrope/files/manrope-latin-800-normal.woff2?url";
 
 interface Props {
-  title: string;
-  description: string;
-  // The address of the page, without the site: "/", "/listas", "/404.html"...
-  path: string;
-  lang?: string;
-  current?: PageKey | "";
-  withLanguage?: boolean;
-  // false: the page brings its own <main> (the 404 page). Otherwise the layout wraps the slot in the view.
-  view?: boolean;
+  page: PageKey | "notFound";
+  lang: Lang;
+  // The page's markup, already rendered in `lang` (the app pages and the report page). The 404 page uses the slot instead.
+  html?: string;
+  // The line a visitor without JavaScript sees above the page.
   noscript?: string;
+  // The structured data of the page (JSON-LD objects), see config/seo.ts.
+  schema?: object[];
 }
 
-const {
-  title,
-  description,
-  path,
-  lang = "es",
-  current = "",
-  withLanguage = true,
-  view = true,
-  noscript = "Agio necesita JavaScript para mostrar esta página. / Agio needs JavaScript to show this page.",
-} = Astro.props;
-const url = `${SITE}${path}`;
+const { page, lang, html = "", noscript = "", schema = [] } = Astro.props;
+const notFound = page === "notFound";
+const [title, description] = notFound ? NOT_FOUND : META[page][lang];
+const path = notFound ? "/404.html" : pathOf(page, lang);
+const url = absolute(path);
+const alternates = notFound ? [] : alternatesOf(page);
+const current = notFound ? "" : page;
 ---
 
 <!DOCTYPE html>
@@ -41,35 +39,40 @@ const url = `${SITE}${path}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {notFound && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#161b26" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Agio" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={url} />
-    <meta property="og:image" content={`${SITE}/og.png`} />
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
+    <meta property="og:locale:alternate" content={OG_LOCALE[otherLang(lang)]} />
+    <meta property="og:image" content={absolute("/og.png")} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href={url} />
+    {alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="preload" href={interText} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={manropeTitle} as="font" type="font/woff2" crossorigin />
+    {schema.map((data) => <script type="application/ld+json" set:html={jsonLd(data)} />)}
   </head>
   <body>
-    <Header current={current} withLanguage={withLanguage} />
+    <Header current={current} lang={lang} withLanguage={!notFound} />
     {
-      view ? (
+      notFound ? (
+        <slot />
+      ) : (
         <main id="view" tabindex="-1">
           <noscript><p class="band">{noscript}</p></noscript>
-          <slot />
+          <Fragment set:html={html} />
         </main>
-      ) : (
-        <slot />
       )
     }
-    <Footer current={current} />
+    <Footer current={current} lang={lang} />
     <div id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>

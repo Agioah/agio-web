@@ -1,39 +1,11 @@
 // The report page's markup and its painting: the whole page on each change of state, and the few parts that change
-// while typing. The language is set here too (the header's list of the public page).
+// while typing. The page is in the language of its address: the build writes the first markup (reportHTML) into the page.
 import { $, esc } from "@/scripts/lib/dom";
-import { L, currentLang, getLangPick, setLangPick } from "@/scripts/lib/i18n";
+import { L } from "@/scripts/lib/i18n";
 import { MAX_DESC, cps, isAgio, rep } from "./state";
 
-// The title and description of the page, in its language.
-const META = {
-  es: {
-    title: "Reportar un error · Agio",
-    description:
-      "Envía a Agio el reporte de un error que copiaste del juego. Solo lo lee el autor de Agio.",
-  },
-  en: {
-    title: "Report an error · Agio",
-    description:
-      "Send an error report copied from the game to Agio. Only the author of Agio reads it.",
-  },
-};
-
-/** The title and description of the page in the page's language, with their Open Graph copies. */
-function setMeta(): void {
-  const m = META[currentLang()];
-  document.title = m.title;
-  document
-    .querySelector('meta[name="description"]')
-    ?.setAttribute("content", m.description);
-  document
-    .querySelector('meta[property="og:title"]')
-    ?.setAttribute("content", m.title);
-  document
-    .querySelector('meta[property="og:description"]')
-    ?.setAttribute("content", m.description);
-}
-
-const reportHTML = (): string => {
+/** The markup of the report page, in the current language: the form, or the thank-you card once the report is sent. */
+export const reportHTML = (): string => {
   const err = (k: keyof typeof rep.err): string =>
     rep.err[k] ? `<p class="rp-err" id="rp-${k}-err">${rep.err[k]}</p>` : "";
   const bad = (k: keyof typeof rep.err): string =>
@@ -76,14 +48,11 @@ const reportHTML = (): string => {
   return `<section class="band rp"><div class="rp-card">${rep.status === "sent" ? done : `<h1 id="rp-title" tabindex="-1">${L("Reportar un error", "Report an error")}</h1>${form}`}</div></section>`;
 };
 
-/** Paints the whole page into #view, and takes the current mark off the site's menu (no entry is current here). */
+/** Paints the whole page into #view. */
 export function render(): void {
   const main = $("#view");
   if (!main) return;
   main.innerHTML = reportHTML();
-  document
-    .querySelectorAll("#nav a[aria-current]")
-    .forEach((a) => a.removeAttribute("aria-current"));
 }
 
 /** Updates only the parts that change while typing, so the page is not redrawn on every key. */
@@ -96,17 +65,4 @@ export function paint(): void {
   if (notice) notice.hidden = !(rep.text.trim() && !isAgio(rep.text));
   const count = $<HTMLElement>("#rp-desc-count");
   if (count) count.textContent = `${cps(rep.desc)} / ${MAX_DESC}`;
-}
-
-/** The header's language: "auto" follows the browser; the page, its title and its menu are set to it, and the page is painted again. */
-export function setLang(choice: string): void {
-  setLangPick(choice);
-  document.documentElement.lang = currentLang();
-  const langList = $<HTMLSelectElement>("#lang");
-  if (langList) {
-    langList.value = getLangPick();
-    langList.options[0].text = L("Automático", "Automatic");
-  }
-  setMeta();
-  render();
 }
