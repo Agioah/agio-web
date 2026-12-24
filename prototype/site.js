@@ -404,7 +404,7 @@
     "fin.mail": ["Correo", "Mail"],
     "fin.auction": ["Subasta", "Auction"],
     "ex.find.t": ["Escribe como te salga", "Type it your way"],
-    "ex.find.in": ["Parte del nombre; varias con ;", "Part of the name; several with ;"],
+    "ex.find.in": ["Prueba: runi; lino", "Try: rune; linen"],
     "ex.none": ["Ningún objeto coincide.", "No item matches."],
     "ex.farm.t": ["Cuenta el oro por hora", "Count the gold per hour"],
     "ex.gold": ["Oro por hora", "Gold per hour"],
@@ -413,8 +413,8 @@
     "ex.tip.min": ["Mínimo hoy en subasta", "Today's AH low"],
     "ex.tip.stock": ["Stock en cuenta", "Account stock"],
     "ex.tip.npc": ["Venta a NPC", "Sell to vendor"],
-    "ex.lang.t": ["Textos en español e inglés", "Texts in Spanish and English"],
-    "ex.lang.note": ["Otros idiomas del juego ven los textos en inglés. Los nombres de objetos siguen su idioma.", "Other game languages see the texts in English. Item names follow the game language."],
+    "ex.lang.t": ["Agio habla español e inglés.", "Agio speaks Spanish and English."],
+    "ex.h": ["Y en cada ventana", "And in every window"],
     "ex.sample": ["Ejemplo con precios inventados", "Example with made-up prices"],
     "flow.h": ["Se lleva bien con tus otros addons", "Plays well with your other addons"],
     "flow.tsm": ["TradeSkillMaster", "TradeSkillMaster"],
@@ -757,32 +757,33 @@
   const winFr = (title, body) => `<div class="wnd" data-shape="${frameSkin().shape}" data-menu="${navPos}"><b><i class="lg">A</i>${title}</b><div class="wbody"><div class="wmain"><div class="in">${body}</div></div></div></div>`;
   const frame = (cls, body) => `<section class="band ${cls}" data-frame data-css="${frameCss()}">${body}</section>`;
   const ROW = 14047, LOW = 9800, MKT = 11500, NPC = 1200;
+  // Extras: each piece has its name above its panel; the search takes the left two thirds and both rows.
   const extrasHTML = () => {
-    const q = lang === "en" ? "rune; linen" : "runi; lino";
-    return frame("extras-band", `<div class="ex-grid">
-      <figure class="ex ex-find">${winFr(tx("win.finder"), `<input id="ex-find" type="search" value="${esc(q)}" autocomplete="off" aria-label="${esc(tx("win.finder"))}" placeholder="${esc(tx("ex.find.in"))}"><ul class="ex-res" id="ex-res" aria-live="polite">${exRows(q)}</ul>`)}<figcaption>${tx("ex.find.t")}</figcaption></figure>
-      <figure class="ex ex-farm" id="farm">${winFr("Farm", `<div class="fm"><small class="note">${tx("ex.gold")}</small><b class="fm-v">${rollEx("2")}<i>${L("o", "g")}</i>${rollEx("35")}<i>${L("p", "s")}</i></b></div>`)}<figcaption>${tx("ex.farm.t")}</figcaption></figure>
-      <figure class="ex ex-tip"><div class="tt"><div class="tt-name"><span class="it">${item(itemOf(ROW))}</span></div>
-        <div class="tt-l"><span>${tx("ex.tip.mkt")}</span><b>${money(MKT)}</b></div>
-        <div class="tt-l"><span>${tx("ex.tip.min")}</span><b>${money(LOW)}</b></div>
-        <div class="tt-l"><span>${tx("ex.tip.stock")}</span><b>68 ${tx("fin.units")}</b></div>
-        <div class="tt-l"><span>${tx("ex.tip.npc")}</span><b>${money(NPC)}</b></div></div>
-        <figcaption>${tx("ex.tip.t")}</figcaption></figure>
-      <figure class="ex ex-lang"><div class="wnd" data-shape="${frameSkin().shape}" data-menu="tabs"><b><i class="lg">A</i>${tx("win.ah")}</b><div class="wbody"><div class="wmain">${illNav("tabs", TABS.ah, 0)}<div class="in"><div class="lg-chips"><span class="${lang === "es" ? "on" : ""}">Español</span><span class="${lang === "en" ? "on" : ""}">English</span></div></div></div></div></div><figcaption>${tx("ex.lang.t")}</figcaption><p class="note">${tx("ex.lang.note")}</p></figure>
-    </div>
-    <p class="note ex-sample">${tx("ex.sample")}</p>`);
+    return frame("extras-band", `<h2>${tx("ex.h")}</h2>
+      <div class="ex-grid">
+        <figure class="ex ex-find"><figcaption>${tx("ex.find.t")}</figcaption>${winFr(tx("win.finder"), `<input id="ex-find" type="search" value="" autocomplete="off" aria-label="${esc(tx("win.finder"))}" placeholder="${esc(tx("ex.find.in"))}"><ul class="ex-res" id="ex-res" aria-live="polite">${exRows("")}</ul>`)}</figure>
+        <figure class="ex ex-farm" id="farm"><figcaption>${tx("ex.farm.t")}</figcaption>${winFr("Farm", `<div class="fm"><small class="note">${tx("ex.gold")}</small><b class="fm-v">${rollEx("2")}<i>${L("o", "g")}</i>${rollEx("35")}<i>${L("p", "s")}</i></b></div>`)}</figure>
+        <figure class="ex ex-tip"><figcaption>${tx("ex.tip.t")}</figcaption><div class="tt"><div class="tt-name"><span class="it">${item(itemOf(ROW))}</span></div>
+          <div class="tt-l"><span>${tx("ex.tip.mkt")}</span><b>${money(MKT)}</b></div>
+          <div class="tt-l"><span>${tx("ex.tip.min")}</span><b>${money(LOW)}</b></div>
+          <div class="tt-l"><span>${tx("ex.tip.stock")}</span><b>68 ${tx("fin.units")}</b></div>
+          <div class="tt-l"><span>${tx("ex.tip.npc")}</span><b>${money(NPC)}</b></div></div></figure>
+      </div>
+      <p class="ex-lang-line">${tx("ex.lang.t")}</p>`);
   };
+  // Addons: TradeSkillMaster, the Agio window (the main piece) and another addon's tooltip, all centred on one line.
+  // Each side keeps its name above its panel without moving the panel off the line.
   const flowHTML = () => frame("flow-band", `<h2>${tx("flow.h")}</h2>
-    <div class="flow" id="flow">
-      <div class="fl-node fl-tsm"><p class="fl-name">${tx("flow.tsm")}<span class="fl-tag">${tx("flow.test")}</span></p>
-        <div class="fl-panel"><div class="fl-row"><span class="it">${item(itemOf(ROW))}</span><span>${money(LOW)}</span></div></div></div>
-      <div class="fl-link l1"><span class="fl-chip">${money(LOW)}</span><p class="fl-cap">${tx("flow.l1")}</p></div>
-      <div class="fl-node fl-agio">${winFr(tx("win.ah"), `<div class="fl-row"><span class="it">${item(itemOf(ROW))}</span><span>${money(LOW)}</span></div><p class="note">${tx("flow.origin")}</p>`)}</div>
-      <div class="fl-link l2"><span class="fl-chip">${money(LOW)}</span><p class="fl-cap">${tx("flow.l2")}</p></div>
-      <div class="fl-node fl-other"><p class="fl-name">${tx("flow.other")}</p>
-        <div class="tt"><div class="tt-name"><span class="it">${item(itemOf(ROW))}</span></div><div class="tt-l"><span>${tx("ex.tip.min")}</span><b>${money(LOW)}</b></div></div></div>
-    </div>
-    <p class="note ex-sample">${tx("ex.sample")}</p>`);
+      <div class="flow" id="flow">
+        <div class="fl-side fl-p1"><p class="fl-name">${tx("flow.tsm")}<span class="fl-tag">${tx("flow.test")}</span></p>
+          <div class="fl-panel"><div class="fl-row"><span class="it">${item(itemOf(ROW))}</span><span>${money(LOW)}</span></div></div></div>
+        <div class="fl-link l1"><span class="fl-chip">${money(LOW)}</span><p class="fl-cap">${tx("flow.l1")}</p></div>
+        <div class="fl-main">${winFr(tx("win.ah"), `<div class="fl-row"><span class="it">${item(itemOf(ROW))}</span><span>${money(LOW)}</span></div><p class="fl-src">${tx("flow.origin")}</p>`)}</div>
+        <div class="fl-link l2"><span class="fl-chip">${money(LOW)}</span><p class="fl-cap">${tx("flow.l2")}</p></div>
+        <div class="fl-side fl-p2"><p class="fl-name">${tx("flow.other")}</p>
+          <div class="tt"><div class="tt-name"><span class="it">${item(itemOf(ROW))}</span></div><div class="tt-l"><span>${tx("ex.tip.min")}</span><b>${money(LOW)}</b></div></div></div>
+      </div>
+      <p class="note ex-sample">${tx("ex.sample")}</p>`);
   // Once, when a block enters the screen: the chips travel and the farm counts. Reduced motion, or no observer: the final state stays.
   let homeIO = null;
   const homeLeave = () => { homeIO?.disconnect(); homeIO = null; };
