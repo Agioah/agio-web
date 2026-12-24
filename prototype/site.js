@@ -41,34 +41,36 @@
   };
   // The generic drawing of an item: the same frame as an icon of the game.
   const drawing = (i) => `<svg class="ic q${i.q}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="${GLYPH[i.cat] || GLYPH.generic}"/></svg>`;
-  // The real icons of the game (issue #276) come from the Worker's icon route. ICON_BASE is the build's constant
-  // (__ICON_BASE__, see scripts/build.mjs; the prototype sets it in index.html). SAMPLE_ICONS maps the ids of the sample data
-  // to their icons, baked in by the build. An item with no icon, or whose icon failed, is drawn generically.
+  // The real icons of the game (issue #276) come in sheets of up to a hundred, by category (ICON_SHEETS, made by the
+  // build from scripts/icon-sheets.json; the first one is the home's own, for the sample items), so a page downloads two or three images and not one per item. Each icon is a window on its
+  // sheet: the svg's viewBox shows one cell. ICON_BASE is the build's constant; the prototype has no sheets and draws the
+  // items generically, as does an item with no icon or whose sheet failed. SAMPLE_ICONS maps the sample items to their icons.
   const ICON_BASE = typeof __ICON_BASE__ !== "undefined" ? __ICON_BASE__ : "";
   const SAMPLE_ICON = typeof SAMPLE_ICONS !== "undefined" ? SAMPLE_ICONS : new Map();
-  const iconFailed = new Set(), iconLoaded = new Set();
-  const iconOf = (i) => i.icon || SAMPLE_ICON.get(i.id) || 0;
+  const SHEETS = typeof ICON_SHEETS !== "undefined" ? ICON_SHEETS : { columns: 1, cell: 1, sheets: [] };
+  const placesOf = (from, to) => new Map(SHEETS.sheets.slice(from, to).flatMap(([, icons], n) => icons.map((fdid, at) => [fdid, [from + n, at]])));
+  const homePlace = placesOf(0, 1), iconPlace = placesOf(1);
+  const sheetFailed = new Set();
+  const RETRY_MS = 15000;
   const icon = (i) => {
-    const fdid = iconOf(i);
-    if (!ICON_BASE || !fdid || iconFailed.has(fdid)) return drawing(i);
-    // A decorative image: the name is written next to it. An icon already loaded is asked for at once, so a redraw does not flash.
-    const timing = iconLoaded.has(fdid) ? ' loading="eager"' : ' loading="lazy" decoding="async"';
-    const cat = GLYPH[i.cat] ? i.cat : "generic";
-    return `<img class="ic q${i.q}" src="${ICON_BASE}${fdid}.png" width="32" height="32" alt=""${timing} data-icon="${fdid}" data-q="${i.q}" data-cat="${cat}">`;
+    const place = ICON_BASE && (i.icon ? iconPlace.get(i.icon) : homePlace.get(SAMPLE_ICON.get(i.id)));
+    if (!place || sheetFailed.has(place[0])) return drawing(i);
+    const [n, at] = place, [name, icons] = SHEETS.sheets[n], c = SHEETS.cell;
+    const x = (at % SHEETS.columns) * c, y = Math.floor(at / SHEETS.columns) * c;
+    return `<svg class="ic real q${i.q}" viewBox="${x} ${y} ${c} ${c}" aria-hidden="true"><image href="${ICON_BASE}${name}.webp" width="${SHEETS.columns * c}" height="${Math.ceil(icons.length / SHEETS.columns) * c}" data-sheet="${n}" data-q="${i.q}" data-cat="${GLYPH[i.cat] ? i.cat : "generic"}"/></svg>`;
   };
-  // One capturing listener for all icons. A failed one is swapped once for the generic drawing, with the same frame and no
-  // layout change, and its id is remembered so that later redraws draw it generically without asking again.
+  // A sheet that failed: its icons are swapped for the generic drawing, with the same frame, and a later redraw asks again.
   document.addEventListener("error", (e) => {
     const img = e.target;
-    if (!(img instanceof HTMLImageElement) || !img.dataset.icon) return;
-    iconFailed.add(Number(img.dataset.icon));
+    if (!(img instanceof SVGImageElement) || !img.dataset.sheet) return;
+    const n = Number(img.dataset.sheet);
+    if (!sheetFailed.has(n)) {
+      sheetFailed.add(n);
+      setTimeout(() => sheetFailed.delete(n), RETRY_MS);
+    }
     const box = document.createElement("template");
     box.innerHTML = drawing({ q: img.dataset.q, cat: img.dataset.cat });
-    img.replaceWith(box.content.firstElementChild);
-  }, true);
-  document.addEventListener("load", (e) => {
-    const img = e.target;
-    if (img instanceof HTMLImageElement && img.dataset.icon) iconLoaded.add(Number(img.dataset.icon));
+    img.closest("svg")?.replaceWith(box.content.firstElementChild);
   }, true);
   const item = (i) => `${icon(i)}<span class="q${i.q}n">${esc(i[lang])}</span>`;
 

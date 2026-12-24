@@ -420,8 +420,8 @@ th:first-child, td:first-child { text-align: left; }
 tr.sel td { background: var(--raised); }
 .it { display: flex; align-items: center; gap: 10px; padding: 0; background: none; border: 0; text-align: left; justify-content: start; }
 .ic { width: 32px; height: 32px; flex: none; border-radius: 4px; border: 2px solid #8890a2; background: var(--field); padding: 4px; color: var(--dim); }
-/* A real icon fills the frame the generic drawing has; the global img rule must not shrink it. */
-img.ic { max-width: none; object-fit: contain; }
+/* A real icon fills its frame: the generic drawing keeps the room around it. */
+.ic.real, .ill .ic.real, .ex-res .ic.real, .it .ic.real { padding: 0; }
 .ic.q2 { border-color: #1eff00; }
 .q2n { color: #5cf04a; }
 .money { white-space: nowrap; }
@@ -677,3 +677,7 @@ main { flex: 1 0 auto; }
   .wheel { align-self: center; }
   .hexes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* The price and its share of the market never touch, with the "+" beside them. */
+.browse .li button .p + span { margin-left: 4px; }
+/* The open item's row in the panel has one background, the row's. */
+.lp-table button[aria-pressed="true"], .lp-table button[aria-current] { background: none; }

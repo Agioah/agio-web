@@ -95,7 +95,10 @@ async function produce() {
   // The icons of the sample data, resolved here so that the page never downloads the catalogue for them.
   const catalogueRows = JSON.parse(readFileSync(join(ROOT, "scripts", "catalogue.json"), "utf8")).items;
   const sampleMap = sampleIcons(catalogueRows, sampleItemIds(join(ROOT, "prototype")));
-  writeFileSync(join(WORK, "app.js"), `${data}\n${readyData}\nconst SAMPLE_ICONS = new Map(${JSON.stringify([...sampleMap])});\n${site}`);
+  // Which icon is on which sheet, small enough to travel with the page.
+  const plan = JSON.parse(readFileSync(join(ROOT, "scripts", "icon-sheets.json"), "utf8"));
+  const sheets = { columns: plan.columns, cell: plan.cell, sheets: plan.sheets.map((s) => [s.name, s.icons]) };
+  writeFileSync(join(WORK, "app.js"), `${data}\n${readyData}\nconst SAMPLE_ICONS = new Map(${JSON.stringify([...sampleMap])});\nconst ICON_SHEETS = ${JSON.stringify(sheets)};\n${site}`);
   const readyCss = readFileSync(join(ROOT, "prototype", "ready-lists.css"), "utf8");
   writeFileSync(join(WORK, "app.css"), `${FONTS.map(fontFace).join("\n")}\n${css}\n${readyCss}`);
   // The report page: the same fonts and header styles, plus its own rules.
