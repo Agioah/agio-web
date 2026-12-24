@@ -112,6 +112,7 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .ill-warn { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: var(--r); background: color-mix(in srgb, var(--a) 16%, transparent); color: var(--a); font-size: 12px; font-weight: 700; }
 .ill-kv { display: flex; justify-content: space-between; gap: 8px; }
 .ill-chip { width: max-content; padding: 3px 10px; border: 1px solid var(--a); border-radius: 999px; color: var(--a); font-size: 12px; font-weight: 700; }
+.ill-tag-star { display: none; }
 .ill-tag { font-style: normal; font-size: 12px; font-weight: 700; color: var(--o); background: var(--a); border-radius: 999px; padding: 0 6px; margin-left: 6px; }
 .ill-mail .ln > span:first-child { flex: 1; }
 .ill-subj { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -166,6 +167,8 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
   .ill .ill-side, .ill .ill-s { display: none; }
   .ill .ill-long { display: none; }
   .ill .ill-narrow { display: inline; }
+  .ill .ill-tag-word { display: none; }
+  .ill .ill-tag-star { display: inline; }
   .ill-sn .ill-tb { --cols: 1fr auto auto; }
   .ill-buy .ill-tb { --cols: 52px 1fr 1fr 84px; }
   .ill-tb-prof { --cols: 1fr auto; }

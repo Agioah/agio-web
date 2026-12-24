@@ -509,7 +509,7 @@
     }).sort((a, b) => b.profit - a.profit);
     // The page first shows them in the reverse order, then each row slides to its place.
     const start = RECIPES.map(([n]) => n).reverse();
-    const rows = recipes.map((r, j) => `<div class="ill-r ill-pr" style="--from:${(start.indexOf(r.n) - j) * 30}px"><span class="ill-it">${item(itemByName(r.n))}</span><span class="ill-s">${money(r.cost)}</span><span class="ill-s">${money(r.sale)}</span><span class="g">+${money(r.profit)}${j ? "" : ` <em class="ill-tag">${tx("prof.best")}</em>`}</span></div>`).join("");
+    const rows = recipes.map((r, j) => `<div class="ill-r ill-pr" style="--from:${(start.indexOf(r.n) - j) * 30}px"><span class="ill-it">${item(itemByName(r.n))}</span><span class="ill-s">${money(r.cost)}</span><span class="ill-s">${money(r.sale)}</span><span class="g">+${money(r.profit)}${j ? "" : ` <em class="ill-tag" title="${tx("prof.best")}"><span class="ill-tag-word">${tx("prof.best")}</span><span class="ill-tag-star" aria-hidden="true">★</span></em>`}</span></div>`).join("");
     const head = `<div class="ill-r ill-hdr"><span>${tx("col.recipe")}</span><span class="ill-s">${tx("col.cost")}</span><span class="ill-s">${tx("col.sale")}</span><span>${tx("col.profit")}</span></div>`;
     const body = `<div class="ill-main"><div class="ill-hd">${tx("prof.cat")}</div><div class="pn ill-tb ill-tb-prof">${head}${rows}</div></div>`;
     return figure("ill-prof", tx("f.prof.a"), illWin(s, tx("win.prof"), TABS.prof, 0, body));
