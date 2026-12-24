@@ -5,7 +5,8 @@
   "compatibility_date": "2026-12-09",
   "workers_dev": false,
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "not_found_handling": "404-page"
   },
   "routes": [
     { "pattern": "agioah.com", "custom_domain": true },

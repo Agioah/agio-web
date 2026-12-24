@@ -1,4 +1,6 @@
 {
+  // The public page is built with __FULL__ set to false (scripts/build.mjs); the prototype runs the whole site.
+  const FULL = typeof __FULL__ === "undefined" || __FULL__;
   // Agio website prototype: home, lists, skins and auction house on the hash. Sample data in data.js. Texts are L(es, en).
   const $ = (s, root = document) => root.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -6,9 +8,10 @@
     get(k, or) { try { return JSON.parse(localStorage.getItem("agio-web." + k)) ?? or; } catch { return or; } },
     set(k, v) { try { localStorage.setItem("agio-web." + k, JSON.stringify(v)); } catch { /* private mode: not kept */ } },
   };
-  let lang = store.get("lang", "es") === "en" ? "en" : "es";
+  // The public page starts in the visitor's language; the prototype in Spanish, as before.
+  let lang = store.get("lang", !FULL && (navigator.language || "").toLowerCase().startsWith("en") ? "en" : "es") === "en" ? "en" : "es";
   const L = (es, en) => (lang === "en" ? en : es);
-  const VIEWS = ["inicio", "listas", "subasta", "skins"];
+  const VIEWS = FULL ? ["inicio", "listas", "subasta", "skins"] : ["inicio"];
   let view = "inicio";
 
   const money = (c) => {
@@ -75,9 +78,9 @@
     const rows = [0, 2, 5, 6, 9].map((n, i) => `<div class="ln${i ? "" : " on"}"><span>${esc(ITEMS[n][lang])}</span><span>${money(ITEMS[n].min)}</span></div>`).join("");
     const offers = [[85, 98], [91, 105], [97, 112], [104, 120]].map(([p, c], i) => `<div class="ln"><span class="${p < 100 ? "g" : "d"}">${p}%</span><span>${20 * (i + 1)}</span><span>${money(c * S)}</span><span class="bt">${L("Comprar", "Buy")}</span></div>`).join("");
     const nav = (pos) => `<nav class="wnav ${pos}" aria-hidden="true">${navItems().map(([ic, name, short], i) => `<span class="${i ? "" : "on"}">${pos === "tabs" ? "" : navIcon(ic)}${pos === "rail" ? short : name}</span>`).join("")}</nav>`;
-    return `<div class="wnd" data-shape="${s.shape}" data-menu="${navPos}" style="${vars(s)}"><b><i class="lg">A</i>${L("Casa de subastas", "Auction House")}</b><div class="wbody">${navPos === "tabs" ? "" : nav(navPos)}<div class="wmain"><div class="in"><div class="pn">${rows}</div><div class="pn"><div class="ln"><b>${esc(ITEMS[0][lang])}</b><span class="d">${L("7 días", "7 days")}</span></div><svg class="wchart" viewBox="0 0 300 74" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9 V74 H0 Z" fill="var(--a)" opacity=".12"/><path d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9" fill="none" stroke="var(--a)" stroke-width="2"/><path d="M0 52 40 46 80 58 120 49 160 61 200 50 250 64 300 57" fill="none" stroke="var(--g)" stroke-width="2"/></svg>${offers}</div></div>${navPos === "tabs" ? nav("tabs") : ""}</div></div></div>`;
+    return `<div class="wnd" data-shape="${s.shape}" data-menu="${navPos}" data-css="${vars(s)}"><b><i class="lg">A</i>${L("Casa de subastas", "Auction House")}</b><div class="wbody">${navPos === "tabs" ? "" : nav(navPos)}<div class="wmain"><div class="in"><div class="pn">${rows}</div><div class="pn"><div class="ln"><b>${esc(ITEMS[0][lang])}</b><span class="d">${L("7 días", "7 days")}</span></div><svg class="wchart" viewBox="0 0 300 74" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9 V74 H0 Z" fill="var(--a)" opacity=".12"/><path d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9" fill="none" stroke="var(--a)" stroke-width="2"/><path d="M0 52 40 46 80 58 120 49 160 61 200 50 250 64 300 57" fill="none" stroke="var(--g)" stroke-width="2"/></svg>${offers}</div></div>${navPos === "tabs" ? nav("tabs") : ""}</div></div></div>`;
   };
-  const dots = (list, on) => `<div class="dots">${list.map((s) => `<button type="button" class="dot" data-skin="${s.id}" style="${vars(s)}" aria-pressed="${s.id === on}" aria-label="${esc(s.name)}" title="${esc(s.name)}"><i></i></button>`).join("")}</div>`;
+  const dots = (list, on) => `<div class="dots">${list.map((s) => `<button type="button" class="dot" data-skin="${s.id}" data-css="${vars(s)}" aria-pressed="${s.id === on}" aria-label="${esc(s.name)}" title="${esc(s.name)}"><i></i></button>`).join("")}</div>`;
   // ---- Skin colours: a wheel (angle = hue, distance = saturation), three dots, palettes, hex fields ----
   // The three colours are kept as hsl floats so that a full turn comes back to the same colours. Greys keep their last hue.
   const KEYS = ["back", "text", "accent"];
@@ -231,7 +234,7 @@
           </div>
           <div class="seg wide" role="group" aria-label="${L("Modo", "Mode")}"><button type="button" data-colmode="together" aria-pressed="true">${L("Juntos", "Together")}</button><button type="button" data-colmode="one" aria-pressed="false">${L("Uno a uno", "One by one")}</button></div>
           <label class="lum">${L("Claridad", "Lightness")}<input id="skL" type="range" min="0" max="100" step="1" aria-label="${L("Claridad del color elegido", "Lightness of the chosen colour")}"><output id="skLv"></output></label>
-          <div class="pals" role="group" aria-label="${L("Paletas", "Palettes")}">${PALETTES.map(([id, es, en, cs]) => `<button type="button" class="pal" data-pal="${id}">${cs.map((c) => `<i style="background:${c}"></i>`).join("")}${L(es, en)}</button>`).join("")}<button type="button" class="pal" data-pal="random">${L("Al azar", "Random")}</button></div>
+          <div class="pals" role="group" aria-label="${L("Paletas", "Palettes")}">${PALETTES.map(([id, es, en, cs]) => `<button type="button" class="pal" data-pal="${id}">${cs.map((c) => `<i data-css="background:${c}"></i>`).join("")}${L(es, en)}</button>`).join("")}<button type="button" class="pal" data-pal="random">${L("Al azar", "Random")}</button></div>
         </div>`;
 
   // ---- Lists ----
@@ -330,8 +333,8 @@
     return `<div class="phead"><div class="it">${icon(i)}<h2 class="q${i.q}n">${esc(i[lang])}</h2></div><button class="main" type="button" data-tolist="${i.id}"${inList ? " disabled" : ""}>${inList ? L(`En «${esc(l.name)}»`, `In “${esc(l.name)}”`) : l ? L(`Agregar a «${esc(l.name)}»`, `Add to “${esc(l.name)}”`) : L("Agregar a una lista", "Add to a list")}</button></div>
       <label class="inl" for="range">${L("Periodo", "Period")}<select id="range">${RANGES.map((n) => `<option value="${n}"${n === range ? " selected" : ""}>${L(`Últimos ${n} días`, `Last ${n} days`)}</option>`).join("")}</select></label>
       <div>${chart(i)}</div>
-      <div class="legend">${LINES.map((x) => `<button type="button" data-line="${x[0]}" aria-pressed="${!hiddenLines.has(x[0])}"><i style="background:${x[3]}"></i>${L(x[1], x[2])}</button>`).join("")}</div>
-      <div class="facts"><div><h3>${L("Precio por casa", "Price by house")}</h3><div class="three">${HOUSES.map((h, n) => `<div class="card"><small><i style="background:${h[4]}"></i>${L(h[1], h[2])}</small><b>${money(price(i, "mkt", h[0]))}</b><small>${L(`hace ${n + 5} h`, `${n + 5} h ago`)}</small></div>`).join("")}</div>
+      <div class="legend">${LINES.map((x) => `<button type="button" data-line="${x[0]}" aria-pressed="${!hiddenLines.has(x[0])}"><i data-css="background:${x[3]}"></i>${L(x[1], x[2])}</button>`).join("")}</div>
+      <div class="facts"><div><h3>${L("Precio por casa", "Price by house")}</h3><div class="three">${HOUSES.map((h, n) => `<div class="card"><small><i data-css="background:${h[4]}"></i>${L(h[1], h[2])}</small><b>${money(price(i, "mkt", h[0]))}</b><small>${L(`hace ${n + 5} h`, `${n + 5} h ago`)}</small></div>`).join("")}</div>
         <div class="three">${[[L("Histórico", "Historical"), money(mean(daily))], [L("Ventas/día", "Sales/day"), sales(i)], [L("Ventas/h", "Sales/h"), Math.round(sales(i) / 24)]].map(([a, b]) => `<div class="card"><small>${a}</small><b>${b}</b></div>`).join("")}</div></div>
         ${dl([[L("Mínimo actual", "Current lowest"), money(low)], [L("Mediana 14 d", "Median 14 d"), money(med14)], [L("Mediana 60 d", "Median 60 d"), money(median(daily))], [L("En venta", "On sale"), i.vol.toLocaleString(lang)], [L("Fecha del dato", "Data from"), day(0)]])}
         ${dl([[L(`Neto tras ${cut}%`, `Net after ${cut}%`), money(price(i, "mkt") * (1 - cut / 100))], [L("Equilibrio", "Break-even"), money(med14 * (1 - cut / 100))]])}</div>`;
@@ -484,11 +487,11 @@
   // `foot` is an optional line under the body. The body keeps its own height, so the window is as tall as its content.
   const illWin = (s, title, tabs, on, body, foot = "") => {
     const nav = tabs ? illNav(navPos, tabs, on) : "";
-    return `<div class="wnd ill-wnd" data-shape="${s.shape}" data-menu="${navPos}" style="${vars(s)}"><b><i class="lg">A</i>${title}</b><div class="wbody">${navPos === "tabs" ? "" : nav}<div class="wmain"><div class="in">${body}</div>${foot}${navPos === "tabs" ? nav : ""}</div></div></div>`;
+    return `<div class="wnd ill-wnd" data-shape="${s.shape}" data-menu="${navPos}" data-css="${vars(s)}"><b><i class="lg">A</i>${title}</b><div class="wbody">${navPos === "tabs" ? "" : nav}<div class="wmain"><div class="in">${body}</div>${foot}${navPos === "tabs" ? nav : ""}</div></div></div>`;
   };
   const figure = (cls, label, win) => `<figure class="ill ${cls}" role="img" aria-label="${esc(label)}">${win}</figure>`;
   // Rolling digits: each digit is a column of 0-9 that rolls up to its value (CSS only, see ill-roll).
-  const roll = (digits) => [...digits].map((d) => `<span class="ill-col"><span class="ill-strip" style="--to:${d}">${"0123456789".split("").map((n) => `<i>${n}</i>`).join("")}</span></span>`).join("");
+  const roll = (digits) => [...digits].map((d) => `<span class="ill-col"><span class="ill-strip" data-css="--to:${d}">${"0123456789".split("").map((n) => `<i>${n}</i>`).join("")}</span></span>`).join("");
   const CHART = { mkt: "M0 40 L30 34 L60 46 L90 22 L120 30 L150 18 L180 26 L210 14 L240 30 L270 20 L300 28", min: "M0 62 L30 58 L60 66 L90 50 L120 60 L150 52 L180 44 L210 58 L240 50 L270 56 L300 48" };
   const winChart = `<svg class="ill-chart" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path class="ill-area" d="${CHART.mkt} V90 H0 Z"/><path class="ill-line ill-mkt" d="${CHART.mkt}"/><path class="ill-line ill-min" d="${CHART.min}"/></svg>`;
   // The item list of a side panel; the first row is the chosen one and always shows.
@@ -523,7 +526,7 @@
   const illSn = (s) => {
     const found = [["Tela rúnica", 85, 2400], ["Hierro negro", 93, 6200], ["Loto negro", 93, 5 * G + 40 * S], ["Esmeralda enorme", 94, 2 * G + 20 * S]];
     // The percentage column is the first to go when the window is narrow, so the names keep their width.
-    const rows = found.map(([n, p, g], i) => `<div class="ill-r ill-drop" style="--i:${i}">${it(n)}<span class="g ill-s">${p}%</span><span>${money(itemByName(n).min)}</span><span class="g">+${money(g)}</span></div>`).join("");
+    const rows = found.map(([n, p, g], i) => `<div class="ill-r ill-drop" data-css="--i:${i}">${it(n)}<span class="g ill-s">${p}%</span><span>${money(itemByName(n).min)}</span><span class="g">+${money(g)}</span></div>`).join("");
     const head = `<div class="ill-r ill-hdr"><span>${tx("col.item")}</span><span class="ill-s">${tx("col.mkt")}</span><span>${tx("col.unit")}</span><span>${tx("col.profit")}</span></div>`;
     const body = `<div class="pn ill-side ill-sn-side"><div class="ill-kv"><span>${tx("sn.max")}</span><b>80%</b></div><span class="ill-chip">${tx("sn.run")}</span></div>
       <div class="ill-main"><div class="ill-h"><b>${tx("sn.title")}</b><span class="ill-m">${tx("sn.gangs")} 4</span></div><div class="pn ill-tb">${head}${rows}</div></div>`;
@@ -542,7 +545,7 @@
     // Sales bring gold, so they add to the total. Purchases bring items: they show the item and how many.
     const letters = [["sale", "Hierro negro", 8 * G + 40 * S], ["buy", "Mena de torio", 4], ["sale", "Seda de araña", 14 * G], ["buy", "Cuero rugoso", 2]];
     const total = letters.reduce((t, [kind, , v]) => (kind === "sale" ? t + v : t), 0);
-    const rows = letters.map(([kind, n, v], i) => `<div class="ln"><span class="ill-subj">${tx(kind === "sale" ? "mail.sale" : "mail.buy")}: ${esc(itemByName(n)[lang])}</span><span class="ill-val">${kind === "sale" ? money(v) : `${icon(itemByName(n))}<span class="ill-qty">×${v}</span>`}</span><span class="ill-got" style="--i:${i}">${tx("mail.got")}</span></div>`).join("");
+    const rows = letters.map(([kind, n, v], i) => `<div class="ln"><span class="ill-subj">${tx(kind === "sale" ? "mail.sale" : "mail.buy")}: ${esc(itemByName(n)[lang])}</span><span class="ill-val">${kind === "sale" ? money(v) : `${icon(itemByName(n))}<span class="ill-qty">×${v}</span>`}</span><span class="ill-got" data-css="--i:${i}">${tx("mail.got")}</span></div>`).join("");
     const gold = String(Math.floor(total / G)), silver = String(Math.floor((total % G) / S)).padStart(2, "0");
     const body = `<div class="ill-main"><div class="ill-h"><b>${tx("win.mail")}</b><span class="ill-m">${tx("mail.sub")}</span></div>${rows}
       <div class="ill-foot"><span>${tx("mail.total")}</span><span class="money">${roll(gold)}<i>${L("o", "g")}</i> ${roll(silver)}<i class="s">${L("p", "s")}</i></span></div></div>`;
@@ -558,7 +561,7 @@
     }).sort((a, b) => b.profit - a.profit);
     // The page first shows them in the reverse order, then each row slides to its place.
     const start = RECIPES.map(([n]) => n).reverse();
-    const rows = recipes.map((r, j) => `<div class="ill-r ill-pr" style="--from:${(start.indexOf(r.n) - j) * 30}px"><span class="ill-it">${item(itemByName(r.n))}</span><span class="ill-s">${money(r.cost)}</span><span class="ill-s">${money(r.sale)}</span><span class="g">+${money(r.profit)}${j ? "" : ` <em class="ill-tag" title="${tx("prof.best")}"><span class="ill-tag-word">${tx("prof.best")}</span><span class="ill-tag-star" aria-hidden="true">★</span></em>`}</span></div>`).join("");
+    const rows = recipes.map((r, j) => `<div class="ill-r ill-pr" data-css="--from:${(start.indexOf(r.n) - j) * 30}px"><span class="ill-it">${item(itemByName(r.n))}</span><span class="ill-s">${money(r.cost)}</span><span class="ill-s">${money(r.sale)}</span><span class="g">+${money(r.profit)}${j ? "" : ` <em class="ill-tag" title="${tx("prof.best")}"><span class="ill-tag-word">${tx("prof.best")}</span><span class="ill-tag-star" aria-hidden="true">★</span></em>`}</span></div>`).join("");
     const head = `<div class="ill-r ill-hdr"><span>${tx("col.recipe")}</span><span class="ill-s">${tx("col.cost")}</span><span class="ill-s">${tx("col.sale")}</span><span>${tx("col.profit")}</span></div>`;
     const body = `<div class="ill-main"><div class="ill-hd">${tx("prof.cat")}</div><div class="pn ill-tb ill-tb-prof">${head}${rows}</div></div>`;
     return figure("ill-prof", tx("f.prof.a"), illWin(s, tx("win.prof"), TABS.prof, 0, body));
@@ -813,10 +816,10 @@
       <section class="band hero"><div class="hero-copy">
         <h1>${L("Todo tu oro, en un solo addon", "All your gold, in one addon")}</h1>
         <p>${L("Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. Te muestra qué comprar, a cuánto vender y qué fabricar; tú decides cada clic.", "Agio brings together the auction house, mail, professions, farming and accounting of World of Warcraft: Forever. It shows you what to buy, what price to sell at and what to craft; every click is yours.")}</p>
-        <div class="row"><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button><a class="btn" href="#listas">${L("Crear una lista", "Make a list")}</a></div>
+        <div class="row"><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button>${FULL ? `<a class="btn" href="#listas">${L("Crear una lista", "Make a list")}</a>` : ""}</div>
       </div>
         <div class="hero-set"><div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}</div>
-        <div class="hero-reel">${reelHTML()}</div></section>
+        <div class="hero-reel">${reelHTML()}<p class="note">${tx("ex.sample")}</p></div></section>
       ${extrasHTML()}
       ${flowHTML()}
       <section class="band split"><div><h2>Agio Sync</h2><p>${L("Agio funciona solo. La app opcional Agio Sync añade historial de precios y precios de otras casas de subastas.", "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.")}</p></div>
@@ -825,11 +828,13 @@
           [L("¿Necesito TSM o Agio Sync?", "Do I need TSM or Agio Sync?"), L("No. Agio funciona con tus propios escaneos. Con TSM o Agio Sync tiene más precios.", "No. Agio works with your own scans. With TSM or Agio Sync it has more prices.")],
           [L("¿Cómo paso una lista de la página al juego?", "How do I take a list into the game?"), L("Copia su texto aquí. En Agio, abre la lista con «Editar como texto» y elige «Importar como nueva».", "Copy its text here. In Agio, open the list with “Edit as text” and choose “Import as new”.")],
           [L("¿Los precios de la página son en vivo?", "Are the prices on this site live?"), L("No. Son los últimos conocidos, y siempre verás de cuándo son.", "No. They are the last known ones, and you always see how old they are.")],
-        ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></section>
-      <section class="band copper split"><div><h2>${L("Prepara tus listas fuera del juego", "Prepare your lists outside the game")}</h2><p>${L("Ármalas aquí con precios a la vista, copia el texto y pégalo en Agio. No necesitas una cuenta.", "Build them here with prices in view, copy the text and paste it into Agio. No account needed.")}</p><a class="btn" href="#subasta">${L("Ver la subasta", "Browse the auction house")}</a></div>
+        ].filter((_, k) => FULL || k < 2).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></section>
+      ${FULL ? `<section class="band copper split"><div><h2>${L("Prepara tus listas fuera del juego", "Prepare your lists outside the game")}</h2><p>${L("Ármalas aquí con precios a la vista, copia el texto y pégalo en Agio. No necesitas una cuenta.", "Build them here with prices in view, copy the text and paste it into Agio. No account needed.")}</p><a class="btn" href="#subasta">${L("Ver la subasta", "Browse the auction house")}</a></div>
         <div><h2>${L("Haz tu propia skin", "Make your own skin")}</h2><p>${L("Elige una forma y tres colores. Agio calcula el resto y te avisa si algo se lee mal.", "Choose a shape and three colours. Agio works out the rest and warns you if something is hard to read.")}</p><a class="btn" href="#skins">${L("Abrir el editor", "Open the editor")}</a></div></section>
+` : ""}
       <section class="band privacy"><p>${L("El addon no envía nada. Agio Sync puede compartir los precios de tus propios escaneos, y puedes desactivarlo.", "The addon sends nothing. Agio Sync can share the prices of your own scans, and you can turn it off.")}</p></section>`,
 
+    ...(FULL ? {
     listas: () => {
       const l = lists[cur];
       const line = (id, at) => {
@@ -862,20 +867,21 @@
       ensure();
       const s = build(mine);
       const shown = ALL.filter((x) => style === "all" || x.shape === style);
-      const card = (x) => `<div style="${vars(x)}"><div class="mini" data-shape="${x.shape}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i><i></i></span><span><i></i><i class="g"></i><i class="a"></i></span></div><div class="row"><h3 style="margin-right:auto">${esc(x.name)}</h3><button type="button" data-copyskin="${x.id}">${L("Copiar", "Copy")}</button><button class="quiet" type="button" data-edit="${x.id}">${L("Editar", "Edit")}</button></div></div>`;
+      const card = (x) => `<div data-css="${vars(x)}"><div class="mini" data-shape="${x.shape}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i><i></i></span><span><i></i><i class="g"></i><i class="a"></i></span></div><div class="row"><h3 data-css="margin-right:auto">${esc(x.name)}</h3><button type="button" data-copyskin="${x.id}">${L("Copiar", "Copy")}</button><button class="quiet" type="button" data-edit="${x.id}">${L("Editar", "Edit")}</button></div></div>`;
       const inside = shown.filter((x) => BUILT_IN.includes(x.id)), more = shown.filter((x) => !BUILT_IN.includes(x.id));
       return `<section class="band tool"><div class="head"><div><h1>Skins</h1><p>${L("Elige tres colores y una forma. Copia el texto y pégalo en Configuración > Apariencia.", "Choose three colours and a shape. Copy the text and paste it in Settings > Appearance.")}</p></div></div>
         <div class="cols right"><div class="look"><div id="skinWnd">${wnd(s)}</div><div class="box">${menuRow()}</div></div><div class="box"><label for="skName">${L("Nombre", "Name")}<input id="skName" maxlength="30" value="${esc(mine.name)}"></label>
-          <div class="shapes" role="group" aria-label="${L("Forma", "Shape")}">${Object.keys(RADIUS).map((k) => `<button type="button" data-shape="${k}" aria-pressed="${k === mine.shape}" style="${vars({ ...s, shape: k })}"><span class="mini" data-shape="${k}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i></span><span><i class="g"></i><i class="a"></i></span></span>${shapeName(k)}</button>`).join("")}</div>
+          <div class="shapes" role="group" aria-label="${L("Forma", "Shape")}">${Object.keys(RADIUS).map((k) => `<button type="button" data-shape="${k}" aria-pressed="${k === mine.shape}" data-css="${vars({ ...s, shape: k })}"><span class="mini" data-shape="${k}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i></span><span><i class="g"></i><i class="a"></i></span></span>${shapeName(k)}</button>`).join("")}</div>
 
           ${colourPicker()}
           <p id="skOk"></p>
           <button class="main" type="button" data-do="skcopy">${L("Copiar para Agio", "Copy for Agio")}</button>
-          <details><summary>${L("Importar una skin", "Import a skin")}</summary><label for="skText">${L("Pega su texto", "Paste its text")}<textarea id="skText" spellcheck="false"></textarea></label><p><button type="button" data-do="skimport" style="margin-top:10px">${L("Importar", "Import")}</button></p></details></div></div></section>
-        <section class="band feat"><div class="head"><h2>${L("Colección de Agio", "The Agio collection")}</h2><div class="seg" role="group" aria-label="${L("Forma", "Shape")}">${["all", ...Object.keys(RADIUS)].map((k) => `<button type="button" data-style="${k}" aria-pressed="${k === style}" style="padding-inline:10px">${k === "all" ? L("Todas", "All") : shapeName(k)}</button>`).join("")}</div></div>
+          <details><summary>${L("Importar una skin", "Import a skin")}</summary><label for="skText">${L("Pega su texto", "Paste its text")}<textarea id="skText" spellcheck="false"></textarea></label><p><button type="button" data-do="skimport" data-css="margin-top:10px">${L("Importar", "Import")}</button></p></details></div></div></section>
+        <section class="band feat"><div class="head"><h2>${L("Colección de Agio", "The Agio collection")}</h2><div class="seg" role="group" aria-label="${L("Forma", "Shape")}">${["all", ...Object.keys(RADIUS)].map((k) => `<button type="button" data-data-css="${k}" aria-pressed="${k === style}" data-css="padding-inline:10px">${k === "all" ? L("Todas", "All") : shapeName(k)}</button>`).join("")}</div></div>
           <h3>${L("Vienen con el addon", "Included in the addon")}</h3><div class="gal">${inside.map(card).join("")}</div>
           <h3>${L("Para importar", "To import")}</h3><div class="gal">${more.map(card).join("")}</div></section>`;
     },
+    } : {}),
   };
 
   // The Agio mark in the header takes the accent of the skin the visitor chose: the hero's dot, or the skin being edited in #skins.
@@ -887,6 +893,15 @@
     const colour = chosen && contrast(chosen, shell) >= 3 ? chosen : own;
     document.querySelectorAll(".brand-mark").forEach((m) => { m.style.color = colour; });
   };
+  // The public page's title and description follow the language (the prototype keeps its own title).
+  const setMeta = () => {
+    const t = L("Agio: todo tu oro, en un solo addon", "Agio: all your gold, in one addon");
+    const d = L("Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. El addon no envía nada.", "Agio brings together the auction house, mail, professions, farming and accounting of World of Warcraft: Forever. The addon sends nothing.");
+    document.title = t;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", d);
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", t);
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", d);
+  };
   const draw = (keep) => {
     const fresh = view !== lastView;
     lastView = view;
@@ -894,8 +909,9 @@
     let at = null;
     try { at = el ? el.selectionStart : null; } catch { /* number fields have no selection */ }
     document.documentElement.lang = lang;
+    if (!FULL) setMeta();
     const tops = [...document.querySelectorAll("[data-keep]")].map((x) => [x.dataset.keep, x.scrollTop]);
-    $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
+    if (FULL) $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
     if (fresh && view === "inicio") { reel.at = 0; reel.manual = false; reel.paused = false; }
     reelGo = fresh && !still.matches;
@@ -907,8 +923,8 @@
     if (view === "inicio") homeBind();
     if (view === "skins") paintPicker();
     const cup = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1.500a2.500 2.500 0 010 5H17M8 3v2.500M12.500 3v2.500"/></svg>`;
-    $("#coffee").innerHTML = `${cup}<span>${L("Invítame un café", "Buy me a coffee")}</span>`;
-    $("#foot").innerHTML = `<div class="give"><p>${L("Agio es gratis. Si te sirve, puedes apoyarlo con lo que quieras en Ko-fi; no desbloquea nada.", "Agio is free. If it helps you, you can support it with any amount on Ko-fi; it unlocks nothing.")}</p><button class="main" type="button" data-do="coffee">${cup}${L("Invítame un café", "Buy me a coffee")}</button></div><p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("TradeSkillMaster, TSM y Auctionator son de sus autores; Agio no está afiliado con ellos.", "TradeSkillMaster, TSM and Auctionator belong to their owners; Agio is not affiliated with them.")}</p><p>${L("Prototipo: precios y ofertas inventados", "Prototype: invented prices and offers")} · © ${new Date().getFullYear()} Agio</p>`;
+    if (FULL) $("#coffee").innerHTML = `${cup}<span>${L("Invítame un café", "Buy me a coffee")}</span>`;
+    $("#foot").innerHTML = `${FULL ? `<div class="give"><p>${L("Agio es gratis. Si te sirve, puedes apoyarlo con lo que quieras en Ko-fi; no desbloquea nada.", "Agio is free. If it helps you, you can support it with any amount on Ko-fi; it unlocks nothing.")}</p><button class="main" type="button" data-do="coffee">${cup}${L("Invítame un café", "Buy me a coffee")}</button></div>` : ""}<p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("TradeSkillMaster, TSM y Auctionator son de sus autores; Agio no está afiliado con ellos.", "TradeSkillMaster, TSM and Auctionator belong to their owners; Agio is not affiliated with them.")}</p><p>${FULL ? L("Prototipo: precios y ofertas inventados", "Prototype: invented prices and offers") : L("Precios y ofertas inventados", "Invented prices and offers")} · © ${new Date().getFullYear()} Agio</p>`;
     for (const [k, y] of tops) { const x = $(`[data-keep="${k}"]`); if (x) x.scrollTop = y; }
     const back = f && document.getElementById(f);
     if (back) { back.focus({ preventScroll: true }); try { if (at !== null) back.setSelectionRange(at, at); } catch { /* same */ } }
@@ -925,7 +941,7 @@
     if (!b) return;
     const d = b.dataset;
     if (d.lang) { lang = d.lang; store.set("lang", lang); draw(); }
-    else if (d.skin) { heroSkin = d.skin; reelGo = false; $("#reel").outerHTML = reelHTML(); reelBind(); frameSkins(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
+    else if (d.skin) { heroSkin = d.skin; reelGo = false; $("#reel").outerHTML = reelHTML(); reelBind(); hydrate(); frameSkins(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
     else if (d.reel) reelPick(+d.reel);
     else if (d.reelCtl !== undefined) reelToggle();
     else if (d.list) { cur = +d.list; query = ""; draw(); }
@@ -947,7 +963,7 @@
     else if (d.style) { style = d.style; const y = scrollY; draw(); scrollTo(0, y); }
     else if (d.copyskin) { const s = ALL.find((x) => x.id === d.copyskin); copy(code(fromSkin(s)), L(`«${s.name}» copiada. Pégala en Agio.`, `“${s.name}” copied. Paste it into Agio.`)); }
     else if (d.edit) { mine = fromSkin(ALL.find((x) => x.id === d.edit)); store.set("skin", mine); draw(); scrollTo(0, 0); }
-    else if (d.do === "coffee") toast(L("Aquí se abrirá la página de Ko-fi cuando exista la cuenta.", "This will open the Ko-fi page once the account exists."));
+    else if (FULL && d.do === "coffee") toast(L("Aquí se abrirá la página de Ko-fi cuando exista la cuenta.", "This will open the Ko-fi page once the account exists."));
     else if (d.do === "paste") { pasting = !pasting; draw(); $("#listText")?.focus(); }
     else if (d.do === "new") { lists.push({ name: L("Lista nueva", "New list"), groups: [newGroup()] }); cur = lists.length - 1; gone = null; save(); draw(); $("#listName").select(); }
     else if (d.do === "drop") { gone = { at: cur, list: lists[cur] }; lists.splice(cur, 1); cur = Math.max(0, cur - 1); save(); draw(); }

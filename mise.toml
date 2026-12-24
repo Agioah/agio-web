@@ -11,8 +11,16 @@ run = "pnpm install --frozen-lockfile"
 description = "Preview the website locally"
 run = "pnpm exec wrangler dev"
 
+[tasks.build]
+description = "Build the public home page into public/"
+run = "node scripts/build.mjs"
+
+[tasks."check:build"]
+description = "public/ is the output of the current sources"
+run = "node scripts/build.mjs --check"
+
 [tasks."check:csp"]
-description = "The inline blocks match their hashes in public/_headers"
+description = "The public pages need nothing the strict policy in public/_headers refuses"
 run = "node scripts/check-csp.mjs"
 
 [tasks."check:wrangler"]
@@ -25,7 +33,7 @@ run = "gitleaks dir . --no-banner --redact"
 
 [tasks.check]
 description = "Every check"
-depends = ["check:csp", "check:wrangler", "check:secrets"]
+depends = ["check:build", "check:csp", "check:wrangler", "check:secrets"]
 
 [tasks.deploy]
 description = "Publish agioah.com to Cloudflare (owner approval first)"

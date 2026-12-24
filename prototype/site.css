@@ -265,8 +265,9 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .tt-name { font-weight: 700; }
 .tt-l { display: flex; justify-content: space-between; gap: 28px; font-size: 14px; color: var(--d); }
 .tt-l b { color: var(--t); font-weight: 600; white-space: nowrap; }
-.flow { padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr); align-items: stretch; }
-.fl-side { position: relative; }
+.flow { padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.3fr); align-items: stretch; }
+.fl-side { position: relative; min-width: 0; }
+.fl-p2 .tt { width: 100%; min-width: 0; }
 .fl-side .fl-name { position: absolute; left: 0; bottom: 100%; margin-bottom: 10px; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
 .fl-tag { padding: 2px 8px; border-radius: 999px; background: var(--a); color: var(--o); font: 700 11px Inter, sans-serif; }
 .fl-panel { padding: 10px 12px; border: 1px solid #ffffff1f; border-radius: var(--r); background: var(--p); }
@@ -278,7 +279,7 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .fl-link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--a); opacity: .45; }
 .fl-chip { position: absolute; top: 50%; right: 0; transform: translateY(-50%); padding: 4px 9px; border-radius: var(--r); background: var(--a); color: var(--o); font-size: 13px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
 .fl-chip .money i, .fl-chip .money i.s { color: inherit; }
-.fl-cap { position: absolute; top: calc(50% + 14px); left: 0; right: 0; margin: 0; text-align: center; font-size: 14px; }
+.fl-cap { position: absolute; top: calc(50% + 14px); left: 14px; right: 14px; margin: 0; text-align: center; font-size: 14px; }
 .flow.in .l1 .fl-chip { animation: fl-x 1.2s cubic-bezier(.3, .7, .2, 1) .3s both; }
 .flow.in .l2 .fl-chip { animation: fl-x 1.2s cubic-bezier(.3, .7, .2, 1) 1.8s both; }
 @keyframes fl-x { from { right: 100%; opacity: 0; } 20% { opacity: 1; } to { right: 0; opacity: 1; } }
