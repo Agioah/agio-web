@@ -43,5 +43,5 @@ with the forms in this repository. Security problems: see [SECURITY.md](SECURITY
 
 ## License
 
-No license has been chosen yet. Until the owner adds a `LICENSE` file, the code is not open source and all rights are
-reserved by its authors.
+The code is open source under the [MIT license](LICENSE). The name "Agio", its logo and its pictures are not part of it:
+see [TRADEMARKS.md](TRADEMARKS.md).
