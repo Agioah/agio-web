@@ -23,9 +23,11 @@
   const VIEWS = FULL ? ["inicio", "listas", ...(AUCTION ? ["subasta"] : []), "skins"] : ["inicio"];
   let view = "inicio";
 
+  // The whole price, as in the addon: from the first coin that counts down to the copper ("95g 00s 00c", "4s 48c", "7c").
   const money = (c) => {
-    const g = Math.floor(c / G), s = Math.floor((c % G) / S);
-    return `<span class="money">${g ? `${g.toLocaleString(lang)}<i>${L("o", "g")}</i> ` : ""}${s || !g ? `${s}<i class="s">${L("p", "s")}</i>` : ""}</span>`;
+    const n = Math.max(0, Math.round(c)), g = Math.floor(n / G), s = Math.floor((n % G) / S), k = n % S;
+    const two = (v, first) => (first ? String(v) : String(v).padStart(2, "0"));
+    return `<span class="money">${g ? `${g.toLocaleString(lang)}<i>g</i> ` : ""}${g || s ? `${two(s, !g)}<i class="s">s</i> ` : ""}${two(k, !g && !s)}<i class="c">c</i></span>`;
   };
   // The sample item of the prototype and of the home's example windows. The Lists and Auction pages use itemOf, which reads the catalogue.
   const sampleOf = (id) => ITEMS.find((i) => i.id === id) || (typeof READY_ITEMS !== "undefined" ? READY_ITEMS.get(id) : undefined);
@@ -490,7 +492,7 @@
     return live.catalogue;
   };
   // An item of the public pages. An id with no entry shows its number and a generic icon.
-  const liveItem = (id) => catalogue()?.get(id) ?? READY_ITEMS.get(id) ?? { id, es: `Objeto ${id}`, en: `Item ${id}`, q: 1, cat: undefined, cls: undefined, sub: undefined };
+  const liveItem = (id) => catalogue()?.get(id) ?? READY_ITEMS.get(id) ?? sampleOf(id) ?? { id, es: `Objeto ${id}`, en: `Item ${id}`, q: 1, cat: undefined, cls: undefined, sub: undefined };
   // The prices of one house by item id, in copper: { min, mkt, listings, sales, asOf } (asOf: hours since 1970, UTC).
   const rowsOf = (h) => {
     if (live.rows.has(h.key)) return live.rows.get(h.key);
@@ -888,9 +890,9 @@
     const letters = [["sale", "Hierro negro", 8 * G + 40 * S], ["buy", "Mena de torio", 4], ["sale", "Seda de araña", 14 * G], ["buy", "Cuero rugoso", 2]];
     const total = letters.reduce((t, [kind, , v]) => (kind === "sale" ? t + v : t), 0);
     const rows = letters.map(([kind, n, v], i) => `<div class="ln"><span class="ill-subj">${tx(kind === "sale" ? "mail.sale" : "mail.buy")}: ${esc(itemByName(n)[lang])}</span><span class="ill-val">${kind === "sale" ? money(v) : `${icon(itemByName(n))}<span class="ill-qty">×${v}</span>`}</span><span class="ill-got" data-css="--i:${i}">${tx("mail.got")}</span></div>`).join("");
-    const gold = String(Math.floor(total / G)), silver = String(Math.floor((total % G) / S)).padStart(2, "0");
+    const gold = String(Math.floor(total / G)), silver = String(Math.floor((total % G) / S)).padStart(2, "0"), copper = String(total % S).padStart(2, "0");
     const body = `<div class="ill-main"><div class="ill-h"><b>${tx("win.mail")}</b><span class="ill-m">${tx("mail.sub")}</span></div>${rows}
-      <div class="ill-foot"><span>${tx("mail.total")}</span><span class="money">${roll(gold)}<i>${L("o", "g")}</i> ${roll(silver)}<i class="s">${L("p", "s")}</i></span></div></div>`;
+      <div class="ill-foot"><span>${tx("mail.total")}</span><span class="money">${roll(gold)}<i>g</i> ${roll(silver)}<i class="s">s</i> ${roll(copper)}<i class="c">c</i></span></div></div>`;
     return figure("ill-mail", tx("f.mail.a"), illWin(s, tx("win.correo"), TABS.mail, 0, body));
   };
 
@@ -1107,7 +1109,7 @@
     return frame("extras-band", `<h2>${tx("ex.h")}</h2>
       <div class="ex-grid">
         <figure class="ex ex-find"><figcaption>${tx("ex.find.t")}</figcaption>${winFr(tx("win.finder"), `<input id="ex-find" type="search" value="" autocomplete="off" aria-label="${esc(tx("win.finder"))}" placeholder="${esc(tx("ex.find.in"))}"><ul class="ex-res" id="ex-res" aria-live="polite">${exRows("")}</ul>`)}</figure>
-        <figure class="ex ex-farm" id="farm"><figcaption>${tx("ex.farm.t")}</figcaption>${winFr("Farm", `<div class="fm"><small class="note">${tx("ex.gold")}</small><b class="fm-v">${rollEx("2")}<i>${L("o", "g")}</i>${rollEx("35")}<i>${L("p", "s")}</i></b></div>`)}</figure>
+        <figure class="ex ex-farm" id="farm"><figcaption>${tx("ex.farm.t")}</figcaption>${winFr("Farm", `<div class="fm"><small class="note">${tx("ex.gold")}</small><b class="fm-v">${rollEx("2")}<i>g</i>${rollEx("35")}<i>s</i>${rollEx("00")}<i>c</i></b></div>`)}</figure>
         <figure class="ex ex-tip"><figcaption>${tx("ex.tip.t")}</figcaption><div class="tt"><div class="tt-name"><span class="it">${item(itemOf(ROW))}</span></div>
           <div class="tt-l"><span>${tx("ex.tip.mkt")}</span><b>${money(MKT)}</b></div>
           <div class="tt-l"><span>${tx("ex.tip.min")}</span><b>${money(LOW)}</b></div>

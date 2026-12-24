@@ -285,7 +285,7 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .fl-link { position: relative; min-height: 120px; }
 .fl-link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--a); opacity: .45; }
 .fl-chip { position: absolute; top: 50%; right: 0; transform: translateY(-50%); padding: 4px 9px; border-radius: var(--r); background: var(--a); color: var(--o); font-size: 13px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
-.fl-chip .money i, .fl-chip .money i.s { color: inherit; }
+.fl-chip .money i, .fl-chip .money i.s, .fl-chip .money i.c { color: inherit; }
 .fl-cap { position: absolute; top: calc(50% + 14px); left: 14px; right: 14px; margin: 0; text-align: center; font-size: 14px; }
 .flow.in .l1 .fl-chip { animation: fl-x 1.2s cubic-bezier(.3, .7, .2, 1) .3s both; }
 .flow.in .l2 .fl-chip { animation: fl-x 1.2s cubic-bezier(.3, .7, .2, 1) 1.8s both; }
@@ -425,8 +425,11 @@ img.ic { max-width: none; object-fit: contain; }
 .ic.q2 { border-color: #1eff00; }
 .q2n { color: #5cf04a; }
 .money { white-space: nowrap; }
+/* A price never shrinks: the item name beside it is cut instead. */
+.ln > :has(> .money:only-child) { flex: none; }
 .money i { font-style: normal; color: var(--gold); }
 .money i.s { color: #c3cad6; }
+.money i.c { color: #d08a5a; }
 .grp td { padding-top: 14px; }
 .add button { width: 100%; text-align: left; }
 .grp input { width: 220px; font-weight: 700; padding-inline: 0; background: none; border-color: transparent; color: var(--acc); }
