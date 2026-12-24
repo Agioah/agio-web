@@ -1,6 +1,9 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { G, S, money } from "./money";
-import { setLangPick } from "./i18n";
+
+/** Sets the language of the page the way the browser does: by its address. */
+const setLang = (lang: "es" | "en") =>
+  vi.stubGlobal("location", { pathname: lang === "en" ? "/en/listas" : "/listas" });
 
 // The expected HTML is the output of the prototype's money() (site.js before the Astro move, git commit 0d1c65a), for the same amounts in each language.
 const SPAN = (inner: string) => `<span class="money">${inner}</span>`;
@@ -11,7 +14,8 @@ describe("money", () => {
     expect(S).toBe(100);
   });
 
-  beforeEach(() => setLangPick("es"));
+  beforeEach(() => setLang("es"));
+  afterEach(() => vi.unstubAllGlobals());
 
   it.each([
     [0, SPAN(`0<i class="c">c</i>`)],
@@ -34,11 +38,11 @@ describe("money", () => {
 
   it("uses the English thousands separator in English and the Spanish one in Spanish", () => {
     const amount = 12345 * G + 5 * S;
-    setLangPick("es");
+    setLang("es");
     expect(money(amount)).toBe(
       SPAN(`12.345<i>g</i> 05<i class="s">s</i> 00<i class="c">c</i>`),
     );
-    setLangPick("en");
+    setLang("en");
     expect(money(amount)).toBe(
       SPAN(`12,345<i>g</i> 05<i class="s">s</i> 00<i class="c">c</i>`),
     );
@@ -57,16 +61,16 @@ describe("money", () => {
       99,
       12345 * G + 500,
     ]) {
-      setLangPick("es");
+      setLang("es");
       const es = money(copper);
-      setLangPick("en");
+      setLang("en");
       const en = money(copper);
       expect(es.replace(/\./g, "")).toBe(en.replace(/,/g, ""));
     }
   });
 
   it("keeps the same coin labels (g, s, c) in English", () => {
-    setLangPick("en");
+    setLang("en");
     expect(money(448)).toBe(SPAN(`4<i class="s">s</i> 48<i class="c">c</i>`));
     expect(money(3 * G + 40 * S + 10)).toBe(
       SPAN(`3<i>g</i> 40<i class="s">s</i> 10<i class="c">c</i>`),

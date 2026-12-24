@@ -1,0 +1,35 @@
+// The Worker in front of the static assets of agioah.com. It runs only for the page addresses (run_worker_first in
+// wrangler.jsonc): every script, stylesheet, font, icon and price file is served by the assets without it.
+// The decisions are in routing.ts. A Worker module may export only its handler, so this file exports nothing else.
+import { routeFor, VARY } from "./routing";
+
+interface Env {
+  ASSETS: { fetch(request: Request): Promise<Response> };
+}
+
+/** The asset response with Vary added: its status, headers and body stay as the assets gave them. */
+function withVary(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.append("Vary", VARY);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+const worker = {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const route = routeFor(request);
+    if (route.kind === "redirect") {
+      return new Response(null, {
+        status: route.status,
+        headers: { Location: route.location, ...route.headers },
+      });
+    }
+    const response = await env.ASSETS.fetch(request);
+    return route.vary ? withVary(response) : response;
+  },
+};
+
+export default worker;

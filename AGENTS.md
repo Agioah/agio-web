@@ -7,13 +7,19 @@ The website of Agio, agioah.com: an Astro site (static output) served by Cloudfl
 This file is the only Markdown file at the root. Documents go in `docs/`; the community files that GitHub reads (how to
 contribute, security, conduct) go in `.github/`. `.claude/CLAUDE.md` only imports this file.
 
-- `src/pages/`: one file per address (`index`, `listas`, `subasta`, `skins`, `report`, `404`) and `sitemap.xml.ts`.
-- `src/layouts/`, `src/components/`: the page frame, header, footer and the page script component.
+- `src/pages/`: one thin file per address: the Spanish ones at the root (`index`, `listas`, `subasta`, `skins`, `report`),
+  the English ones under `en/` with the same names, plus `404` and `sitemap.xml.ts`. A page file only names its page and
+  its language; the page is built in that language.
+- `src/layouts/`, `src/components/`: the page frame (`Base`), the two kinds of page (`AppPage`, `ReportPage`), the header,
+  the footer and the page script component.
 - `src/scripts/`: the browser code, TypeScript modules by area: `lib/` (i18n, money, store, dom, icons), `data/` (price
-  files), `auction/`, `lists/` (buy lists), `skins/`, `home/`, `app/` (router, drawer, events, entry), `report/`.
+  files), `auction/`, `lists/` (buy lists), `skins/`, `home/`, `app/` (router, drawer, events, entry, the language choice
+  in `language.ts`, the markup of the app pages in `render.ts`), `report/`.
 - `src/styles/`: `app.css` and `report.css` are the two entry files; `shared/` holds the rules of the whole site in cascade
   order, `pages/` the rules of one page.
-- `src/data/`: sample data and the icon sheet plan. `src/config/`: the site's settings (address, menu, languages).
+- `src/data/`: sample data and the icon sheet plan. `src/config/`: the site's settings (address, menu, languages), the
+  addresses and the language of each one (`paths.ts`), the titles and descriptions (`meta.ts`) and the search metadata the
+  build writes (`seo.ts`).
 - `public/`: files served as they are (`_headers`, favicon, `og.png`, `robots.txt`, `licenses/`). `public/data/` (prices)
   and `public/icons/` (icon sheets) are generated and git-ignored.
 - `scripts/`: Node tools, by job: `catalogue/` (item names), `prices/` (make or copy the price files), `icons/` (icon sheets), `checks/`.
@@ -29,7 +35,7 @@ mise install            # the pinned tools: node, pnpm, gitleaks, lefthook
 mise run install        # locked dependencies and the git hooks
 mise run dev            # local preview (Astro dev server)
 mise run build          # static site into dist/
-mise run check          # types, unit tests, sample icons, build, strict policy, Cloudflare dry run, format, secret scan
+mise run check          # types, unit tests, sample icons, build, strict policy, search metadata, Cloudflare dry run, format, secret scan
 mise run check:history  # secret scan of every commit
 mise run format         # prettier on the files it covers (.prettierignore)
 mise run deploy         # publish agioah.com: only with the owner's approval, see docs/deploy.md

@@ -7,13 +7,18 @@ import { initPanel } from "@/scripts/lists/panel";
 import { initSkins } from "@/scripts/skins/page";
 import { draw, route } from "./draw";
 import { initEvents } from "./events";
+import { alignLanguage, syncLanguageList } from "./language";
 import { setRedraw } from "./redraw";
+import { pageOf } from "./view";
 
 /**
- * Starts the app. The features register their listeners first, then the app's own, and the page is drawn last: as in
- * the prototype, a shared link on the lists page is read (initLists) before the first drawing.
+ * Starts the app. A visitor whose language choice is not the page's language is moved to the right address first, and
+ * nothing else starts. Otherwise the features register their listeners first, then the app's own, and the page is drawn
+ * last: as in the prototype, a shared link on the lists page is read (initLists) before the first drawing.
  */
 export function start(): void {
+  if (alignLanguage(pageOf(location.pathname))) return;
+  syncLanguageList();
   setRedraw(draw);
   installIconErrors();
   initSkins();

@@ -4,9 +4,14 @@
   "name": "agio-site",
   "compatibility_date": "2026-12-09",
   "workers_dev": false,
+  // The Worker runs only for the page addresses: the Spanish five and their /en versions (src/worker/index.ts keeps the
+  // same list). Every other file is served by the assets alone.
+  "main": "src/worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/", "/listas", "/subasta", "/skins", "/report", "/en", "/en/*"]
   },
   "routes": [
     { "pattern": "agioah.com", "custom_domain": true },

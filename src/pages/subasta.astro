@@ -1,13 +1,6 @@
 ---
-import AppScript from "@/components/AppScript.astro";
-import Base from "@/layouts/Base.astro";
-import "@/styles/app.css";
+// The auction page in Spanish (/subasta). The markup and the head are in the layout, in the page's language.
+import AppPage from "@/layouts/AppPage.astro";
 ---
 
-<Base
-  title="Subasta · Agio"
-  description="Busca objetos con los precios de la casa de subastas que elijas: mínimo, mercado y ventas por día."
-  path="/subasta"
-  current="subasta"
-/>
-<AppScript />
+<AppPage page="subasta" lang="es" />

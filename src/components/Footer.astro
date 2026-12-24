@@ -1,22 +1,25 @@
 ---
 // The footer of every public page: the mark, the pages as icons with their name, and one legal line.
 // It is static (no script): the page's column keeps it at the end of the screen when the content is short (site.css).
+// The links are in the language of the page (config/paths.ts).
 import Mark from "./Mark.astro";
 import { FOOT_ICONS } from "./footer-icons";
-import { FOOTER_MENU, type PageKey } from "@/config/site";
+import { FOOTER_MENU } from "@/config/site";
+import { pathOf, type Lang, type PageKey } from "@/config/paths";
 
 interface Props {
   current?: PageKey | "";
+  lang: Lang;
 }
 
-const { current = "" } = Astro.props;
+const { current = "", lang } = Astro.props;
 ---
 
 <footer class="band foot">
-  <a class="brand" href="/"><Mark />Agio</a>
+  <a class="brand" href={pathOf("inicio", lang)}><Mark />Agio</a>
   <nav aria-label="Agio">{
     FOOTER_MENU.map((item) => (
-      <a href={item.href} aria-current={item.key === current ? "page" : undefined}>
+      <a href={pathOf(item.key, lang)} aria-current={item.key === current ? "page" : undefined}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={FOOT_ICONS[item.key]}></svg>
         <span class="l-es">{item.es}</span><span class="l-en">{item.en}</span>
       </a>

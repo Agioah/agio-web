@@ -1,24 +1,16 @@
 // The page drawer. draw() paints the open view into #view and keeps the focus and the scroll of the page while it is
 // drawn again; route() opens the page of the address. The steps and their order are the prototype's (site.js, draw).
-import { renderAuction } from "@/scripts/auction/page";
+// The title, the language and the header's list are set by the build (each page is in its own language), so the drawer
+// paints only the view.
 import { hydrate } from "@/scripts/home/extras";
-import { afterDrawHome, enterHome, renderHome } from "@/scripts/home/page";
+import { afterDrawHome, enterHome } from "@/scripts/home/page";
 import { wantLive } from "@/scripts/data/prices";
 import { $ } from "@/scripts/lib/dom";
-import { L, currentLang, getLangPick } from "@/scripts/lib/i18n";
-import { renderLists } from "@/scripts/lists/page";
 import { saveCur } from "@/scripts/lists/store";
-import { afterDrawSkins, renderSkins } from "@/scripts/skins/page";
-import { paintMark, setMeta } from "./meta";
+import { afterDrawSkins } from "@/scripts/skins/page";
+import { paintMark } from "./meta";
+import { RENDER } from "./render";
 import { type View, getView, pageOf, setView } from "./view";
-
-// What each page draws.
-const RENDER: Readonly<Record<View, () => string>> = {
-  inicio: renderHome,
-  listas: renderLists,
-  subasta: renderAuction,
-  skins: renderSkins,
-};
 
 // The page drawn last time: a change of page is a fresh start (the home's reel begins again).
 let lastView: View | null = null;
@@ -40,16 +32,9 @@ export function draw(keep = false): void {
   } catch {
     // Number fields have no selection: there is no caret to keep.
   }
-  document.documentElement.lang = currentLang();
-  setMeta();
   const scrolls = [
     ...document.querySelectorAll<HTMLElement>("[data-keep]"),
   ].map((x) => [x.dataset.keep ?? "", x.scrollTop] as const);
-  const langList = $<HTMLSelectElement>("#lang");
-  if (langList) {
-    langList.value = getLangPick();
-    langList.options[0].text = L("Automático", "Automatic");
-  }
   enterHome(fresh);
   if (view === "listas" || view === "subasta") wantLive();
   const main = $("#view");

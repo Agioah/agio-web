@@ -1,6 +1,6 @@
 // The home page: its markup (renderHome), the draw steps around it (enterHome before the render, afterDrawHome after it)
 // and its listeners (initHome): the hero's skin dots, the reel and the finder's search, through the modules of the home.
-// Exports: renderHome(), enterHome(fresh), afterDrawHome(), initHome().
+// Exports: renderHome(), questions(), enterHome(fresh), afterDrawHome(), initHome().
 import { getView, pageHref } from "@/scripts/app/view";
 import { paintMark } from "@/scripts/app/meta";
 import { ALL, dots, heroSkin, isBuiltIn, menuRow, setHeroSkin } from "@/scripts/skins/window";
@@ -8,6 +8,17 @@ import { L } from "@/scripts/lib/i18n";
 import { enterReel, initReel, reelBind, reelHTML, rerenderReel } from "./reel";
 import { exRows, extrasHTML, flowHTML, frameSkins, homeBind, homeLeave, hydrate } from "./extras";
 import { tx } from "./texts";
+
+/** The questions of the home page and their answers, in the current language. The page shows them, and the build's FAQ data
+ * is made from the same list. */
+export function questions(): readonly (readonly [question: string, answer: string])[] {
+  return [
+    [L("¿Agio compra o vende solo?", "Does Agio buy or sell by itself?"), L("No. Cada compra y cada publicación necesita tu clic.", "No. Every purchase and every posting needs your click.")],
+    [L("¿Necesito TSM o Agio Sync?", "Do I need TSM or Agio Sync?"), L("No. Agio funciona con tus propios escaneos. Con TSM o Agio Sync tiene más precios.", "No. Agio works with your own scans. With TSM or Agio Sync it has more prices.")],
+    [L("¿Cómo paso una lista de la página al juego?", "How do I take a list into the game?"), L("Copia su texto aquí. En Agio, abre la lista con «Editar como texto» y elige «Importar como nueva».", "Copy its text here. In Agio, open the list with “Edit as text” and choose “Import as new”.")],
+    [L("¿Los precios de la página son en vivo?", "Are the prices on this site live?"), L("No. Son los últimos conocidos, y siempre verás de cuándo son.", "No. They are the last known ones, and you always see how old they are.")],
+  ];
+}
 
 /** The markup of the home page: the hero with its reel, the extras, the addons flow, the sync band, the questions and the
  * privacy line. */
@@ -27,12 +38,7 @@ export function renderHome(): string {
         [L("Código abierto próximamente", "Source code coming soon"), "M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"],
         [L("Funciona en segundo plano", "Works in the background"), "M12 3a9 9 0 100 18 9 9 0 000-18zM12 7.5V12l3 2"],
       ].map(([t, d]) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${t}</li>`).join("")}</ul></div>
-        <div><h2>${L("Preguntas", "Questions")}</h2>${[
-          [L("¿Agio compra o vende solo?", "Does Agio buy or sell by itself?"), L("No. Cada compra y cada publicación necesita tu clic.", "No. Every purchase and every posting needs your click.")],
-          [L("¿Necesito TSM o Agio Sync?", "Do I need TSM or Agio Sync?"), L("No. Agio funciona con tus propios escaneos. Con TSM o Agio Sync tiene más precios.", "No. Agio works with your own scans. With TSM or Agio Sync it has more prices.")],
-          [L("¿Cómo paso una lista de la página al juego?", "How do I take a list into the game?"), L("Copia su texto aquí. En Agio, abre la lista con «Editar como texto» y elige «Importar como nueva».", "Copy its text here. In Agio, open the list with “Edit as text” and choose “Import as new”.")],
-          [L("¿Los precios de la página son en vivo?", "Are the prices on this site live?"), L("No. Son los últimos conocidos, y siempre verás de cuándo son.", "No. They are the last known ones, and you always see how old they are.")],
-        ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></section>
+        <div><h2>${L("Preguntas", "Questions")}</h2>${questions().map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></section>
       <section class="band copper split"><div><h2>${L("Prepara tus listas fuera del juego", "Prepare your lists outside the game")}</h2><p>${L("Créalas en Listas, o en Subasta como en el juego: busca un objeto y agrégalo. Luego copia el texto y pégalo en Agio. No necesitas una cuenta.", "Make them in Lists, or in Auctions as in the game: find an item and add it. Then copy the text and paste it into Agio. No account needed.")}</p><div class="row"><a class="btn main" href="${pageHref("listas")}">${L("Crear una lista", "Make a list")}</a><a class="btn" href="${pageHref("subasta")}">${L("Agregar desde la subasta", "Add from the auctions")}</a></div></div>
         <div><h2>${L("Haz tu propia skin", "Make your own skin")}</h2><p>${L("Elige una forma y tres colores. Agio calcula el resto y te avisa si algo se lee mal.", "Choose a shape and three colours. Agio works out the rest and warns you if something is hard to read.")}</p><a class="btn" href="${pageHref("skins")}">${L("Abrir el editor", "Open the editor")}</a></div></section>
       <section class="band privacy"><p>${L("El addon no envía nada. Agio Sync puede compartir los precios de tus propios escaneos, y puedes desactivarlo.", "The addon sends nothing. Agio Sync can share the prices of your own scans, and you can turn it off.")}</p></section>`;
