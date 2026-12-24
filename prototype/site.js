@@ -37,7 +37,37 @@
     gem: "M7 4h10l4 6-9 10L3 10zM3 10h18M9 10l3 10 3-10", leather: "M8 3l4 3 4-3 1 5 4 3-4 3v6l-5-2-5 2v-6l-4-3 4-3z",
     generic: "M5 5h14v14H5z",
   };
-  const icon = (i) => `<svg class="ic q${i.q}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="${GLYPH[i.cat] || GLYPH.generic}"/></svg>`;
+  // The generic drawing of an item: the same frame as an icon of the game.
+  const drawing = (i) => `<svg class="ic q${i.q}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="${GLYPH[i.cat] || GLYPH.generic}"/></svg>`;
+  // The real icons of the game (issue #276) come from the Worker's icon route. ICON_BASE is the build's constant
+  // (__ICON_BASE__, see scripts/build.mjs; the prototype sets it in index.html). SAMPLE_ICONS maps the ids of the sample data
+  // to their icons, baked in by the build. An item with no icon, or whose icon failed, is drawn generically.
+  const ICON_BASE = typeof __ICON_BASE__ !== "undefined" ? __ICON_BASE__ : "";
+  const SAMPLE_ICON = typeof SAMPLE_ICONS !== "undefined" ? SAMPLE_ICONS : new Map();
+  const iconFailed = new Set(), iconLoaded = new Set();
+  const iconOf = (i) => i.icon || SAMPLE_ICON.get(i.id) || 0;
+  const icon = (i) => {
+    const fdid = iconOf(i);
+    if (!ICON_BASE || !fdid || iconFailed.has(fdid)) return drawing(i);
+    // A decorative image: the name is written next to it. An icon already loaded is asked for at once, so a redraw does not flash.
+    const timing = iconLoaded.has(fdid) ? ' loading="eager"' : ' loading="lazy" decoding="async"';
+    const cat = GLYPH[i.cat] ? i.cat : "generic";
+    return `<img class="ic q${i.q}" src="${ICON_BASE}${fdid}.png" width="32" height="32" alt=""${timing} data-icon="${fdid}" data-q="${i.q}" data-cat="${cat}">`;
+  };
+  // One capturing listener for all icons. A failed one is swapped once for the generic drawing, with the same frame and no
+  // layout change, and its id is remembered so that later redraws draw it generically without asking again.
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.dataset.icon) return;
+    iconFailed.add(Number(img.dataset.icon));
+    const box = document.createElement("template");
+    box.innerHTML = drawing({ q: img.dataset.q, cat: img.dataset.cat });
+    img.replaceWith(box.content.firstElementChild);
+  }, true);
+  document.addEventListener("load", (e) => {
+    const img = e.target;
+    if (img instanceof HTMLImageElement && img.dataset.icon) iconLoaded.add(Number(img.dataset.icon));
+  }, true);
   const item = (i) => `${icon(i)}<span class="q${i.q}n">${esc(i[lang])}</span>`;
 
   let toastTimer;
@@ -455,7 +485,8 @@
     if (live.catalogue) return live.catalogue;
     const e = itemsEntry();
     if (e.state !== "ok") return null;
-    live.catalogue = new Map(e.value.items.map(([id, es, en, q, lvl, cls, sub]) => [id, { id, es, en, q, lvl, cls, sub, cat: cls === 0 ? "potion" : cls === 7 ? TRADE_GLYPH[sub] : undefined }]));
+    // An items file from before the icon column has 7 fields per row: its icon is 0.
+    live.catalogue = new Map(e.value.items.map(([id, es, en, q, lvl, cls, sub, fdid]) => [id, { id, es, en, q, lvl, cls, sub, icon: fdid || 0, cat: cls === 0 ? "potion" : cls === 7 ? TRADE_GLYPH[sub] : undefined }]));
     return live.catalogue;
   };
   // An item of the public pages. An id with no entry shows its number and a generic icon.

@@ -24,6 +24,10 @@ const HOUSE_FILE = /^pricebook_(us|eu|kr|tw)_(normal|pvp|roleplay|roleplay_pvp)_
 const HOUSE_KEY = /^(us|eu|kr|tw)-(normal|pvp|roleplay|roleplay_pvp)-(alliance|horde|neutral)$/;
 // The columns of every house file, in the order of its packed rows. Any other layout fails the build.
 const COLUMNS = ["lowest", "typical", "longTerm", "salesPerDay", "listings", "asOfDay", "recent", "asOfHour"];
+// The items file has one row per item: [id, name es, name en, quality, level, class, subclass, icon FileDataID or 0].
+// A catalogue made before the icon column has 7 fields per row; its rows get 0 as the icon.
+const ITEMS_VERSION = 2;
+const ITEM_FIELDS = 8;
 // Files this script owns in public/data/: the only ones deleted before a rewrite.
 const OUTPUT_NAME = /^(index\.json|prices-.+\.json|items-.+\.json)$/;
 const OUTPUT_PATTERN = {
@@ -243,14 +247,15 @@ function buildOutputs(houses, catalogue) {
     .sort((a, b) => a - b)
     .filter((id) => catalogue.has(id))
     .map((id) => catalogue.get(id));
-  const itemsText = JSON.stringify({ v: 1, items });
+  const icons = new Set(items.map((row) => row[7]).filter((icon) => icon > 0)).size;
+  const itemsText = JSON.stringify({ v: ITEMS_VERSION, items });
   const itemsFile = `items-${hashOf(itemsText)}.json`;
   files.set(itemsFile, itemsText);
 
   const hour = indexHouses.reduce((max, h) => Math.max(max, h.hour), 0);
-  const index = { v: 1, hour, items: { file: itemsFile, count: items.length }, houses: indexHouses };
+  const index = { v: 1, hour, items: { file: itemsFile, count: items.length, icons }, houses: indexHouses };
   files.set("index.json", JSON.stringify(index));
-  return { files, houses: indexHouses, items: items.length };
+  return { files, houses: indexHouses, items: items.length, icons };
 }
 
 /**
@@ -278,6 +283,7 @@ function checkFile(name, text, generated) {
       if (!generated.has(h.file)) problems.push(`${name}: lists a file that was not written`);
     }
     if (!generated.has(data.items?.file)) problems.push(`${name}: lists an items file that was not written`);
+    if (!Number.isInteger(data.items?.icons)) problems.push(`${name}: the items count of icons is missing`);
     return problems;
   }
 
@@ -291,8 +297,10 @@ function checkFile(name, text, generated) {
       problems.push(`${name}: a price row does not have 6 fields`);
     }
   } else if (OUTPUT_PATTERN.items.test(name)) {
-    if (!Array.isArray(data.items) || data.items.some((r) => !Array.isArray(r) || r.length !== 7)) {
-      problems.push(`${name}: an item row does not have 7 fields`);
+    if (!Array.isArray(data.items) || data.items.some((r) => !Array.isArray(r) || r.length !== ITEM_FIELDS)) {
+      problems.push(`${name}: an item row does not have ${ITEM_FIELDS} fields`);
+    } else if (data.items.some((r) => !Number.isInteger(r[7]) || r[7] < 0)) {
+      problems.push(`${name}: an item icon is not a FileDataID (0 when unknown)`);
     }
   } else {
     problems.push(`${name}: file name is not an expected output name`);
@@ -362,7 +370,10 @@ async function main() {
   const catalogue = new Map();
   if (!existsSync(CATALOGUE)) throw new BuildError("scripts/catalogue.json is missing: run mise run catalogue first");
   const catalogueData = JSON.parse(readFileSync(CATALOGUE, "utf8"));
-  for (const row of catalogueData.items) catalogue.set(row[0], row);
+  for (const row of catalogueData.items) {
+    // A catalogue from before the icon column: the icon is unknown (0).
+    catalogue.set(row[0], row.length === ITEM_FIELDS - 1 ? [...row, 0] : row);
+  }
 
   const houses = [];
   const keys = new Set();
@@ -382,7 +393,7 @@ async function main() {
   }
   if (houses.length === 0) throw new BuildError("no house has a row with a market price");
 
-  const { files, houses: indexHouses, items } = buildOutputs(houses, catalogue);
+  const { files, houses: indexHouses, items, icons } = buildOutputs(houses, catalogue);
   writeOutputs(files);
   leakCheck(files);
 
@@ -390,7 +401,7 @@ async function main() {
     const counts = perHouse.get(h.key);
     console.log(`OK ${h.key}: ${h.rows} rows kept of ${counts.total} in the file`);
   }
-  console.log(`items: ${items} ids in the catalogue`);
+  console.log(`items: ${items} ids in the catalogue, ${icons} distinct icons`);
 
   const largest = indexHouses.reduce((best, h) => {
     const size = readFileSync(join(OUT_DIR, h.file)).length;

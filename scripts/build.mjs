@@ -6,6 +6,7 @@ import { build } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { sampleIcons, sampleItemIds } from "./sample-icons.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = join(ROOT, "public");
@@ -17,6 +18,8 @@ const FONTS = [["inter", 400], ["inter", 500], ["inter", 600], ["inter", 700], [
 const PRELOAD = [["inter", 400], ["manrope", 800]];
 const FONT_NAME = { inter: "Inter", manrope: "Manrope" };
 const SITE = "https://agioah.com";
+// The item icons (issue #276): the Worker's icon route, icons/<fdid>.png. The one place that names the icon host.
+const ICON_BASE = "https://vault.agioah.com/icons/";
 // The one switch of the Auction page: false takes the page, its menu entry, its sitemap entry and its build out.
 const AUCTION = true;
 
@@ -74,7 +77,10 @@ async function produce() {
   const site = readFileSync(join(ROOT, "prototype", "site.js"), "utf8");
   const css = readFileSync(join(ROOT, "prototype", "site.css"), "utf8");
   const readyData = readFileSync(join(ROOT, "prototype", "ready-data.js"), "utf8");
-  writeFileSync(join(WORK, "app.js"), `${data}\n${readyData}\n${site}`);
+  // The icons of the sample data, resolved here so that the page never downloads the catalogue for them.
+  const catalogueRows = JSON.parse(readFileSync(join(ROOT, "scripts", "catalogue.json"), "utf8")).items;
+  const sampleMap = sampleIcons(catalogueRows, sampleItemIds(join(ROOT, "prototype")));
+  writeFileSync(join(WORK, "app.js"), `${data}\n${readyData}\nconst SAMPLE_ICONS = new Map(${JSON.stringify([...sampleMap])});\n${site}`);
   const readyCss = readFileSync(join(ROOT, "prototype", "ready-lists.css"), "utf8");
   writeFileSync(join(WORK, "app.css"), `${FONTS.map(fontFace).join("\n")}\n${css}\n${readyCss}`);
   // The report page: the same fonts and header styles, plus its own rules.
@@ -91,7 +97,7 @@ async function produce() {
     minify: true,
     format: "iife",
     target: ["es2020"],
-    define: { __FULL__: "true", __LIVE__: "true", __AUCTION__: String(AUCTION) },
+    define: { __FULL__: "true", __LIVE__: "true", __AUCTION__: String(AUCTION), __ICON_BASE__: JSON.stringify(ICON_BASE) },
     loader: { ".woff2": "file" },
     legalComments: "none",
     charset: "utf8",
