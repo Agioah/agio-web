@@ -1,0 +1,64 @@
+name: Wrong price or item / Precio u objeto incorrecto
+description: A price, an item name or an item icon is wrong, or an item is missing. / Un precio, un nombre o un icono es incorrecto, o falta un objeto.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste keys, tokens, e-mails, account ids, server addresses, personal paths, character names or your account data.**
+        **No pegues claves, tokens, correos, ids de cuenta, direcciones de servidor, rutas personales, nombres de personaje ni datos de tu cuenta.**
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong? / ¿Qué está mal?
+      options:
+        - The price is wrong / El precio es incorrecto
+        - The item name is wrong / El nombre del objeto es incorrecto
+        - The item icon is wrong / El icono del objeto es incorrecto
+        - An item is missing / Falta un objeto
+        - Other / Otro
+    validations:
+      required: true
+
+  - type: input
+    id: item
+    attributes:
+      label: Item / Objeto
+      description: The name in the game, in English or Spanish. / El nombre en el juego, en inglés o en español.
+    validations:
+      required: true
+
+  - type: input
+    id: item-id
+    attributes:
+      label: Item id (optional) / Id del objeto (opcional)
+      description: The number shown in the page address or in the item link, if you know it. / El número de la dirección de la página o del enlace del objeto, si lo sabes.
+
+  - type: input
+    id: shown
+    attributes:
+      label: What the site shows / Lo que muestra la web
+      description: The price or detail you see. / El precio o el detalle que ves.
+
+  - type: input
+    id: expected
+    attributes:
+      label: What it should show / Lo que debería mostrar
+      description: The price or detail you expect, and where you checked it. / El precio o el detalle que esperas, y dónde lo comprobaste.
+
+  - type: input
+    id: when
+    attributes:
+      label: When did you see it? / ¿Cuándo lo viste?
+      description: A date and time, if you know it. / Una fecha y una hora, si lo sabes.
+
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before you submit / Antes de enviar
+      options:
+        - label: I removed personal data and character names from this report. / He quitado datos personales y nombres de personaje de este informe.
+          required: true
+        - label: I searched the existing issues. / He buscado entre los issues existentes.
+          required: true
