@@ -201,22 +201,33 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .reel-cap h3 { font-size: 18px; }
 .reel-cap p { font-size: 15px; }
 /* Stacked spans: a demo step changes one span over another; the base state shows the final one. */
-.ill-to, .ill-why { display: inline-grid; }
-.ill-to > span, .ill-why > span { grid-area: 1 / 1; }
+.ill-to, .ill-why, .ill-box, .ill-cnt { display: inline-grid; }
+.ill-to > span, .ill-why > span, .ill-box > span, .ill-cnt > span { grid-area: 1 / 1; }
 .ill-tb-alts { --cols: 1.1fr 1fr 1.3fr; }
+.ill-tb-fin { --cols: 1fr auto; }
 .ill-altsb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 12px; align-items: start; }
 .ill-altl { display: grid; gap: 4px; align-content: start; }
 .ill-altl .ln { display: flex; justify-content: space-between; gap: 8px; }
 .ill-tagmk { color: var(--acc); font-weight: 700; font-size: 11px; white-space: nowrap; }
+.ill-fr { grid-template-columns: 1fr auto; }
+.ill-det { display: flex; justify-content: space-between; gap: 8px; padding: 2px 6px 2px 26px; color: var(--dim); font-size: 12px; }
+.ill-dtot { color: var(--text); font-weight: 700; }
+.ill-box { display: grid; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--field); }
 .ill .ill-step1 .ill-m1, .ill .ill-step2 .ill-m1 { opacity: 0; }
+.ill .ill-q1, .ill .ill-c1 { opacity: 0; }
 .go .ill-step1 .ill-m1 { animation: ill-off .3s ease 1.6s both; }
 .go .ill-step1 .ill-m2 { animation: ill-on .3s ease 1.6s both; }
 .go .ill-step2 .ill-m1 { animation: ill-off .3s ease 3s both; }
 .go .ill-step2 .ill-m2 { animation: ill-on .3s ease 3s both; }
+.go .ill-q1 { animation: ill-off .3s ease 1.4s both; }
+.go .ill-q2 { animation: ill-on .3s ease 1.4s both; }
+.go .ill-c1 { animation: ill-off .3s ease 1.4s both; }
+.go .ill-c2 { animation: ill-on .3s ease 1.4s both; }
+.go .ill-fadd { animation: ill-slide .6s ease 1.4s both; }
+@media (max-width: 640px) { .reel-tabs { grid-auto-columns: minmax(0, 1fr); gap: 4px; } }
 @media (max-width: 560px) { .ill-altsb { grid-template-columns: minmax(0, 1fr); } .ill-altl { display: flex; flex-wrap: wrap; gap: 6px 12px; } .ill-altl .ln { flex: 1 1 auto; } .ill-tb-alts { --cols: 1.2fr 1fr 1.2fr; } }
 /* Paused: the bar, the entry and the demo stop where they are. */
 .reel.is-paused .reel-bar b, .reel.is-paused .reel-stage, .reel.is-paused .reel-stage * { animation-play-state: paused !important; }
-@media (max-width: 640px) { .reel-tabs { grid-auto-columns: minmax(0, 1fr); gap: 4px; } }
 @media (max-width: 640px) { .reel-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .extras { padding-top: 20px; border-top: 1px solid var(--line); color: var(--text); }
 .compat { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 6px 28px; align-items: baseline; margin-top: 14px; }

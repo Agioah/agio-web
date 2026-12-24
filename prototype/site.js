@@ -364,6 +364,7 @@
     "win.ah": ["Casa de subastas", "Auction House"],
     "win.list": ["Favoritos", "Favorites"],
     "win.mail": ["Buzón", "Mailbox"],
+    "win.correo": ["Correo", "Mail"],
     "win.prof": ["Profesiones", "Professions"],
     "tab.buy": ["Comprar", "Buy"],
     "tab.sell": ["Vender", "Sell"],
@@ -379,10 +380,14 @@
     "reel.list": ["Listas", "Lists"],
     "reel.label": ["Ventanas de Agio", "Agio windows"],
     "reel.pause": ["Pausar", "Pause"],
-    "win.correo": ["Correo", "Mail"],
+    "reel.finder": ["Buscador", "Finder"],
+    "win.finder": ["Buscar objeto", "Find item"],
     "f.alts.t": ["Cada cosa a su alt", "Everything to the right alt"],
     "f.alts.p": ["Elige un alt que reciba todo, reparte por categoría o decide objeto por objeto.", "Pick one alt to receive everything, split by category or decide item by item."],
     "f.alts.a": ["Ventana Alts: el alt de mercado, una categoría y un objeto con su destino", "Alts window: the market alt, a category and one item with their destination"],
+    "f.finder.t": ["¿Qué personaje lo tiene?", "Which character has it?"],
+    "f.finder.p": ["Busca un objeto y mira qué personaje lo guarda y dónde. Basta una parte del nombre.", "Search an item and see which character keeps it and where. Part of the name is enough."],
+    "f.finder.a": ["Ventana Buscar objeto con las cantidades por personaje y lugar", "Find item window with the counts per character and place"],
     "alts.sub": ["3 alts en la cuenta · alt de mercado: Brumalt", "3 alts on the account · market alt: Brumalt"],
     "alts.star": ["★ MERCADO", "★ MARKET"],
     "alts.rule": ["1 regla", "1 rule"],
@@ -391,6 +396,14 @@
     "alt.item": ["Objeto", "Item"],
     "alt.to": ["Va a", "Goes to"],
     "alt.why": ["Por qué", "Why"],
+    "fin.owned": ["LO TIENES", "YOU HAVE"],
+    "fin.units": ["u.", "u."],
+    "fin.total": ["Total", "Total"],
+    "fin.bag": ["Bolsas", "Bags"],
+    "fin.bank": ["Banco", "Bank"],
+    "fin.mail": ["Correo", "Mail"],
+    "fin.auction": ["Subasta", "Auction"],
+    "fin.keys": ["Arriba/Abajo moverse · Tab autocompletar · Derecha expandir · Esc cerrar", "Up/Down move · Tab autocomplete · Right expand · Esc close"],
     "reel.play": ["Reproducir", "Play"],
     "tab.mats": ["Materiales", "Materials"],
     "tab.cd": ["Cooldowns", "Cooldowns"],
@@ -552,11 +565,23 @@
     return figure("ill-alts", tx("f.alts.a"), illWin(s, tx("win.correo"), TABS.mail, 2, body));
   };
 
-  const REEL = ["buy", "sell", "sn", "list", "mail", "alts", "prof"];
-  const reelName = { buy: "tab.buy", sell: "tab.sell", sn: "tab.sniper", list: "reel.list", mail: "win.mail", alts: "tab.alts", prof: "win.prof" };
+  // The item finder: owned items only, by character and by source (the finder's sources), no prices.
+  // Demo: the box types "runi" (the list shows Tela rúnica), then "; lino" and Tela de lino comes in. Base state: both.
+  const illFinder = (s) => {
+    const src = (list) => list.map(([k, n]) => `${tx(`fin.${k}`)} ${n}`).join(" · ");
+    const who = [["Brumalt", [["bag", 12], ["bank", 40]]], ["Venka", [["bag", 3], ["mail", 5]]], ["Sorin", [["auction", 8]]]];
+    const details = who.map(([c, l]) => `<div class="ill-det"><span>${c}</span><span>${src(l)}</span></div>`).join("") + `<div class="ill-det ill-dtot"><span>${tx("fin.total")}</span><span>68 ${tx("fin.units")}</span></div>`;
+    const row = (n, units, cls) => `<div class="ill-r ill-fr${cls ? " " + cls : ""}">${it(n)}<span class="g">${units} ${tx("fin.units")}</span></div>`;
+    const count = `<span class="ill-cnt"><span class="ill-c1">1</span><span class="ill-c2">2</span></span>`;
+    const body = `<div class="ill-main"><div class="ill-box"><span class="ill-q1">runi</span><span class="ill-q2">runi; lino</span></div><div class="ill-h"><b>${tx("fin.owned")} · ${count}</b></div><div class="pn ill-tb ill-tb-fin">${row("Tela rúnica", 52 + 8 + 8, "")}${details}${row("Tela de lino", 40, "ill-fadd")}</div></div>`;
+    return figure("ill-finder", tx("f.finder.a"), illWin(s, tx("win.finder"), null, -1, body, `<div class="ill-foot"><span>${tx("fin.keys")}</span></div>`));
+  };
+
+  const REEL = ["buy", "sell", "sn", "list", "mail", "alts", "finder", "prof"];
+  const reelName = { buy: "tab.buy", sell: "tab.sell", sn: "tab.sniper", list: "reel.list", mail: "win.mail", alts: "tab.alts", finder: "reel.finder", prof: "win.prof" };
   const reelFigs = () => {
     const s = ALL.find((x) => x.id === heroSkin);
-    return { buy: illBuy(s), sell: illSell(s), sn: illSn(s), list: illList(s), mail: illMail(s), alts: illAlts(s), prof: illProf(s) };
+    return { buy: illBuy(s), sell: illSell(s), sn: illSn(s), list: illList(s), mail: illMail(s), alts: illAlts(s), finder: illFinder(s), prof: illProf(s) };
   };
 
   // ---- Home reel: one window at a time. Each window plays its demo, rests, and the next one comes ----
@@ -675,7 +700,7 @@
       </div>
         <div class="hero-set"><div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}</div>
         <div class="hero-reel">${reelHTML()}</div></section>
-      <section class="band extras-band"><p class="extras">${L("Además: Farm, precios en los tooltips y todos los idiomas de WoW.", "Also: Farm, prices in tooltips and every WoW language.")}</p>
+      <section class="band extras-band"><p class="extras">${L("Además: búsqueda inteligente en todas las ventanas (parte del nombre, sin tildes y varias a la vez con ;), Farm, precios en los tooltips y todos los idiomas de WoW.", "Also: smart search in every window (part of the name, no accents needed, several at once with ;), Farm, prices in tooltips and every WoW language.")}</p>
         <div class="compat"><h3>${L("Se lleva bien con tus otros addons", "Plays well with your other addons")}</h3>
           <p><b>TradeSkillMaster</b> ${L("Si usas TSM y su app de escritorio, Agio usa sus precios cuando Agio Sync no tiene uno.", "If you use TSM and its desktop app, Agio uses their prices when Agio Sync has none for an item.")}</p>
           <p><b>Auctionator</b> ${L("Si no tienes Auctionator, los addons que le piden precios pueden usar los de Agio.", "Without Auctionator installed, addons that ask it for prices can use Agio's.")}</p></div></section>
