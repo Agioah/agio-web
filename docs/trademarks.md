@@ -7,7 +7,7 @@ It does not cover the things that identify Agio. All rights are reserved for the
 
 - the name "Agio" and the domain agioah.com;
 - the Agio logo and mark, in any format, also when it is drawn inside a source file (SVG);
-- the pictures of Agio: the favicon, the social picture and the screenshots.
+- the pictures of Agio: the favicon, the banner, the social picture and the screenshots.
 
 If you publish a site made from this code, use your own name, logo and pictures, and do not present it as Agio or as
 approved by Agio. You can say that it is based on the code of Agio.

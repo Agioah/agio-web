@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://agioah.com"><img src="../public/favicon.svg" alt="The Agio mark" width="96" height="96"></a>
+  <a href="https://agioah.com"><img src="assets/banner.png" alt="Agio: all your gold, in one addon for World of Warcraft: Forever"></a>
 </p>
 
 <h1 align="center">Agio website</h1>
