@@ -164,6 +164,7 @@
       d.style.left = `${p.x}%`;
       d.style.top = `${p.y}%`;
       d.style.background = mine[k];
+      d.style.color = contrast(mine[k], "#111111") >= contrast(mine[k], "#ffffff") ? "#111111" : "#ffffff";
       d.classList.toggle("on", k === active);
       d.setAttribute("aria-valuenow", Math.round(col[k].h));
       d.setAttribute("aria-valuetext", L(`Tono ${Math.round(col[k].h)}°, saturación ${Math.round(col[k].s * 100)} %`, `Hue ${Math.round(col[k].h)}°, saturation ${Math.round(col[k].s * 100)}%`));
@@ -372,10 +373,10 @@
     "tab.send": ["Envío", "Outbox"],
     "tab.alts": ["Alts", "Alts"],
     "tab.profit": ["Ganancia", "Profit"],
-    "tab.craft": ["Fabricación", "Crafting"],
+    "tab.craft": ["Fabricar", "Craft"],
     "tab.mats": ["Materiales", "Materials"],
     "tab.cd": ["Cooldowns", "Cooldowns"],
-    "tab.unknown": ["Sin conocer", "Unknown"],
+    "tab.unknown": ["Otros", "Other"],
     "buy.items": ["Objetos", "Items"],
     "buy.range": ["Últimos 7 días", "Last 7 days"],
     "buy.min": ["Mínimo", "Minimum"],
@@ -399,6 +400,7 @@
     "sell.comp": ["Competencia", "Competition"],
     "list.g1": ["Materiales de alquimia", "Alchemy materials"],
     "list.g2": ["Telas", "Cloth"],
+    "list.foot": ["Precios del último escaneo", "Prices from the last scan"],
     "sn.title": ["Sniper", "Sniper"],
     "sn.gangs": ["Gangas", "Deals"],
     "sn.max": ["% Mercado máx.", "Max % of market"],
@@ -413,25 +415,28 @@
   };
   const tx = (k) => L(...ILL_TEXT[k]);
   const itemByName = (es) => ITEMS.find((i) => i.es === es);
-  const itemName = (es) => itemByName(es)[lang];
-  // The tabs of each window: [icon or none, full name, short name for the icon bar]. The auction tabs are the sample window's.
+  // An item row: the addon's icon with its quality frame, and the name in its quality colour.
+  const it = (es) => `<span class="ill-it">${item(itemByName(es))}</span>`;
+  // The tabs of each window: [icon or none, full name, short name for the icon bar, hidden when narrow]. The auction tabs are the sample window's.
   const TABS = {
     ah: [["cart", "tab.buy", "tab.buy"], ["tag", "tab.sell", "tab.sell"], ["target", "tab.sniper", "tab.sniper"], ["gavel", "tab.mine", "tab.mineShort"]],
     mail: [[null, "tab.letters", "tab.letters"], [null, "tab.send", "tab.send"], [null, "tab.alts", "tab.alts"]],
-    prof: [[null, "tab.profit", "tab.profit"], [null, "tab.craft", "tab.craft"], [null, "tab.mats", "tab.mats"], [null, "tab.cd", "tab.cd"], [null, "tab.unknown", "tab.unknown"]],
+    prof: [[null, "tab.profit", "tab.profit"], [null, "tab.craft", "tab.craft"], [null, "tab.mats", "tab.mats", true], [null, "tab.cd", "tab.cd", true], [null, "tab.unknown", "tab.unknown", true]],
   };
-  const illNav = (pos, tabs, on) => `<nav class="wnav ${pos}" aria-hidden="true">${tabs.map(([ic, k, short], i) => `<span class="${i === on ? "on" : ""}">${pos === "tabs" || !ic ? "" : navIcon(ic)}${tx(pos === "rail" ? short : k)}</span>`).join("")}</nav>`;
-  // The sample window's chrome around a body. `on` is the active tab (-1 for none); `h` is the body height in px, so the window keeps its size while it plays.
-  const illWin = (s, h, title, tabs, on, body) => {
-    const nav = illNav(navPos, tabs, on);
-    return `<div class="wnd ill-wnd" data-shape="${s.shape}" data-menu="${navPos}" style="${vars(s)};--ih:${h}px"><b><i class="lg">A</i>${title}</b><div class="wbody">${navPos === "tabs" ? "" : nav}<div class="wmain"><div class="in">${body}</div>${navPos === "tabs" ? nav : ""}</div></div></div>`;
+  const illNav = (pos, tabs, on) => `<nav class="wnav ${pos}" aria-hidden="true">${tabs.map(([ic, k, short, small], i) => `<span class="${[i === on ? "on" : "", small ? "ill-s" : ""].join(" ").trim()}">${pos === "tabs" || !ic ? "" : navIcon(ic)}${tx(pos === "rail" ? short : k)}</span>`).join("")}</nav>`;
+  // The sample window's chrome around a body. `tabs` is null for a window without tabs; `on` is the active tab (-1 for none).
+  // `foot` is an optional line under the body. The body keeps its own height, so the window is as tall as its content.
+  const illWin = (s, title, tabs, on, body, foot = "") => {
+    const nav = tabs ? illNav(navPos, tabs, on) : "";
+    return `<div class="wnd ill-wnd" data-shape="${s.shape}" data-menu="${navPos}" style="${vars(s)}"><b><i class="lg">A</i>${title}</b><div class="wbody">${navPos === "tabs" ? "" : nav}<div class="wmain"><div class="in">${body}</div>${foot}${navPos === "tabs" ? nav : ""}</div></div></div>`;
   };
   const figure = (cls, label, win) => `<figure class="ill ${cls}" role="img" aria-label="${esc(label)}">${win}</figure>`;
   // Rolling digits: each digit is a column of 0-9 that rolls up to its value (CSS only, see ill-roll).
   const roll = (digits) => [...digits].map((d) => `<span class="ill-col"><span class="ill-strip" style="--to:${d}">${"0123456789".split("").map((n) => `<i>${n}</i>`).join("")}</span></span>`).join("");
   const CHART = { mkt: "M0 40 L30 34 L60 46 L90 22 L120 30 L150 18 L180 26 L210 14 L240 30 L270 20 L300 28", min: "M0 62 L30 58 L60 66 L90 50 L120 60 L150 52 L180 44 L210 58 L240 50 L270 56 L300 48" };
-  const winChart = `<svg class="ill-chart" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path class="ill-line ill-mkt" d="${CHART.mkt}"/><path class="ill-line ill-min" d="${CHART.min}"/></svg>`;
-  const winItems = (names, on) => names.map((n, i) => `<div class="ln${i === on ? " on" : ""}"><span>${itemName(n)}</span><span>${money(itemByName(n).min)}</span></div>`).join("");
+  const winChart = `<svg class="ill-chart" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path class="ill-area" d="${CHART.mkt} V90 H0 Z"/><path class="ill-line ill-mkt" d="${CHART.mkt}"/><path class="ill-line ill-min" d="${CHART.min}"/></svg>`;
+  // The item list of a side panel; the first row is the chosen one and always shows.
+  const winItems = (names) => names.map((n, i) => `<div class="ln${i ? "" : " on"}">${it(n)}<span>${money(itemByName(n).min)}</span></div>`).join("");
 
   const illBuy = (s) => {
     const offers = [[86, 2, 20, 9900, 20500], [91, 3, 20, 10500, 8500], [91, 1, 40, 10500, 17000], [93, 4, 80, 10700, 18000]];
@@ -441,57 +446,65 @@
     const rows = offers.map((o, i) => (i
       ? `<div class="ill-r">${cells(o)}<span>${btn}</span></div>`
       : `<div class="ill-slot"><div class="ill-r ill-best">${cells(o)}<span>${btn}</span></div><span class="ill-done">${tx("buy.done")}</span></div>`)).join("");
-    const body = `<div class="pn ill-side"><div class="ill-hd">${tx("buy.items")}</div>${winItems(["Tela rúnica", "Mena de torio", "Hierro negro", "Loto negro"], 0)}</div>
-      <div class="ill-main"><div class="ill-h"><b>${itemName("Tela rúnica")}</b><span class="ill-m">${tx("buy.range")}</span></div>
+    const body = `<div class="pn ill-side"><div class="ill-hd">${tx("buy.items")}</div>${winItems(["Tela rúnica", "Mena de torio", "Hierro negro", "Loto negro"])}</div>
+      <div class="ill-main"><div class="ill-h">${it("Tela rúnica")}<span class="ill-m">${tx("buy.range")}</span></div>
       <div class="ill-legend"><span class="ill-k1">${tx("buy.min")}</span><span class="ill-k2">${tx("buy.market")}</span></div>${winChart}
-      <div class="pn ill-tb ill-tb-buy">${head}${rows}</div></div>`;
-    return figure("ill-buy", tx("f.buy.a"), illWin(s, 350, tx("win.ah"), TABS.ah, 0, body));
+      <div class="pn ill-tb">${head}${rows}</div></div>`;
+    return figure("ill-buy", tx("f.buy.a"), illWin(s, tx("win.ah"), TABS.ah, 0, body));
   };
 
   const illSell = (s) => {
-    const form = `<div class="ill-form"><div><small>${tx("sell.qty")}</small><b>30</b></div><div><small>${tx("sell.unit")}</small><b class="ill-price"><span class="ill-ph">—</span><span class="ill-pv">${money(13500)}</span></b></div><div><small>${tx("sell.dur")}</small><b>8h</b></div></div>`;
+    const form = `<div class="ill-fh">${it("Polvo ilusorio")}</div><div class="ill-form"><div><small>${tx("sell.qty")}</small><b>30</b></div><div><small>${tx("sell.unit")}</small><b class="ill-price"><span class="ill-ph">—</span><span class="ill-pv">${money(13500)}</span></b></div><div><small>${tx("sell.dur")}</small><b>8h</b></div></div>`;
     const warn = `<div class="ill-warn"><span>${tx("sell.warn")}</span>${money(14200)}</div>`;
     const comp = [[93, 3, 12, 13500], [97, 1, 8, 14100], [100, 2, 6, 14500], [104, 1, 20, 15100]];
     const rows = comp.map(([p, v, q, u]) => `<div class="ill-r"><span class="g">${p}%</span><span class="ill-s">${v}</span><span class="ill-s">${q}</span><span>${money(u)}</span></div>`).join("");
     const head = `<div class="ill-r ill-hdr"><span>${tx("col.mkt")}</span><span class="ill-s">${tx("col.sellers")}</span><span class="ill-s">${tx("col.qty")}</span><span>${tx("col.unit")}</span></div>`;
-    const body = `<div class="pn ill-side"><div class="ill-hd">${tx("buy.items")}</div>${winItems(["Polvo ilusorio", "Tela rúnica", "Hierro negro", "Seda de araña"], 0).replace('class="ln on"', 'class="ln on ill-sel"')}</div>
-      <div class="ill-main">${form}${warn}<div class="ill-hd">${tx("sell.comp")}</div><div class="pn ill-tb ill-tb-sell">${head}${rows}</div></div>`;
-    return figure("ill-sell", tx("f.sell.a"), illWin(s, 340, tx("win.ah"), TABS.ah, 1, body));
+    const body = `<div class="pn ill-side"><div class="ill-hd">${tx("buy.items")}</div>${winItems(["Polvo ilusorio", "Tela rúnica", "Hierro negro", "Seda de araña"])}</div>
+      <div class="ill-main">${form}${warn}<div class="ill-hd">${tx("sell.comp")}</div><div class="pn ill-tb">${head}${rows}</div></div>`;
+    return figure("ill-sell", tx("f.sell.a"), illWin(s, tx("win.ah"), TABS.ah, 1, body));
   };
 
   const illSn = (s) => {
     const found = [["Tela rúnica", 85, 2400], ["Hierro negro", 93, 6200], ["Loto negro", 93, 5 * G + 40 * S], ["Esmeralda enorme", 94, 2 * G + 20 * S]];
-    const rows = found.map(([n, p, g], i) => `<div class="ill-r ill-drop" style="--i:${i}"><span>${itemName(n)}</span><span class="g">${p}%</span><span>${money(itemByName(n).min)}</span><span class="g">+${money(g)}</span></div>`).join("");
+    const rows = found.map(([n, p, g], i) => `<div class="ill-r ill-drop" style="--i:${i}">${it(n)}<span class="g">${p}%</span><span>${money(itemByName(n).min)}</span><span class="g">+${money(g)}</span></div>`).join("");
     const head = `<div class="ill-r ill-hdr"><span>${tx("col.item")}</span><span>${tx("col.mkt")}</span><span>${tx("col.unit")}</span><span>${tx("col.profit")}</span></div>`;
-    const body = `<div class="pn ill-side"><div class="ill-kv"><span>${tx("sn.max")}</span><b>80%</b></div><span class="ill-chip">${tx("sn.run")}</span></div>
-      <div class="ill-main"><div class="ill-h"><b>${tx("sn.title")}</b><span class="ill-m">${tx("sn.gangs")} 4</span></div><div class="pn ill-tb ill-tb-sn">${head}${rows}</div></div>`;
-    return figure("ill-sn", tx("f.sn.a"), illWin(s, 330, tx("win.ah"), TABS.ah, 2, body));
+    const body = `<div class="pn ill-side ill-sn-side"><div class="ill-kv"><span>${tx("sn.max")}</span><b>80%</b></div><span class="ill-chip">${tx("sn.run")}</span></div>
+      <div class="ill-main"><div class="ill-h"><b>${tx("sn.title")}</b><span class="ill-m">${tx("sn.gangs")} 4</span></div><div class="pn ill-tb">${head}${rows}</div></div>`;
+    return figure("ill-sn", tx("f.sn.a"), illWin(s, tx("win.ah"), TABS.ah, 2, body));
   };
 
   const illList = (s) => {
-    const row = (n, p, cls = "") => `<div class="ln${cls}"><span>${itemName(n)}</span><span>${p}</span></div>`;
-    const added = `<div class="ln ill-new"><span>${itemName("Frasco de titanes")}</span><span class="ill-price"><span class="ill-ph">—</span><span class="ill-pv">${money(35 * G)}</span></span></div>`;
-    const body = `<div class="ill-hd">${tx("list.g1")}</div>${row("Loto negro", money(88 * G))}${row("Mena de torio", money(1 * G + 95 * S))}${added}
-      <div class="ill-hd">${tx("list.g2")}</div>${row("Tela rúnica", money(98 * S))}`;
-    return figure("ill-list", tx("f.list.a"), illWin(s, 300, tx("win.list"), TABS.ah, -1, `<div class="ill-main">${body}</div>`));
+    const row = (n, p) => `<div class="ln">${it(n)}<span>${p}</span></div>`;
+    const added = `<div class="ln ill-new">${it("Frasco de titanes")}<span class="ill-price"><span class="ill-ph">—</span><span class="ill-pv">${money(35 * G)}</span></span></div>`;
+    const body = `<div class="ill-main"><div class="ill-hd">${tx("list.g1")}</div>${row("Loto negro", money(88 * G))}${row("Mena de torio", money(1 * G + 95 * S))}${added}
+      <div class="ill-hd">${tx("list.g2")}</div>${row("Tela rúnica", money(98 * S))}</div>`;
+    return figure("ill-list", tx("f.list.a"), illWin(s, tx("win.list"), null, -1, body, `<div class="ill-wfoot">${tx("list.foot")}</div>`));
   };
 
   const illMail = (s) => {
-    const letters = [[`${tx("mail.sale")}: ${itemName("Hierro negro")}`, money(8 * G + 40 * S)], [`${tx("mail.buy")}: ${itemName("Mena de torio")}`, money(1 * G + 95 * S)], [`${tx("mail.sale")}: ${itemName("Seda de araña")}`, money(14 * G)], [`${tx("mail.buy")}: ${itemName("Cuero rugoso")}`, money(1 * G + 5 * S)]];
-    const rows = letters.map(([subj, val], i) => `<div class="ln"><span>${esc(subj)}</span><span>${val}</span><span class="ill-got" style="--i:${i}">${tx("mail.got")}</span></div>`).join("");
+    // The letters and the total come from the same values, so the sum always matches the rows.
+    const letters = [["sale", "Hierro negro", 8 * G + 40 * S], ["buy", "Mena de torio", 1 * G + 95 * S], ["sale", "Seda de araña", 14 * G], ["buy", "Cuero rugoso", 1 * G + 5 * S]];
+    const total = letters.reduce((t, [, , v]) => t + v, 0);
+    const rows = letters.map(([kind, n, v], i) => `<div class="ln"><span>${tx(kind === "sale" ? "mail.sale" : "mail.buy")}: ${esc(itemByName(n)[lang])}</span><span>${money(v)}</span><span class="ill-got" style="--i:${i}">${tx("mail.got")}</span></div>`).join("");
+    const gold = String(Math.floor(total / G)), silver = String(Math.floor((total % G) / S)).padStart(2, "0");
     const body = `<div class="ill-main"><div class="ill-h"><b>${tx("win.mail")}</b><span class="ill-m">${tx("mail.sub")}</span></div>${rows}
-      <div class="ill-foot"><span>${tx("mail.total")}</span><span class="money">${roll("26")}<i>${L("o", "g")}</i> ${roll("01")}<i class="s">${L("p", "s")}</i></span></div></div>`;
-    return figure("ill-mail", tx("f.mail.a"), illWin(s, 310, tx("win.mail"), TABS.mail, 0, body));
+      <div class="ill-foot"><span>${tx("mail.total")}</span><span class="money">${roll(gold)}<i>${L("o", "g")}</i> ${roll(silver)}<i class="s">${L("p", "s")}</i></span></div></div>`;
+    return figure("ill-mail", tx("f.mail.a"), illWin(s, tx("win.mail"), TABS.mail, 0, body));
   };
 
   const illProf = (s) => {
-    // Start order (as the page first shows it), then the sorted rows: each row starts where it was and slides to its place.
-    const start = ["Loto negro", "Hierro negro", "Esmeralda enorme", "Frasco de titanes"];
-    const recipes = [["Frasco de titanes", 24 * G + 86 * S, 10 * G + 14 * S, 89], ["Esmeralda enorme", 52 * G + 40 * S, 6 * G + 2 * S, 92], ["Loto negro", 81 * G + 50 * S, 5 * G + 40 * S, 90], ["Hierro negro", 6 * G + 70 * S, 1 * G + 80 * S, 93]].sort((a, b) => b[2] - a[2]);
-    const rows = recipes.map(([n, cost, profit, share], j) => `<div class="ill-r ill-pr" style="--from:${(start.indexOf(n) - j) * 30}px"><span>${itemName(n)}${j ? "" : `<em class="ill-tag">${tx("prof.best")}</em>`}</span><span class="ill-s">${money(cost)}</span><span class="ill-s">${money(cost + profit)}</span><span class="g">+${money(profit)}</span><span class="ill-s">${share}%</span></div>`).join("");
-    const head = `<div class="ill-r ill-hdr"><span>${tx("col.recipe")}</span><span class="ill-s">${tx("col.cost")}</span><span class="ill-s">${tx("col.sale")}</span><span>${tx("col.profit")}</span><span class="ill-s">${tx("col.mkt")}</span></div>`;
+    // Each recipe's cost is the sum of its materials' prices; its sale is the product's price. Rows are sorted by profit.
+    const RECIPES = [["Capa de seda de araña", [["Seda de araña", 2]]], ["Bolsa de tela rúnica", [["Tela rúnica", 2]]], ["Pantalones de lino", [["Tela de lino", 4]]], ["Guantes de lino", [["Tela de lino", 2]]]];
+    const recipes = RECIPES.map(([n, mats]) => {
+      const cost = mats.reduce((t, [m, q]) => t + itemByName(m).min * q, 0), sale = itemByName(n).min;
+      return { n, cost, sale, profit: sale - cost };
+    }).sort((a, b) => b.profit - a.profit);
+    // The page first shows them in the reverse order, then each row slides to its place.
+    const start = RECIPES.map(([n]) => n).reverse();
+    const rows = recipes.map((r, j) => `<div class="ill-r ill-pr" style="--from:${(start.indexOf(r.n) - j) * 30}px"><span class="ill-it">${item(itemByName(r.n))}</span><span class="ill-s">${money(r.cost)}</span><span class="ill-s">${money(r.sale)}</span><span class="g">+${money(r.profit)}${j ? ` <em class="ill-tag">${tx("prof.best")}</em>` : ""}</span></div>`).join("");
+    const head = `<div class="ill-r ill-hdr"><span>${tx("col.recipe")}</span><span class="ill-s">${tx("col.cost")}</span><span class="ill-s">${tx("col.sale")}</span><span>${tx("col.profit")}</span></div>`;
     const body = `<div class="ill-main"><div class="ill-hd">${tx("prof.cat")}</div><div class="pn ill-tb ill-tb-prof">${head}${rows}</div></div>`;
-    return figure("ill-prof", tx("f.prof.a"), illWin(s, 300, tx("win.prof"), TABS.prof, 0, body));
+    return figure("ill-prof", tx("f.prof.a"), illWin(s, tx("win.prof"), TABS.prof, 0, body));
   };
 
   // The six windows in the hero's skin, in the page's reading order.

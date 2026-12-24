@@ -59,12 +59,19 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .sh.pre .ill { opacity: 0; transform: translateY(18px); }
 .ill .wnd { font-size: 13px; box-shadow: 0 24px 60px #0008; }
 .ill .wnd .wmain { display: flex; flex-direction: column; min-width: 0; }
-.ill .wnd .in { display: flex; gap: 10px; height: var(--ih); overflow: hidden; align-items: stretch; }
+.ill .wnd .in { display: flex; gap: 10px; overflow: hidden; align-items: stretch; }
 .ill .wnd .pn { min-width: 0; overflow: hidden; display: grid; align-content: start; gap: 2px; }
 .ill-side { flex: 0 0 30%; }
+.ill-sn-side { align-self: start; }
 .ill-main { flex: 1; min-width: 0; display: grid; align-content: start; gap: 8px; }
 .ill-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.ill-h b { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ill-h b, .ill-h .ill-it { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ill-it { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ill-it > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ill .ic { width: 22px; height: 22px; padding: 3px; border-width: 1.5px; }
+.ill-fh { margin-bottom: 2px; }
+.ill-wfoot { padding: 6px 12px; border-top: 1px solid #ffffff16; color: var(--d); font-size: 12px; }
+.ill-area { fill: var(--a); opacity: .2; stroke: none; }
 .ill-m { color: var(--d); font-size: 12px; white-space: nowrap; }
 .ill-hd { color: var(--d); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 6px 4px; }
 .ill-legend { display: flex; gap: 14px; font-size: 12px; color: var(--d); }
@@ -79,12 +86,12 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .ill-r { display: grid; grid-template-columns: var(--cols, 1fr 1fr 1fr 1fr); align-items: center; gap: 6px; min-height: 28px; padding: 0 6px; border-radius: calc(var(--r) * .5); font-size: 13px; }
 .ill-r + .ill-r { border-top: 1px solid #ffffff0d; }
 .ill-hdr { min-height: 24px; color: var(--d); font-size: 12px; border-top: 0; }
-.ill-tb-buy { --cols: 52px 40px 40px 1fr 1fr 84px; }
-.ill-tb-sell { --cols: 52px 40px 40px 1fr; }
-.ill-tb-sn { --cols: 1.6fr .6fr 1fr 1fr; }
-.ill-tb-prof { --cols: 1.6fr 1fr 1fr 1fr .6fr; }
+.ill-buy .ill-tb { --cols: 52px 40px 40px 1fr 1fr 84px; }
+.ill-sell .ill-tb { --cols: 52px 40px 40px 1fr; }
+.ill-sn .ill-tb { --cols: 1.6fr .6fr 1fr 1fr; }
+.ill-tb-prof { --cols: 1.6fr 1fr 1fr 1fr; }
 .ill-btn { display: grid; }
-.ill-btn > span { grid-area: 1 / 1; text-align: center; background: var(--a); color: var(--o); border-radius: var(--r); padding: 3px 8px; font-weight: 700; font-size: 12px; white-space: nowrap; }
+.ill-btn > span { grid-area: 1 / 1; text-align: center; background: var(--a); color: var(--o); border-radius: var(--r); box-shadow: 0 2px 0 #0008; padding: 3px 8px; font-weight: 700; font-size: 12px; white-space: nowrap; }
 .ill-slot { display: grid; }
 .ill-slot > * { grid-area: 1 / 1; }
 .ill-best { position: relative; opacity: 0; }
@@ -108,20 +115,20 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .ill-mail .ln > span:first-child { flex: 1; }
 .ill-got { display: inline-block; font-size: 12px; font-weight: 700; color: var(--g); white-space: nowrap; }
 .ill-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 6px 0; border-top: 1px solid #ffffff16; margin-top: 4px; }
-.ill-col { display: inline-block; height: 1em; line-height: 1em; overflow: hidden; vertical-align: top; }
+.ill-col { display: inline-block; height: 1em; line-height: 1em; overflow: hidden; vertical-align: -0.2em; }
 .ill-strip { display: block; transform: translateY(calc(var(--to) * -1em)); }
 .ill-strip > i { display: block; height: 1em; line-height: 1em; font-style: normal; text-align: center; }
 .ill-prof .ill-pr { min-height: 30px; }
 
 /* The base above is the final state. A demo starts from the `from` frame of its keyframes and ends on the base. */
 .go .ill-line { animation: ill-draw 1.8s ease-out both .2s; }
+.go .ill-area { animation: ill-fill .9s ease 1.1s both; }
 .go .ill-min { animation-delay: .6s; }
 .go .ill-best { animation: ill-out 2.8s ease-in-out both .6s; }
 .go .ill-best::before { animation: ill-hl 2.8s ease-in-out both .6s; }
 .go .ill-best .ill-b1 { animation: ill-off .3s ease 1.4s both; }
 .go .ill-best .ill-b2 { animation: ill-on .3s ease 1.7s both; }
 .go .ill-done { animation: ill-in .5s ease 2.6s both; }
-.go .ill-sel { animation: ill-in .5s ease .2s both; }
 .go .ill-ph { animation: ill-off .3s ease 1s both; }
 .go .ill-pv { animation: ill-on .4s ease 1.2s both; }
 .go .ill-warn { animation: ill-rise .6s ease 1.9s both; }
@@ -139,6 +146,7 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 @keyframes ill-out { 0%, 50% { opacity: 1; transform: none; } 85%, 100% { opacity: 0; transform: translateX(36px); } }
 @keyframes ill-hl { 0% { opacity: 0; } 15%, 50% { opacity: .22; } 80%, 100% { opacity: 0; } }
 @keyframes ill-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ill-fill { from { opacity: 0; } to { opacity: .2; } }
 @keyframes ill-off { from { opacity: 1; } to { opacity: 0; } }
 @keyframes ill-on { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ill-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -151,9 +159,9 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 /* Narrow windows keep the rows that explain the feature. Container queries use the window's own width. */
 @container (max-width: 560px) {
   .ill .ill-side, .ill .ill-s { display: none; }
-  .ill-tb-buy { --cols: 52px 1fr 1fr 84px; }
+  .ill-buy .ill-tb { --cols: 52px 1fr 1fr 84px; }
   .ill-tb-prof { --cols: 1fr auto; }
-  .ill-tb-sell { --cols: 52px 1fr; }
+  .ill-sell .ill-tb { --cols: 52px 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ill, .ill *, .ill *::before { animation: none !important; transition: none !important; }

@@ -59,6 +59,11 @@ const ITEMS = [
   [12361, "Zafiro azur", "Blue Sapphire", 2, "gem", 6 * G + 40 * S, 5 * G + 90 * S, 88],
   [12364, "Esmeralda enorme", "Huge Emerald", 2, "gem", 62 * G, 58 * G, 11],
   [8170, "Cuero rugoso", "Rugged Leather", 1, "leather", 1 * G + 5 * S, 92 * S, 2100],
+  [90001, "Tela de lino", "Linen Cloth", 1, "cloth", 45 * S, 40 * S, 900],
+  [90002, "Capa de seda de araña", "Spider Silk Cloak", 1, "cloth", 17 * G, 16 * G, 120],
+  [90003, "Bolsa de tela rúnica", "Runecloth Bag", 1, "cloth", 7 * G, 6 * G + 20 * S, 180],
+  [90004, "Pantalones de lino", "Linen Pants", 1, "cloth", 5 * G, 4 * G + 50 * S, 260],
+  [90005, "Guantes de lino", "Linen Gloves", 1, "cloth", 2 * G, 1 * G + 80 * S, 240],
 ].map(([id, es, en, q, cat, mkt, min, vol]) => ({ id, es, en, q, cat, mkt, min, vol }));
 
 // The category tree of the addon's "Ver subasta": [es, en, [[key, es, en, item category], ...]].
