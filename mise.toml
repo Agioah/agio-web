@@ -37,8 +37,17 @@ depends = ["check:build", "check:csp", "check:wrangler", "check:secrets"]
 
 [tasks.deploy]
 description = "Publish agioah.com to Cloudflare (owner approval first)"
-depends = ["check"]
+depends = ["check", "check:ready"]
 run = "pnpm exec wrangler deploy"
+
+[tasks.sheets]
+description = "Download the icon sheets into public/icons/"
+run = "node scripts/sheets.mjs"
+
+[tasks."check:ready"]
+description = "The files that are not in git, prices and icon sheets, are ready to publish"
+depends = ["sheets"]
+run = "node scripts/sheets.mjs --check"
 
 [tasks.data]
 description = "Generate the public price data into public/data/"

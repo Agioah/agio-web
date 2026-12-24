@@ -4,8 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 
 const REPORT_ORIGIN = "https://vault.agioah.com";
-// The item icons (issue #276) are the same host, and every page may show them: img-src only, on both policies.
-const ICON_ORIGIN = REPORT_ORIGIN;
+// The item icons are files of the website itself (public/icons/), so img-src opens no other host.
 const headers = readFileSync("public/_headers", "utf8");
 const problems = [];
 
@@ -26,14 +25,14 @@ for (const name of ["default-src", "script-src", "style-src"]) {
   if (JSON.stringify(directives[name]) !== JSON.stringify(["'self'"])) problems.push(`${name} must be 'self' only`);
 }
 if (/unsafe-|sha256-|nonce-/.test(policy)) problems.push("the policy allows unsafe sources, hashes or nonces");
-if (JSON.stringify(directives["img-src"]) !== JSON.stringify(["'self'", "data:", ICON_ORIGIN])) problems.push(`img-src must be 'self' data: ${ICON_ORIGIN}`);
+if (JSON.stringify(directives["img-src"]) !== JSON.stringify(["'self'", "data:"])) problems.push(`img-src must be 'self' data:`);
 
 // /report: its own policy replaces the general one (the "! " line removes it), and only the connect source differs.
 const reportLines = rules.filter((r) => r.pattern === "/report").flatMap((r) => r.lines);
 if (!reportLines.includes("! Content-Security-Policy")) problems.push("/report must remove the general policy with '! Content-Security-Policy'");
 const reportPolicy = cspOf(reportLines);
 const reportDirectives = parse(reportPolicy);
-if (JSON.stringify(reportDirectives["img-src"]) !== JSON.stringify(["'self'", "data:", ICON_ORIGIN])) problems.push(`/report img-src must be 'self' data: ${ICON_ORIGIN}`);
+if (JSON.stringify(reportDirectives["img-src"]) !== JSON.stringify(["'self'", "data:"])) problems.push(`/report img-src must be 'self' data:`);
 if (JSON.stringify(reportDirectives["connect-src"]) !== JSON.stringify(["'self'", REPORT_ORIGIN])) problems.push(`/report connect-src must be 'self' ${REPORT_ORIGIN} only`);
 const { ["connect-src"]: _a, ...reportRest } = reportDirectives;
 const { ["connect-src"]: _b, ...generalRest } = directives;
@@ -41,8 +40,7 @@ if (JSON.stringify(reportRest) !== JSON.stringify(generalRest)) problems.push("/
 // Outside /report the report origin is open for images only (the icons), never for a script, a request or a frame.
 for (const { pattern, lines } of rules) {
   if (pattern === "/report") continue;
-  const others = Object.fromEntries(Object.entries(parse(cspOf(lines))).filter(([name]) => name !== "img-src"));
-  if (JSON.stringify(others).includes(REPORT_ORIGIN)) problems.push(`${pattern} must not open ${REPORT_ORIGIN} beyond img-src`);
+  if (JSON.stringify(parse(cspOf(lines))).includes(REPORT_ORIGIN)) problems.push(`${pattern} must not open ${REPORT_ORIGIN}`);
 }
 
 // Windows lists the paths with backslashes; the checks use forward slashes.

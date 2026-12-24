@@ -19,7 +19,7 @@ const PRELOAD = [["inter", 400], ["manrope", 800]];
 const FONT_NAME = { inter: "Inter", manrope: "Manrope" };
 const SITE = "https://agioah.com";
 // The item icons (issue #276): the Worker's icon route, icons/<fdid>.png. The one place that names the icon host.
-const ICON_BASE = "https://vault.agioah.com/icons/";
+const ICON_BASE = "/icons/";
 // The one switch of the Auction page: false takes the page, its menu entry, its sitemap entry and its build out.
 const AUCTION = true;
 
