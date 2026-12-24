@@ -76,10 +76,19 @@ if (JSON.stringify(reportRest) !== JSON.stringify(generalRest))
   problems.push(
     "/report must differ from the general policy only in connect-src",
   );
+/** The addresses written in a text. */
+function addressesOf(text) {
+  return text.match(/https?:\/\/[^"'\s;)`]+/g) ?? [];
+}
+/** The whole origin of an address, so agioah.com.example.org never passes for agioah.com; "" when it is not an address. */
+function originOf(address) {
+  return URL.canParse(address) ? new URL(address).origin : "";
+}
+
 // Outside /report the report origin is open for images only (the icons), never for a script, a request or a frame.
 for (const { pattern, lines } of rules) {
   if (pattern === "/report") continue;
-  if (JSON.stringify(parse(cspOf(lines))).includes(REPORT_ORIGIN))
+  if (addressesOf(cspOf(lines)).some((a) => originOf(a) === REPORT_ORIGIN))
     problems.push(`${pattern} must not open ${REPORT_ORIGIN}`);
 }
 
@@ -141,7 +150,7 @@ if (!sendsReport.length)
 for (const file of scripts) {
   const js = read(file);
   const isReport = reportFiles.includes(file);
-  if (js.includes(REPORT_ORIGIN) && !isReport)
+  if (addressesOf(js).some((a) => originOf(a) === REPORT_ORIGIN) && !isReport)
     problems.push(
       `${file}: names ${REPORT_ORIGIN} but is not the report page's script`,
     );
@@ -150,9 +159,9 @@ for (const file of scripts) {
     problems.push(
       `${file}: the prototype's result control is in the public build`,
     );
-  for (const origin of js.match(/https?:\/\/[^"'\s)`]+/g) ?? []) {
-    if (!origin.startsWith(REPORT_ORIGIN) && !origin.startsWith(SITE_ORIGIN))
-      problems.push(`${file}: outside address ${origin}`);
+  for (const address of addressesOf(js)) {
+    if (![REPORT_ORIGIN, SITE_ORIGIN].includes(originOf(address)))
+      problems.push(`${file}: outside address ${address}`);
   }
 }
 for (const page of pages.filter((p) => p !== REPORT_PAGE)) {
