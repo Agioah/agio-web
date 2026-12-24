@@ -379,6 +379,18 @@
     "reel.list": ["Listas", "Lists"],
     "reel.label": ["Ventanas de Agio", "Agio windows"],
     "reel.pause": ["Pausar", "Pause"],
+    "win.correo": ["Correo", "Mail"],
+    "f.alts.t": ["Cada cosa a su alt", "Everything to the right alt"],
+    "f.alts.p": ["Elige un alt que reciba todo, reparte por categoría o decide objeto por objeto.", "Pick one alt to receive everything, split by category or decide item by item."],
+    "f.alts.a": ["Ventana Alts: el alt de mercado, una categoría y un objeto con su destino", "Alts window: the market alt, a category and one item with their destination"],
+    "alts.sub": ["3 alts en la cuenta · alt de mercado: Brumalt", "3 alts on the account · market alt: Brumalt"],
+    "alts.star": ["★ MERCADO", "★ MARKET"],
+    "alts.rule": ["1 regla", "1 rule"],
+    "alts.mkt": ["Alt de mercado", "Market alt"],
+    "alts.cat": ["Categoría: Tela", "Category: Cloth"],
+    "alt.item": ["Objeto", "Item"],
+    "alt.to": ["Va a", "Goes to"],
+    "alt.why": ["Por qué", "Why"],
     "reel.play": ["Reproducir", "Play"],
     "tab.mats": ["Materiales", "Materials"],
     "tab.cd": ["Cooldowns", "Cooldowns"],
@@ -501,7 +513,7 @@
     const gold = String(Math.floor(total / G)), silver = String(Math.floor((total % G) / S)).padStart(2, "0");
     const body = `<div class="ill-main"><div class="ill-h"><b>${tx("win.mail")}</b><span class="ill-m">${tx("mail.sub")}</span></div>${rows}
       <div class="ill-foot"><span>${tx("mail.total")}</span><span class="money">${roll(gold)}<i>${L("o", "g")}</i> ${roll(silver)}<i class="s">${L("p", "s")}</i></span></div></div>`;
-    return figure("ill-mail", tx("f.mail.a"), illWin(s, tx("win.mail"), TABS.mail, 0, body));
+    return figure("ill-mail", tx("f.mail.a"), illWin(s, tx("win.correo"), TABS.mail, 0, body));
   };
 
   const illProf = (s) => {
@@ -520,11 +532,31 @@
   };
 
   // The six windows in the hero's skin, in the page's reading order.
-  const REEL = ["buy", "sell", "sn", "list", "mail", "prof"];
-  const reelName = { buy: "tab.buy", sell: "tab.sell", sn: "tab.sniper", list: "reel.list", mail: "win.mail", prof: "win.prof" };
+  // Alts (Correo, tab Alts): where each bag item goes, by the addon's order: item, category, search, then the market alt.
+  // Demo: the market alt takes everything; a category goes to Venka, then one item to Sorin. Base state: all three levels.
+  const illAlts = (s) => {
+    const plan = [
+      ["Tela rúnica", "ill-step1", "Venka", "alts.cat"],
+      ["Tela de lino", "ill-step1", "Venka", "alts.cat"],
+      ["Mena de torio", "ill-step2", "Sorin", "alt.item"],
+      ["Hierro negro", "", "", ""],
+      ["Cuero rugoso", "", "", ""],
+    ];
+    const rows = plan.map(([n, step, alt, why]) => {
+      const to = alt ? `<span class="ill-to"><span class="ill-m1">Brumalt</span><span class="ill-m2">${alt}</span></span>` : `<span class="ill-to"><span>Brumalt</span></span>`;
+      const reason = alt ? `<span class="ill-why"><span class="ill-m1">${tx("alts.mkt")}</span><span class="ill-m2">${tx(why)}</span></span>` : `<span class="ill-why"><span>${tx("alts.mkt")}</span></span>`;
+      return `<div class="ill-r ill-ar${step ? " " + step : ""}"><span class="ill-it">${it(n)}</span>${to}${reason}</div>`;
+    }).join("");
+    const alts = `<div class="ill-altl"><div class="ln on"><span>Brumalt</span><span class="ill-tagmk">${tx("alts.star")}</span></div><div class="ln"><span>Venka</span><span>${tx("alts.rule")}</span></div><div class="ln"><span>Sorin</span><span>${tx("alts.rule")}</span></div></div>`;
+    const body = `<div class="ill-main"><div class="ill-h"><b>${tx("tab.alts")}</b><span class="ill-m">${tx("alts.sub")}</span></div><div class="ill-altsb">${alts}<div class="pn ill-tb ill-tb-alts"><div class="ill-r ill-hdr"><span>${tx("alt.item")}</span><span>${tx("alt.to")}</span><span>${tx("alt.why")}</span></div>${rows}</div></div></div>`;
+    return figure("ill-alts", tx("f.alts.a"), illWin(s, tx("win.correo"), TABS.mail, 2, body));
+  };
+
+  const REEL = ["buy", "sell", "sn", "list", "mail", "alts", "prof"];
+  const reelName = { buy: "tab.buy", sell: "tab.sell", sn: "tab.sniper", list: "reel.list", mail: "win.mail", alts: "tab.alts", prof: "win.prof" };
   const reelFigs = () => {
     const s = ALL.find((x) => x.id === heroSkin);
-    return { buy: illBuy(s), sell: illSell(s), sn: illSn(s), list: illList(s), mail: illMail(s), prof: illProf(s) };
+    return { buy: illBuy(s), sell: illSell(s), sn: illSn(s), list: illList(s), mail: illMail(s), alts: illAlts(s), prof: illProf(s) };
   };
 
   // ---- Home reel: one window at a time. Each window plays its demo, rests, and the next one comes ----

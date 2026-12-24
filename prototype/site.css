@@ -179,7 +179,7 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 /* The windows and the captions each stack in one grid cell, so their heights are the tallest one and nothing jumps. */
 .reel { --cycle: 6.5s; display: grid; gap: 12px; min-width: 0; }
 .reel-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.reel-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+.reel-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: auto; justify-content: space-between; gap: 8px; min-width: 0; }
 .reel-tab { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--dim); font: 600 14px/1.2 Inter, system-ui, sans-serif; text-align: left; }
 .reel-tab:hover { color: var(--text); border: 0; }
 .reel-tab.on { color: var(--acc); }
@@ -200,8 +200,23 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .reel-cap { display: grid; gap: 4px; align-content: start; }
 .reel-cap h3 { font-size: 18px; }
 .reel-cap p { font-size: 15px; }
+/* Stacked spans: a demo step changes one span over another; the base state shows the final one. */
+.ill-to, .ill-why { display: inline-grid; }
+.ill-to > span, .ill-why > span { grid-area: 1 / 1; }
+.ill-tb-alts { --cols: 1.1fr 1fr 1.3fr; }
+.ill-altsb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 12px; align-items: start; }
+.ill-altl { display: grid; gap: 4px; align-content: start; }
+.ill-altl .ln { display: flex; justify-content: space-between; gap: 8px; }
+.ill-tagmk { color: var(--acc); font-weight: 700; font-size: 11px; white-space: nowrap; }
+.ill .ill-step1 .ill-m1, .ill .ill-step2 .ill-m1 { opacity: 0; }
+.go .ill-step1 .ill-m1 { animation: ill-off .3s ease 1.6s both; }
+.go .ill-step1 .ill-m2 { animation: ill-on .3s ease 1.6s both; }
+.go .ill-step2 .ill-m1 { animation: ill-off .3s ease 3s both; }
+.go .ill-step2 .ill-m2 { animation: ill-on .3s ease 3s both; }
+@media (max-width: 560px) { .ill-altsb { grid-template-columns: minmax(0, 1fr); } .ill-altl { display: flex; flex-wrap: wrap; gap: 6px 12px; } .ill-altl .ln { flex: 1 1 auto; } .ill-tb-alts { --cols: 1.2fr 1fr 1.2fr; } }
 /* Paused: the bar, the entry and the demo stop where they are. */
 .reel.is-paused .reel-bar b, .reel.is-paused .reel-stage, .reel.is-paused .reel-stage * { animation-play-state: paused !important; }
+@media (max-width: 640px) { .reel-tabs { grid-auto-columns: minmax(0, 1fr); gap: 4px; } }
 @media (max-width: 640px) { .reel-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .extras { padding-top: 20px; border-top: 1px solid var(--line); color: var(--text); }
 .compat { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 6px 28px; align-items: baseline; margin-top: 14px; }
