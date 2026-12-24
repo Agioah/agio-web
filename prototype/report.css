@@ -13,7 +13,9 @@
 .rp-note { color: var(--gold); font-size: 14px; }
 .rp-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--dim); }
 .rp-status:empty { display: none; }
-.rp-status:focus, .rp-done:focus { outline: 2px solid var(--acc); outline-offset: 4px; border-radius: 6px; }
+.rp-status:focus, .rp-done:focus { outline: none; }
+.rp-status.rp-offline { color: var(--bad); }
+.rp-status.rp-limit { color: var(--gold); }
 .rp-actions { display: grid; gap: 10px; justify-items: start; }
 .rp-done { display: grid; gap: 14px; justify-items: start; }
 .rp-foot { font-size: 14px; }
