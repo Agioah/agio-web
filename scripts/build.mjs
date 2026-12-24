@@ -56,7 +56,7 @@ ${preload.map((f) => `<link rel="preload" href="/assets/${f}" as="font" type="fo
 </head>
 `;
 
-// The menu of the public pages: the same in the header and in the footer. Its labels follow the page language (CSS, by html lang).
+// The menu of the public pages: the same in the header and, with icons, in the footer. Its labels follow the page language (CSS, by html lang).
 const MENU = [["inicio", "/", "Inicio", "Home"], ["listas", "/listas", "Listas", "Lists"], ...(AUCTION ? [["subasta", "/subasta", "Subasta", "Auctions"]] : []), ["skins", "/skins", "Skins", "Skins"]];
 const menu = (current) => MENU.map(([key, href, es, en]) => `<a href="${href}"${key === current ? ' aria-current="page"' : ""}><span class="l-es">${es}</span><span class="l-en">${en}</span></a>`).join("");
 // The language list of the header. A new language is one more entry here (and its texts); "auto" follows the browser.
@@ -68,6 +68,21 @@ const header = (current, withLanguage = true) => `<header class="band top">
 ${withLanguage ? `  <select id="lang" aria-label="Idioma / Language" autocomplete="off">${LANGUAGES.map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select>
 ` : ""}</header>
 `;
+
+// The footer of every page: the mark, the pages as icons with their name, and one legal line. It is static, so it needs no
+// script; the page's column keeps it at the end of the screen when the content is short (site.css).
+const FOOT_ICONS = {
+  inicio: '<path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z"/>',
+  listas: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/>',
+  subasta: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  skins: '<path d="M12 3a9 9 0 100 18c1.4 0 2-.9 2-1.9 0-1.4-1-1.7-1-2.9 0-1 .8-1.7 1.9-1.7H17a4 4 0 004-4c0-4.2-4-7.5-9-7.5z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.5h.01" stroke-width="2.6"/>',
+  report: '<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>',
+};
+const footer = (current) => `<footer class="band foot">
+  <a class="brand" href="/">${MARK}Agio</a>
+  <nav aria-label="Agio">${[...MENU, ["report", "/report", "Reportar un error", "Report an error"]].map(([key, href, es, en]) => `<a href="${href}"${key === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FOOT_ICONS[key]}</svg><span class="l-es">${es}</span><span class="l-en">${en}</span></a>`).join("")}</nav>
+  <p><span class="l-es">Proyecto independiente, sin relación con Blizzard Entertainment. Las marcas y los iconos de objetos son de sus dueños.</span><span class="l-en">An independent project, not affiliated with Blizzard Entertainment. Trademarks and item icons belong to their owners.</span></p>
+</footer>`;
 
 // Outputs: the generated files, by their path under public/.
 async function produce() {
@@ -138,7 +153,7 @@ async function produce() {
     description: "Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. El addon no envía nada.",
   }) + `<body>
 ${header("inicio")}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita JavaScript para mostrar esta página. / Agio needs JavaScript to show this page.</p></noscript></main>
-<footer class="band" id="foot"></footer>
+${footer("inicio")}
 <div id="toast" role="status" aria-live="polite"></div>
 <script defer src="/assets/${js}"></script>
 </body>
@@ -147,7 +162,7 @@ ${header("inicio")}<main id="view" tabindex="-1"><noscript><p class="band">Agio 
   // The pages of the public site: the same script, which reads the address and draws its page.
   const appPage = (current, path, title, description) => head({ ...common, lang: "es", path, title, description }) + `<body>
 ${header(current)}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita JavaScript para mostrar esta página. / Agio needs JavaScript to show this page.</p></noscript></main>
-<footer class="band" id="foot"></footer>
+${footer(current)}
 <div id="toast" role="status" aria-live="polite"></div>
 <script defer src="/assets/${js}"></script>
 </body>
@@ -162,7 +177,7 @@ ${header(current)}<main id="view" tabindex="-1"><noscript><p class="band">Agio n
     description: "Envía a Agio el reporte de un error que copiaste del juego. Solo lo lee el autor de Agio.",
   }) + `<body>
 ${header("")}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita JavaScript para enviar el reporte. / Agio needs JavaScript to send the report.</p></noscript></main>
-<footer class="band" id="foot"></footer>
+${footer("report")}
 <script defer src="/assets/${reportJs}"></script>
 </body>
 </html>
@@ -178,7 +193,7 @@ ${header("", false)}<main class="band">
   <h1>Page not found</h1>
   <p>This address does not exist. <a href="/">Back to the home page</a></p>
 </main>
-<footer class="band"><nav aria-label="Agio">${menu("")}</nav><p>Agio no está afiliado con Blizzard Entertainment ni respaldado por ella. / Agio is not affiliated with or endorsed by Blizzard Entertainment.</p></footer>
+${footer("")}
 </body>
 </html>
 `);
