@@ -60,10 +60,22 @@
     return ok ? { name: o.name.trim(), shape: o.shape, back: o.back, text: o.text, accent: o.accent } : null;
   };
 
+  // The menu position of the sample window: the addon's three choices, in its order (welcome.js NAVS). It is one choice for
+  // the whole page, kept in the browser; it is not part of a skin.
+  const NAVS = [["tabs", "Pestañas abajo", "Bottom tabs"], ["side", "Barra lateral", "Side bar"], ["rail", "Barra de iconos", "Icon bar"]];
+  let navPos = (() => { const v = store.get("nav", "tabs"); return NAVS.some((x) => x[0] === v) ? v : "tabs"; })();
+  // Items of the window's menu: icon, name, and the shorter name of the icon bar.
+  const navItems = () => [["cart", L("Comprar", "Buy"), L("Comprar", "Buy")], ["tag", L("Vender", "Sell"), L("Vender", "Sell")], ["target", "Sniper", "Sniper"], ["gavel", L("Mis subastas", "My auctions"), L("Subastas", "Auctions")]];
+  // The stroke icons of the addon (app.js).
+  const NAV_ICON = { cart: '<path d="M3 4h2l2.2 10.5h10.6L20 7H6.3"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>', tag: '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>', target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', gavel: '<path d="M14 4l6 6M11 7l6 6M12.5 5.5l-6 6 3 3 6-6M8 13l-5 5 2 2 5-5M13 20h8"/>' };
+  const navIcon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON[k]}</svg>`;
+  const menuRow = () => `<div class="menu-row"><p class="note">${L("Menús", "Menus")}</p><div class="seg wide menu" role="group" aria-label="${L("Menús", "Menus")}">${NAVS.map(([k, es, en]) => `<button type="button" data-nav="${k}" aria-pressed="${k === navPos}">${L(es, en)}</button>`).join("")}</div></div>`;
+
   const wnd = (s) => {
     const rows = [0, 2, 5, 6, 9].map((n, i) => `<div class="ln${i ? "" : " on"}"><span>${esc(ITEMS[n][lang])}</span><span>${money(ITEMS[n].min)}</span></div>`).join("");
     const offers = [[85, 98], [91, 105], [97, 112], [104, 120]].map(([p, c], i) => `<div class="ln"><span class="${p < 100 ? "g" : "d"}">${p}%</span><span>${20 * (i + 1)}</span><span>${money(c * S)}</span><span class="bt">${L("Comprar", "Buy")}</span></div>`).join("");
-    return `<div class="wnd" data-shape="${s.shape}" style="${vars(s)}"><b><i class="lg">A</i>${L("Casa de subastas", "Auction House")}</b><div class="in"><div class="pn">${rows}</div><div class="pn"><div class="ln"><b>${esc(ITEMS[0][lang])}</b><span class="d">${L("7 días", "7 days")}</span></div><svg viewBox="0 0 300 74" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9" fill="none" stroke="var(--a)" stroke-width="2"/><path d="M0 52 40 46 80 58 120 49 160 61 200 50 250 64 300 57" fill="none" stroke="var(--g)" stroke-width="2"/></svg>${offers}</div></div><div class="ft"><b>${L("Comprar", "Buy")}</b><span>${L("Vender", "Sell")}</span><span>${L("Mis subastas", "My auctions")}</span></div></div>`;
+    const nav = (pos) => `<nav class="wnav ${pos}" aria-hidden="true">${navItems().map(([ic, name, short], i) => `<span class="${i ? "" : "on"}">${pos === "tabs" ? "" : navIcon(ic)}${pos === "rail" ? short : name}</span>`).join("")}</nav>`;
+    return `<div class="wnd" data-shape="${s.shape}" data-menu="${navPos}" style="${vars(s)}"><b><i class="lg">A</i>${L("Casa de subastas", "Auction House")}</b><div class="wbody">${navPos === "tabs" ? "" : nav(navPos)}<div class="wmain"><div class="in"><div class="pn">${rows}</div><div class="pn"><div class="ln"><b>${esc(ITEMS[0][lang])}</b><span class="d">${L("7 días", "7 days")}</span></div><svg class="wchart" viewBox="0 0 300 74" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9" fill="none" stroke="var(--a)" stroke-width="2"/><path d="M0 52 40 46 80 58 120 49 160 61 200 50 250 64 300 57" fill="none" stroke="var(--g)" stroke-width="2"/></svg>${offers}</div></div>${navPos === "tabs" ? nav("tabs") : ""}</div></div></div>`;
   };
   const dots = (list, on) => `<div class="dots">${list.map((s) => `<button type="button" class="dot" data-skin="${s.id}" style="${vars(s)}" aria-pressed="${s.id === on}" aria-label="${esc(s.name)}" title="${esc(s.name)}"><i></i></button>`).join("")}</div>`;
 
@@ -177,7 +189,7 @@
         <h1>${L("Compra, vende y lleva tus cuentas en la subasta", "Buy, sell and keep your accounts at the auction house")}</h1>
         <p>${L("Agio es un addon para World of Warcraft: Forever. Reúne precios, listas de compra, correo y contabilidad en una misma ventana.", "Agio is an addon for World of Warcraft: Forever. It brings prices, buy lists, mail and accounting into one window.")}</p>
         <div class="row"><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button><a class="btn" href="#listas">${L("Crear una lista", "Make a list")}</a></div>
-        <div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>
+        <div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}
       </div><div id="heroWnd">${wnd(ALL.find((s) => s.id === heroSkin))}</div></section>
       <section class="band feat"><h2>${L("Qué hace Agio dentro del juego", "What Agio does in the game")}</h2>
         <ol class="show">${[
@@ -236,6 +248,7 @@
       return `<section class="band tool"><div class="head"><div><h1>Skins</h1><p>${L("Elige tres colores y una forma. Copia el texto y pégalo en Configuración > Apariencia.", "Choose three colours and a shape. Copy the text and paste it in Settings > Appearance.")}</p></div></div>
         <div class="cols right"><div id="skinWnd">${wnd(s)}</div><div class="box"><label for="skName">${L("Nombre", "Name")}<input id="skName" maxlength="30" value="${esc(mine.name)}"></label>
           <div class="shapes" role="group" aria-label="${L("Forma", "Shape")}">${Object.keys(RADIUS).map((k) => `<button type="button" data-shape="${k}" aria-pressed="${k === mine.shape}" style="${vars({ ...s, shape: k })}"><span class="mini" data-shape="${k}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i></span><span><i class="g"></i><i class="a"></i></span></span>${shapeName(k)}</button>`).join("")}</div>
+          ${menuRow()}
           <p class="note">${{ sobria: L("Título al centro, logo redondo y esquinas pequeñas.", "Centred title, round logo and small corners."), recta: L("Título en mayúsculas a la izquierda, filas bajas y sin curvas.", "Title in capitals at the left, low rows and no curves."), redondeada: L("Título grande a la izquierda, otra letra, filas altas y esquinas amplias.", "Large title at the left, another font, tall rows and wide corners.") }[mine.shape]}</p>
           ${[["back", L("Fondo", "Background")], ["text", L("Texto", "Text")], ["accent", L("Acento", "Accent")]].map(([k, n]) => `<label for="sk-${k}" style="display:flex;align-items:center;gap:12px"><input id="sk-${k}" data-col="${k}" type="color" value="${mine[k]}">${n}</label>`).join("")}
           <p id="skOk" class="${ok ? "good" : "bad"}">${ok ? L("Se lee bien.", "Easy to read.") : L("Cuesta leerla: separa más el fondo del texto o del acento.", "Hard to read: move the background away from the text or the accent.")}</p>
@@ -289,6 +302,7 @@
     else if (d.cat) { cat = d.cat; if (!cat.includes("/")) opened.add(+cat); draw(); $(`[data-cat="${cat}"]`).focus(); }
     else if (d.line) { if (!hiddenLines.delete(d.line)) hiddenLines.add(d.line); draw(); $(`[data-line="${d.line}"]`).focus(); }
     else if (d.shape) { mine.shape = d.shape; store.set("skin", mine); draw(); }
+    else if (d.nav) { navPos = d.nav; store.set("nav", navPos); draw(); $(`[data-nav="${navPos}"]`).focus(); }
     else if (d.style) { style = d.style; const y = scrollY; draw(); scrollTo(0, y); }
     else if (d.copyskin) { const s = ALL.find((x) => x.id === d.copyskin); copy(code(fromSkin(s)), L(`«${s.name}» copiada. Pégala en Agio.`, `“${s.name}” copied. Paste it into Agio.`)); }
     else if (d.edit) { mine = fromSkin(ALL.find((x) => x.id === d.edit)); store.set("skin", mine); draw(); scrollTo(0, 0); }
