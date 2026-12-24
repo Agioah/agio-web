@@ -1,10 +1,10 @@
 // The home page: its markup (renderHome), the draw steps around it (enterHome before the render, afterDrawHome after it)
 // and its listeners (initHome): the hero's skin dots, the reel and the finder's search, through the modules of the home.
 // Exports: renderHome(), enterHome(fresh), afterDrawHome(), initHome().
-import { getView, pageHref } from "../app/view";
-import { paintMark } from "../app/meta";
-import { ALL, dots, heroSkin, isBuiltIn, menuRow, setHeroSkin } from "../skins/window";
-import { L } from "../lib/i18n";
+import { getView, pageHref } from "@/scripts/app/view";
+import { paintMark } from "@/scripts/app/meta";
+import { ALL, dots, heroSkin, isBuiltIn, menuRow, setHeroSkin } from "@/scripts/skins/window";
+import { L } from "@/scripts/lib/i18n";
 import { enterReel, initReel, reelBind, reelHTML, rerenderReel } from "./reel";
 import { exRows, extrasHTML, flowHTML, frameSkins, homeBind, homeLeave, hydrate } from "./extras";
 import { tx } from "./texts";

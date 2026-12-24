@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { L } from "../lib/i18n";
+import { L } from "@/scripts/lib/i18n";
 import {
   LISTS_MAX,
   NAME_MAX,

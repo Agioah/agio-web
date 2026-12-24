@@ -1,6 +1,6 @@
 // The entry of the error report page (/report). The page is its own: it has no app and no route. Every page calls
 // start() once its DOM is ready; the page is drawn by setLang, from the language the visitor chose.
-import { getLangPick } from "../lib/i18n";
+import { getLangPick } from "@/scripts/lib/i18n";
 import { render, setLang } from "./render";
 import { onInput } from "./input";
 import { send } from "./send";

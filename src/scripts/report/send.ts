@@ -1,7 +1,7 @@
 // Sending the report: the validation, one request per press (no retries) and the answer that is shown on the page.
 // Nothing from the text is logged.
-import { $ } from "../lib/dom";
-import { L, currentLang } from "../lib/i18n";
+import { $ } from "@/scripts/lib/dom";
+import { L, currentLang } from "@/scripts/lib/i18n";
 import { render } from "./render";
 import {
   ENDPOINT,

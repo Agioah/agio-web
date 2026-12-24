@@ -10,12 +10,12 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT_DIR = join(ROOT, "public", "data");
 const WORK = join(ROOT, "node_modules", ".cache", "agio-data");
 const WRANGLER = join(ROOT, "node_modules", "wrangler", "bin", "wrangler.js");
 const LOCAL = join(ROOT, "scripts", "local.json");
-const CATALOGUE = join(ROOT, "scripts", "catalogue.json");
+const CATALOGUE = join(ROOT, "scripts", "catalogue", "catalogue.json");
 
 const MANIFEST = "manifest.json";
 const MANIFEST_SCHEMA = "agio_vault.manifest";
@@ -368,7 +368,7 @@ async function main() {
   if (selected.length === 0) throw new BuildError("the manifest lists no house file");
 
   const catalogue = new Map();
-  if (!existsSync(CATALOGUE)) throw new BuildError("scripts/catalogue.json is missing: run mise run catalogue first");
+  if (!existsSync(CATALOGUE)) throw new BuildError("scripts/catalogue/catalogue.json is missing: run mise run catalogue first");
   const catalogueData = JSON.parse(readFileSync(CATALOGUE, "utf8"));
   for (const row of catalogueData.items) {
     // A catalogue from before the icon column: the icon is unknown (0).

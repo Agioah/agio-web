@@ -19,8 +19,8 @@
 //   (`first` is the index of the first imported list) or null when the text is not an agio-lists document.
 // - newGroup: re-exported from ./codec.ts for the list editor.
 
-import { L } from "../lib/i18n";
-import { store } from "../lib/store";
+import { L } from "@/scripts/lib/i18n";
+import { store } from "@/scripts/lib/store";
 import { type List, knownOnLive, newGroup, readLists, tidy } from "./codec";
 
 export { newGroup } from "./codec";

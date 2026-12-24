@@ -5,9 +5,9 @@
 // applyColours(list), randomColours(), typeHex(k, v), setColMode(m), ColMode, selectKey(k), wheelDown(wheel, e, k),
 // wheelMove(e) (boolean), wheelUp(e), dotStep(k, dh, ds), setLightness(v), saveSkin(), linkHot(k), colourPicker().
 // The painted page is repainted here; the Agio mark in the header is the caller's (app/meta.ts paintMark).
-import { $ } from "../lib/dom";
-import { L } from "../lib/i18n";
-import { store } from "../lib/store";
+import { $ } from "@/scripts/lib/dom";
+import { L } from "@/scripts/lib/i18n";
+import { store } from "@/scripts/lib/store";
 import { build, clamp01, code, contrast, importable, lum, readSkin, toHex, toHsl, wrap, type Hsl, type SkinFile } from "./format";
 
 export const KEYS = ["back", "text", "accent"] as const;

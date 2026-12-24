@@ -1,7 +1,7 @@
 // The page the visitor is on: its name, its public address and its title and description in each language.
 // pageOf reads an address into a page; pageHref writes the address of a page (the links of the features use it).
-import { AUCTION } from "../../site";
-import type { Lang } from "../lib/i18n";
+import { AUCTION } from "@/config/site";
+import type { Lang } from "@/scripts/lib/i18n";
 
 export type View = "inicio" | "listas" | "subasta" | "skins";
 

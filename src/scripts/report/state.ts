@@ -1,6 +1,6 @@
 // The error report's state and its limits. The state lives here, so the text survives redraws and language changes.
 // It is never stored or logged.
-import { L } from "../lib/i18n";
+import { L } from "@/scripts/lib/i18n";
 
 // The limits of the report service, counted in code points.
 export const MAX_TEXT = 20000;

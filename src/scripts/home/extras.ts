@@ -4,14 +4,14 @@
 // hydrate() sets them with CSSOM after each render.
 // Exports: exParts, exRows(q), markName, EX_IDS, hydrate(root), frameSkins(), extrasHTML(), flowHTML(), homeBind(),
 // homeLeave().
-import { esc } from "../lib/dom";
-import { currentLang } from "../lib/i18n";
-import { item, icon } from "../lib/icons";
-import { money } from "../lib/money";
-import { liveItem } from "../data/catalogue";
-import type { Item } from "../lib/types";
-import { heroSkinOf, navPos } from "../skins/window";
-import { vars } from "../skins/format";
+import { esc } from "@/scripts/lib/dom";
+import { currentLang } from "@/scripts/lib/i18n";
+import { item, icon } from "@/scripts/lib/icons";
+import { money } from "@/scripts/lib/money";
+import { liveItem } from "@/scripts/data/catalogue";
+import type { Item } from "@/scripts/lib/types";
+import { heroSkinOf, navPos } from "@/scripts/skins/window";
+import { vars } from "@/scripts/skins/format";
 import { reducedMotion } from "./reel";
 import { roll } from "./illustrations";
 import { tx } from "./texts";

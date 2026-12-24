@@ -1,4 +1,4 @@
 /* The error report page: fonts, the site's styles, then the report's own rules (no ready-made lists). */
 @import "./fonts.css";
-@import "./site/index.css";
-@import "./report/page.css";
+@import "./shared/index.css";
+@import "./pages/report.css";

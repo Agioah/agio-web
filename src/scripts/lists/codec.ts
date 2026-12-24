@@ -15,7 +15,7 @@
 // - decodeShare(hash): the inverse; throws when the fragment is not base64 or not UTF-8 (the caller logs and tells the user).
 // - shareHash(l): the fragment of a shared link for one list.
 
-import { L } from "../lib/i18n";
+import { L } from "@/scripts/lib/i18n";
 
 export type ItemId = number;
 export type Group = { name: string; items: ItemId[] };

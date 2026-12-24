@@ -1,15 +1,15 @@
 // The six sample windows of the home reel, drawn in HTML in the hero's skin and menu: buy, sell, sniper, buy lists,
 // mail (with the alts tab) and profession, plus the finder and the alts. Every text comes from texts.ts (tx).
 // Exports: ReelKey, reelFigs(skin), roll(digits) (the rolling digits, CSS only), itemByName(es), it(es).
-import { esc } from "../lib/dom";
-import { G, S, money } from "../lib/money";
-import { currentLang } from "../lib/i18n";
-import { icon, item } from "../lib/icons";
-import type { Item } from "../lib/types";
-import { ITEMS } from "../../data/sample";
-import type { Skin } from "../skins/format";
-import { vars } from "../skins/format";
-import { minOf, navIcon, navPos, type NavIcon, type NavPos } from "../skins/window";
+import { esc } from "@/scripts/lib/dom";
+import { G, S, money } from "@/scripts/lib/money";
+import { currentLang } from "@/scripts/lib/i18n";
+import { icon, item } from "@/scripts/lib/icons";
+import type { Item } from "@/scripts/lib/types";
+import { ITEMS } from "@/data/sample";
+import type { Skin } from "@/scripts/skins/format";
+import { vars } from "@/scripts/skins/format";
+import { minOf, navIcon, navPos, type NavIcon, type NavPos } from "@/scripts/skins/window";
 import { tx } from "./texts";
 
 export type ReelKey = "buy" | "sell" | "sn" | "list" | "mail" | "alts" | "finder" | "prof";

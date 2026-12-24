@@ -2,8 +2,8 @@
 // The footer of every public page: the mark, the pages as icons with their name, and one legal line.
 // It is static (no script): the page's column keeps it at the end of the screen when the content is short (site.css).
 import Mark from "./Mark.astro";
-import { FOOT_ICONS } from "./icons";
-import { FOOTER_MENU, type PageKey } from "../site";
+import { FOOT_ICONS } from "./footer-icons";
+import { FOOTER_MENU, type PageKey } from "@/config/site";
 
 interface Props {
   current?: PageKey | "";

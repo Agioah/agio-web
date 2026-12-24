@@ -1,7 +1,7 @@
 ---
 // The top band of every public page: the brand, the menu (the current page marked) and, except on the 404 page, the language list.
 import Mark from "./Mark.astro";
-import { LANGUAGES, MENU, type PageKey } from "../site";
+import { LANGUAGES, MENU, type PageKey } from "@/config/site";
 
 interface Props {
   current?: PageKey | "";

@@ -1,4 +1,4 @@
-// Builds scripts/catalogue.json (item id, names, quality, required level, class) from the Forever item tables of a Wago export.
+// Builds scripts/catalogue/catalogue.json (item id, names, quality, required level, class) from the Forever item tables of a Wago export.
 // The Forever tables carry no name for part of the old items: those names come from the WoW Classic Era tables, by the same id.
 // Each row also carries the item's icon FileDataID (0 when unknown): the Forever Item table first, then the Classic Era
 // Item table for the same id. `mise run catalogue`. The folder comes from AGIO_WAGO_DIR or the key wagoDir of scripts/local.json
@@ -9,9 +9,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const LOCAL = join(ROOT, "scripts", "local.json");
-const OUT = join(ROOT, "scripts", "catalogue.json");
+const OUT = join(ROOT, "scripts", "catalogue", "catalogue.json");
 const MAX_BYTES = 2_500_000; // a build input, never served: only the priced items reach public/data
 // The row layout of the catalogue and of the items file: [id, name es, name en, quality, level, class, subclass, icon].
 const CATALOGUE_VERSION = 2;
@@ -205,7 +205,7 @@ function buildCatalogue(item, en, es, eraIcons) {
 }
 
 /**
- * Generates scripts/catalogue.json, or fails without writing when it would be over the size limit.
+ * Generates scripts/catalogue/catalogue.json, or fails without writing when it would be over the size limit.
  * @returns {Promise<void>}
  */
 async function main() {

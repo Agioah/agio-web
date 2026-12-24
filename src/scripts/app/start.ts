@@ -1,10 +1,10 @@
 // The entry of the public app pages (home, lists, auction, skins). Every page calls start() once its DOM is ready.
-import { initAuction } from "../auction/page";
-import { initHome } from "../home/page";
-import { installIconErrors } from "../lib/icons";
-import { initLists } from "../lists/page";
-import { initPanel } from "../lists/panel";
-import { initSkins } from "../skins/page";
+import { initAuction } from "@/scripts/auction/page";
+import { initHome } from "@/scripts/home/page";
+import { installIconErrors } from "@/scripts/lib/icons";
+import { initLists } from "@/scripts/lists/page";
+import { initPanel } from "@/scripts/lists/panel";
+import { initSkins } from "@/scripts/skins/page";
 import { draw, route } from "./draw";
 import { initEvents } from "./events";
 import { setRedraw } from "./redraw";

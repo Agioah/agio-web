@@ -1,7 +1,7 @@
 // Sample data of the prototype: the skins, the built-in skins, the sample items and the auction category tree.
 // Skins: [id, name, shape, back, panel, raised, text, dim, accent, onAccent, good].
-import { G, S } from "../scripts/lib/money";
-import type { Item, SkinTuple, TreeGroup } from "../scripts/lib/types";
+import { G, S } from "@/scripts/lib/money";
+import type { Item, SkinTuple, TreeGroup } from "@/scripts/lib/types";
 
 type ItemRow = readonly [id: number, es: string, en: string, quality: number, category: string, market: number, minimum: number, onSale: number];
 

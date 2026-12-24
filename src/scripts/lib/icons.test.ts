@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import plan from "../../data/icon-sheets.json";
-import sampleIcons from "../../data/sample-icons.json";
+import plan from "@/data/icon-sheets.json";
+import sampleIcons from "@/data/sample-icons.json";
 import { ICON_BASE, icon, placeOf, placesOf, type SheetPlan } from "./icons";
 import type { Item } from "./types";
 

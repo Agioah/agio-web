@@ -4,12 +4,12 @@
 // Exports: renderAuction() (the page's markup) and initAuction() (its listeners: the items, the categories, the search and
 // order, the quality, the house bar, the comparison and the list of more rows). The retry button is handled in app/events.ts.
 
-import { redraw } from "../app/redraw";
-import { $, esc } from "../lib/dom";
-import { L, currentLang } from "../lib/i18n";
-import { icon } from "../lib/icons";
-import { lists, cur, has } from "../lists/store";
-import { lpEdge, lpPanel, lpRow, lpShut, panelState } from "../lists/panel";
+import { redraw } from "@/scripts/app/redraw";
+import { $, esc } from "@/scripts/lib/dom";
+import { L, currentLang } from "@/scripts/lib/i18n";
+import { icon } from "@/scripts/lib/icons";
+import { lists, cur, has } from "@/scripts/lists/store";
+import { lpEdge, lpPanel, lpRow, lpShut, panelState } from "@/scripts/lists/panel";
 import {
   PAGE_SIZE,
   QUALITY,
@@ -23,10 +23,10 @@ import {
   type HouseChoice,
   type Price,
   type LiveItem,
-} from "../data/live";
-import { CATS, catCounts, inLiveCat, liveItem } from "../data/catalogue";
-import { houseBar, pctCell, pctPrice, priceNote, priceOf, rowsOf, settled } from "../data/prices";
-import type { List } from "../lists/codec";
+} from "@/scripts/data/live";
+import { CATS, catCounts, inLiveCat, liveItem } from "@/scripts/data/catalogue";
+import { houseBar, pctCell, pctPrice, priceNote, priceOf, rowsOf, settled } from "@/scripts/data/prices";
+import type { List } from "@/scripts/lists/codec";
 import { compareTable } from "./compare";
 import { auction, type ListMode } from "./state";
 

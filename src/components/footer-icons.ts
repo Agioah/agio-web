@@ -1,5 +1,5 @@
 // The icons of the footer's page links: the SVG paths of a 24 px grid, drawn with currentColor (rendered with set:html).
-import type { PageKey } from "../site";
+import type { PageKey } from "@/config/site";
 
 export const FOOT_ICONS: Record<PageKey, string> = {
   inicio: '<path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z"/>',

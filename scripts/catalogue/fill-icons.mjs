@@ -1,4 +1,4 @@
-// Gives an icon to the catalogue rows that have none: `node scripts/fill-icons.mjs --dir <folder>`. The Item table leaves the
+// Gives an icon to the catalogue rows that have none: `node scripts/catalogue/fill-icons.mjs --dir <folder>`. The Item table leaves the
 // icon at 0 for the items (armour, mostly) whose icon comes from their appearance, so it is read from there:
 // ItemModifiedAppearance (item -> appearance) and ItemAppearance (appearance -> DefaultIconFileDataID), both CSV files of the
 // Forever build. Run it after `mise run catalogue`, then `mise run data`. A row that already has an icon is never changed.
@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const CATALOGUE = join(resolve(dirname(fileURLToPath(import.meta.url)), ".."), "scripts", "catalogue.json");
+const CATALOGUE = join(resolve(dirname(fileURLToPath(import.meta.url)), "..", ".."), "scripts", "catalogue", "catalogue.json");
 
 /**
  * Reads the numeric columns of a CSV file with no quoted fields.
@@ -24,7 +24,7 @@ function readNumbers(path, columns) {
 const flag = process.argv.indexOf("--dir");
 const dir = flag === -1 ? null : process.argv[flag + 1];
 if (!dir) {
-  console.error("usage: node scripts/fill-icons.mjs --dir <folder with ItemModifiedAppearance.csv and ItemAppearance.csv>");
+  console.error("usage: node scripts/catalogue/fill-icons.mjs --dir <folder with ItemModifiedAppearance.csv and ItemAppearance.csv>");
   process.exit(2);
 }
 const icons = new Map(readNumbers(join(dir, "ItemAppearance.csv"), ["ID", "DefaultIconFileDataID"]));

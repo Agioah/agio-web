@@ -5,15 +5,15 @@
 // Exports: panelState() (side, hidden, new-list form, the item waiting for a new list, the item flashing), lpShut(),
 // lpAdd(id, item), lpRow(id, item, price), lpPanel(), lpEdge(), toggleList(id, from) and initPanel() (its listeners).
 
-import { redraw } from "../app/redraw";
-import { auction } from "../auction/state";
-import { $, esc, toast } from "../lib/dom";
-import { L, currentLang } from "../lib/i18n";
-import { item } from "../lib/icons";
-import { store } from "../lib/store";
-import { cash, type LiveItem, type Price } from "../data/live";
-import { liveItem } from "../data/catalogue";
-import { priceOf, pctCell, settled } from "../data/prices";
+import { redraw } from "@/scripts/app/redraw";
+import { auction } from "@/scripts/auction/state";
+import { $, esc, toast } from "@/scripts/lib/dom";
+import { L, currentLang } from "@/scripts/lib/i18n";
+import { item } from "@/scripts/lib/icons";
+import { store } from "@/scripts/lib/store";
+import { cash, type LiveItem, type Price } from "@/scripts/data/live";
+import { liveItem } from "@/scripts/data/catalogue";
+import { priceOf, pctCell, settled } from "@/scripts/data/prices";
 import { NAME_MAX, newGroup, text, type List } from "./codec";
 import { count, cur, drop, has, lists, save, setCur } from "./store";
 

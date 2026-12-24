@@ -4,14 +4,14 @@
 // Exports: renderLists() (the page's markup), initLists() (its listeners and the drag and drop), importFromHash() (a shared
 // link's lists come in as new ones; the fragment is then removed).
 
-import { redraw } from "../app/redraw";
-import { pageOf } from "../app/view";
-import { $, copy, esc, toast } from "../lib/dom";
-import { L, currentLang } from "../lib/i18n";
-import { item } from "../lib/icons";
-import { cash, exParts, live, type LiveItem } from "../data/live";
-import { catalogue, liveItem } from "../data/catalogue";
-import { houseBar, pctCell, priceNote, priceOf, settled } from "../data/prices";
+import { redraw } from "@/scripts/app/redraw";
+import { pageOf } from "@/scripts/app/view";
+import { $, copy, esc, toast } from "@/scripts/lib/dom";
+import { L, currentLang } from "@/scripts/lib/i18n";
+import { item } from "@/scripts/lib/icons";
+import { cash, exParts, live, type LiveItem } from "@/scripts/data/live";
+import { catalogue, liveItem } from "@/scripts/data/catalogue";
+import { houseBar, pctCell, priceNote, priceOf, settled } from "@/scripts/data/prices";
 import {
   NAME_MAX,
   decodeShare,
@@ -42,7 +42,7 @@ import {
   save,
   setCur,
 } from "./store";
-import { readyDocument, readyGroups, type ReadyList } from "../../data/ready";
+import { readyDocument, readyGroups, type ReadyList } from "@/data/ready";
 
 // The page's own state: the search of the item, the list search, the import box and the list deleted (for the undo).
 let query = "";

@@ -4,8 +4,8 @@
 //
 // Exports: catalogue(), liveItem(id), CATS, catOf(item), inLiveCat(item, key), catCounts(rows).
 
-import { READY_ITEMS } from "../../data/ready";
-import { ITEMS } from "../../data/sample";
+import { READY_ITEMS } from "@/data/ready";
+import { ITEMS } from "@/data/sample";
 import { itemsEntry, live, type LiveItem, type Price } from "./live";
 
 // The catalogue by id: names in both languages, quality, class and subclass, and the icon of its kind.

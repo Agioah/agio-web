@@ -4,20 +4,20 @@
 // Exports: READY (the lists, the cheap dungeon lists first), readyState (the opened list and its DPS variant), readyOf(key),
 // readyRow(list, on), readyBox(list), fits(names, parts) and readyNames(list) for the search.
 
-import { money } from "../lib/money";
-import { esc } from "../lib/dom";
-import { L, currentLang } from "../lib/i18n";
-import type { Bilingual } from "../lib/types";
+import { money } from "@/scripts/lib/money";
+import { esc } from "@/scripts/lib/dom";
+import { L, currentLang } from "@/scripts/lib/i18n";
+import type { Bilingual } from "@/scripts/lib/types";
 import {
   READY_LISTS,
   readyGroups,
   type ReadyGroup,
   type ReadyList,
   type ReadyListItem,
-} from "../../data/ready";
-import { cash, foldAll, live } from "../data/live";
-import { priceOf, settled } from "../data/prices";
-import { item } from "../lib/icons";
+} from "@/data/ready";
+import { cash, foldAll, live } from "@/scripts/data/live";
+import { priceOf, settled } from "@/scripts/data/prices";
+import { item } from "@/scripts/lib/icons";
 
 const nameOf = (o: Bilingual): string => o[currentLang()];
 

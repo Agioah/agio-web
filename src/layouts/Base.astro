@@ -1,9 +1,9 @@
 ---
 // The one page frame of agioah.com: the head (metadata, icons, font preloads), the header, the page's main view, the footer and the toast.
 // The page's stylesheet and its script are imported by the page itself (src/pages), so each page loads only what it needs.
-import Header from "../components/Header.astro";
-import Footer from "../components/Footer.astro";
-import { SITE, type PageKey } from "../site";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import { SITE, type PageKey } from "@/config/site";
 // The two fonts the first paint needs (Inter 400 for the text, Manrope 800 for the titles), hashed by Vite.
 import interText from "../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import manropeTitle from "../../node_modules/@fontsource/manrope/files/manrope-latin-800-normal.woff2?url";

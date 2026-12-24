@@ -2,10 +2,10 @@
 // The page is the editor of the skin in mine(): the sample window, the name, the shape, the picker, the copy and the import
 // of the skin text, and the collection of the addon's skins (copy, edit) with the filter by shape.
 // Exports: renderSkins(), initSkins(), afterDrawSkins().
-import { copy, $, esc, toast } from "../lib/dom";
-import { L } from "../lib/i18n";
-import { redraw } from "../app/redraw";
-import { paintMark } from "../app/meta";
+import { copy, $, esc, toast } from "@/scripts/lib/dom";
+import { L } from "@/scripts/lib/i18n";
+import { redraw } from "@/scripts/app/redraw";
+import { paintMark } from "@/scripts/app/meta";
 import { build, code, fromSkin, importable, isShape, RADIUS, readSkin, vars, type Shape, type Skin } from "./format";
 import { ALL, isBuiltIn, isNavPos, menuRow, navPos, setNavPos, wnd } from "./window";
 import {

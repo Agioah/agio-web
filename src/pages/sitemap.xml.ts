@@ -1,6 +1,6 @@
 // The sitemap: the public addresses (the Auction page only while it is on). Prerendered to dist/sitemap.xml.
 import type { APIRoute } from "astro";
-import { AUCTION, SITE } from "../site";
+import { AUCTION, SITE } from "@/config/site";
 
 export const GET: APIRoute = () => {
   const urls = ["/", "/listas", ...(AUCTION ? ["/subasta"] : []), "/skins", "/report"];

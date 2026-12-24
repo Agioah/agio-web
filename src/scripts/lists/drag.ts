@@ -2,9 +2,9 @@
 // and takes the item. The mouse drags after a few pixels; a finger holds the row first, so that the page still scrolls.
 // Escape or a cancelled pointer drops nothing. Exports initDrag(), which registers the document listeners once.
 
-import { redraw } from "../app/redraw";
-import { item } from "../lib/icons";
-import { liveItem } from "../data/catalogue";
+import { redraw } from "@/scripts/app/redraw";
+import { item } from "@/scripts/lib/icons";
+import { liveItem } from "@/scripts/data/catalogue";
 import { cur, drop, lists, save } from "./store";
 
 interface Drag {

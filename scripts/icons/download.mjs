@@ -1,12 +1,12 @@
 // Downloads the icon sheets named in src/data/icon-sheets.json into public/icons/, so the website serves them itself: a
 // static file costs no Worker request. The images are never committed (public/icons/ is git-ignored).
-//   node scripts/sheets.mjs           download what is missing, remove the sheets the plan no longer names
-//   node scripts/sheets.mjs --check   fail when a sheet or the price data is missing (used before a deploy)
+//   node scripts/icons/download.mjs           download what is missing, remove the sheets the plan no longer names
+//   node scripts/icons/download.mjs --check   fail when a sheet or the price data is missing (used before a deploy)
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = join(ROOT, "public", "icons");
 const SOURCE = "https://vault.agioah.com/icons/";
 const PARALLEL = 6;

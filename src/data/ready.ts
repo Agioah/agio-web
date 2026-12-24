@@ -1,8 +1,8 @@
 // Ready-made lists (issue #260): the lists the site offers to copy into Agio. The public site prices them with the real
 // lowest price of the chosen house; the reference prices (approximate, copper, of 2026-12-24) are the prototype's sample.
 // Ids and names come from the game client. Quantities (qty) exist only in the dungeon lists.
-import type { Lang } from "../scripts/lib/i18n";
-import type { Bilingual, Item } from "../scripts/lib/types";
+import type { Lang } from "@/scripts/lib/i18n";
+import type { Bilingual, Item } from "@/scripts/lib/types";
 import { ITEMS } from "./sample";
 
 export interface ReadyListItem {

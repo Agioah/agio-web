@@ -4,17 +4,23 @@ The website of Agio, agioah.com: an Astro site (static output) served by Cloudfl
 
 ## Layout
 
+This file is the only Markdown file at the root. Documents go in `docs/`; the community files that GitHub reads (how to
+contribute, security, conduct) go in `.github/`. `.claude/CLAUDE.md` only imports this file.
+
 - `src/pages/`: one file per address (`index`, `listas`, `subasta`, `skins`, `report`, `404`) and `sitemap.xml.ts`.
-- `src/layouts/`, `src/components/`: the shared head, header, footer and the page script component.
-- `src/styles/`: the stylesheets, split by area (`site/` keeps the order of the rules).
-- `src/scripts/`: TypeScript modules by job: `lib/` (i18n, money, store, dom, icons), `data/` (price files), `auction/`,
-  `lists/` (buy lists: codec, store, page, panel), `skins/` (colour format, picker, page), `home/` (examples and reel),
-  `app/` (router, drawer, events, entry), `report/` (error report page).
-- `src/data/`: sample data of the examples and the icon sheet plan (`icon-sheets.json`, `sample-icons.json`).
-- `public/`: static sources only: `_headers`, favicon, `og.png`, `robots.txt`, `licenses/`. The price files `public/data/`
-  and the icon sheets `public/icons/` are generated and git-ignored.
-- `scripts/`: the data and check scripts (`data.mjs`, `catalogue.mjs`, `sheets.mjs`, `icons.mjs`, `sample-icons.mjs`,
-  `check-csp.mjs`).
+- `src/layouts/`, `src/components/`: the page frame, header, footer and the page script component.
+- `src/scripts/`: the browser code, TypeScript modules by area: `lib/` (i18n, money, store, dom, icons), `data/` (price
+  files), `auction/`, `lists/` (buy lists), `skins/`, `home/`, `app/` (router, drawer, events, entry), `report/`.
+- `src/styles/`: `app.css` and `report.css` are the two entry files; `shared/` holds the rules of the whole site in cascade
+  order, `pages/` the rules of one page.
+- `src/data/`: sample data and the icon sheet plan. `src/config/`: the site's settings (address, menu, languages).
+- `public/`: files served as they are (`_headers`, favicon, `og.png`, `robots.txt`, `licenses/`). `public/data/` (prices)
+  and `public/icons/` (icon sheets) are generated and git-ignored.
+- `scripts/`: Node tools, by job: `catalogue/` (item names), `prices/` (price files), `icons/` (icon sheets), `checks/`.
+- `docs/`: the README, `deploy.md`, `issue-triage.md`, `trademarks.md`.
+
+Import a module of another folder with the `@/` alias (`@/scripts/lib/money`), and one of the same folder with `./`. A unit
+test sits beside the file it tests (`money.test.ts`).
 
 ## Commands
 
@@ -54,7 +60,7 @@ mise run deploy         # publish agioah.com: only with the owner's approval, se
 - Never push to `main`, never merge a pull request and never change the repository's visibility or settings. The owner
   does those.
 - Track the work in issues (`Agioah/agio-web`). A pull request that resolves an issue says `Closes #N`.
-- The issue triage agent is only designed, in `docs/agents.md`. Do not add a workflow that needs an API key.
+- The issue triage agent is only designed, in `docs/issue-triage.md`. Do not add a workflow that needs an API key.
 
 ## Checks in CI
 

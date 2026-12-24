@@ -1,7 +1,7 @@
 // The report page's markup and its painting: the whole page on each change of state, and the few parts that change
 // while typing. The language is set here too (the header's list of the public page).
-import { $, esc } from "../lib/dom";
-import { L, currentLang, getLangPick, setLangPick } from "../lib/i18n";
+import { $, esc } from "@/scripts/lib/dom";
+import { L, currentLang, getLangPick, setLangPick } from "@/scripts/lib/i18n";
 import { MAX_DESC, cps, isAgio, rep } from "./state";
 
 // The title and description of the page, in its language.

@@ -1,14 +1,14 @@
 // The page drawer. draw() paints the open view into #view and keeps the focus and the scroll of the page while it is
 // drawn again; route() opens the page of the address. The steps and their order are the prototype's (site.js, draw).
-import { renderAuction } from "../auction/page";
-import { hydrate } from "../home/extras";
-import { afterDrawHome, enterHome, renderHome } from "../home/page";
-import { wantLive } from "../data/prices";
-import { $ } from "../lib/dom";
-import { L, currentLang, getLangPick } from "../lib/i18n";
-import { renderLists } from "../lists/page";
-import { saveCur } from "../lists/store";
-import { afterDrawSkins, renderSkins } from "../skins/page";
+import { renderAuction } from "@/scripts/auction/page";
+import { hydrate } from "@/scripts/home/extras";
+import { afterDrawHome, enterHome, renderHome } from "@/scripts/home/page";
+import { wantLive } from "@/scripts/data/prices";
+import { $ } from "@/scripts/lib/dom";
+import { L, currentLang, getLangPick } from "@/scripts/lib/i18n";
+import { renderLists } from "@/scripts/lists/page";
+import { saveCur } from "@/scripts/lists/store";
+import { afterDrawSkins, renderSkins } from "@/scripts/skins/page";
 import { paintMark, setMeta } from "./meta";
 import { type View, getView, pageOf, setView } from "./view";
 

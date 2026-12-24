@@ -7,12 +7,12 @@
 // num(), cash(), houseName(), ageText(), indexEntry(), itemsEntry(), houseEntry(), houseOptions(), hpref(), setHouse(),
 // retryData(), foldOne(), foldAll(), exParts().
 
-import { redraw } from "../app/redraw";
-import { getView } from "../app/view";
-import { L, currentLang } from "../lib/i18n";
-import { money } from "../lib/money";
-import { store } from "../lib/store";
-import type { Item } from "../lib/types";
+import { redraw } from "@/scripts/app/redraw";
+import { getView } from "@/scripts/app/view";
+import { L, currentLang } from "@/scripts/lib/i18n";
+import { money } from "@/scripts/lib/money";
+import { store } from "@/scripts/lib/store";
+import type { Item } from "@/scripts/lib/types";
 
 export type DataState = "loading" | "ok" | "error";
 export interface Entry<T> {

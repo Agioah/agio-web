@@ -3,7 +3,7 @@
 // out of the screen holds the reel. No JavaScript timer runs: the bar's CSS animation end moves the reel on.
 // Exports: REEL, reducedMotion(), reelHTML(), enterReel(fresh, reset), rerenderReel(), reelBind(), initReel().
 import { tx } from "./texts";
-import { heroSkinOf } from "../skins/window";
+import { heroSkinOf } from "@/scripts/skins/window";
 import { reelFigs, type ReelKey } from "./illustrations";
 
 export const REEL: readonly ReelKey[] = ["buy", "sell", "sn", "list", "mail", "alts", "finder", "prof"];

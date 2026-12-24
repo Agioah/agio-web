@@ -1,10 +1,10 @@
 // The house comparison of the Auction page: one item in every house of the chosen region. Each other house is downloaded
 // here, when the visitor asks for the comparison (the table keeps the order of the house bar, so no row moves).
 
-import { esc } from "../lib/dom";
-import { L } from "../lib/i18n";
-import { FACTIONS, TYPES, cash, houseEntry, houseName, indexEntry, live, type House } from "../data/live";
-import { WAIT, pctCell, rowsOf } from "../data/prices";
+import { esc } from "@/scripts/lib/dom";
+import { L } from "@/scripts/lib/i18n";
+import { FACTIONS, TYPES, cash, houseEntry, houseName, indexEntry, live, type House } from "@/scripts/data/live";
+import { WAIT, pctCell, rowsOf } from "@/scripts/data/prices";
 
 /** The table of one item in the other houses of the chosen region, or "" while the index or the chosen house is missing. */
 export function compareTable(id: number): string {

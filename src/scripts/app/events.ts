@@ -1,9 +1,9 @@
 // The app's own global listeners: the language list of the header, the height of the sticky header (--top), a shared
 // link opened on the lists page, and the retry button of the auction and lists data. Every other key belongs to a feature.
-import { retryData } from "../data/live";
-import { setLangPick } from "../lib/i18n";
-import { $ } from "../lib/dom";
-import { importFromHash } from "../lists/page";
+import { retryData } from "@/scripts/data/live";
+import { setLangPick } from "@/scripts/lib/i18n";
+import { $ } from "@/scripts/lib/dom";
+import { importFromHash } from "@/scripts/lists/page";
 import { draw } from "./draw";
 import { pageOf } from "./view";
 

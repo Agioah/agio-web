@@ -1,6 +1,6 @@
 # What the license does not cover
 
-The [MIT license](LICENSE) covers the source code of this repository. You can use, change and share that code, also in a
+The [MIT license](../LICENSE) covers the source code of this repository. You can use, change and share that code, also in a
 commercial project.
 
 It does not cover the things that identify Agio. All rights are reserved for them:

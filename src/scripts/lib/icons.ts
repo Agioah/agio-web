@@ -1,9 +1,9 @@
 // The item icons: the game's icons, cut from sheets, or the generic drawing of the category when an item has no icon, or
-// its sheet failed. The sheets are planned by scripts/icons.mjs (src/data/icon-sheets.json): up to a hundred icons a sheet,
+// its sheet failed. The sheets are planned by scripts/icons/plan.mjs (src/data/icon-sheets.json): up to a hundred icons a sheet,
 // ten a row, 64 pixels each. An icon is a window on its sheet: the svg's viewBox shows one cell. The first sheet is the home's
-// own, for the sample items; the sample items' icons are in src/data/sample-icons.json (scripts/sample-icons.mjs).
-import sampleIconsJson from "../../data/sample-icons.json";
-import iconSheets from "../../data/icon-sheets.json";
+// own, for the sample items; the sample items' icons are in src/data/sample-icons.json (scripts/icons/samples.mjs).
+import sampleIconsJson from "@/data/sample-icons.json";
+import iconSheets from "@/data/icon-sheets.json";
 import { currentLang } from "./i18n";
 import { esc } from "./dom";
 import type { Item } from "./types";

@@ -27,7 +27,7 @@ run = "pnpm exec vitest run"
 [tasks."check:csp"]
 description = "The built pages need nothing the strict policy in public/_headers refuses"
 depends = ["build"]
-run = "node scripts/check-csp.mjs"
+run = "node scripts/checks/csp.mjs"
 
 [tasks."check:wrangler"]
 description = "Validate the Cloudflare configuration without publishing"
@@ -52,7 +52,7 @@ run = "gitleaks git . --no-banner --redact"
 
 [tasks."check:samples"]
 description = "The sample icon map in src/data/ is the one the generator makes from the sample data"
-run = "node scripts/sample-icons.mjs --check"
+run = "node scripts/icons/samples.mjs --check"
 
 [tasks.check]
 description = "Every check: types, unit tests, sample icons, build, policy, Cloudflare configuration, format, secret scan"
@@ -65,17 +65,17 @@ run = "pnpm exec wrangler deploy"
 
 [tasks.sheets]
 description = "Download the icon sheets into public/icons/"
-run = "node scripts/sheets.mjs"
+run = "node scripts/icons/download.mjs"
 
 [tasks."check:ready"]
 description = "The files that are not in git, prices and icon sheets, are ready to publish"
 depends = ["sheets"]
-run = "node scripts/sheets.mjs --check"
+run = "node scripts/icons/download.mjs --check"
 
 [tasks.data]
 description = "Generate the public price data into public/data/"
-run = "node scripts/data.mjs"
+run = "node scripts/prices/build.mjs"
 
 [tasks.catalogue]
-description = "Generate scripts/catalogue.json from the Forever item tables"
-run = "node scripts/catalogue.mjs"
+description = "Generate scripts/catalogue/catalogue.json from the Forever item tables"
+run = "node scripts/catalogue/build.mjs"

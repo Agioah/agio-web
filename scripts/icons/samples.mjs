@@ -1,18 +1,18 @@
 // The icons of the website's sample data: the home page's example items and the ready-made lists. Their ids are read by
 // loading the sample modules of src/data (TypeScript, transpiled here) in an empty sandbox; their icon FileDataIDs come from
-// scripts/catalogue.json. The result is written to src/data/sample-icons.json, which the page bundles, so the page never
+// scripts/catalogue/catalogue.json. The result is written to src/data/sample-icons.json, which the page bundles, so the page never
 // downloads the catalogue just to show these few icons.
-//   node scripts/sample-icons.mjs           write src/data/sample-icons.json
-//   node scripts/sample-icons.mjs --check   fail when the file is not what the sample data gives (writes nothing)
+//   node scripts/icons/samples.mjs           write src/data/sample-icons.json
+//   node scripts/icons/samples.mjs --check   fail when the file is not what the sample data gives (writes nothing)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DATA = join(ROOT, "src", "data");
-const CATALOGUE = join(ROOT, "scripts", "catalogue.json");
+const CATALOGUE = join(ROOT, "scripts", "catalogue", "catalogue.json");
 const OUT = join(DATA, "sample-icons.json");
 
 /**
@@ -34,11 +34,14 @@ function loadModule(file, cache = new Map()) {
   const module = { exports: {} };
   cache.set(file, module);
   const load = (spec) => {
-    if (!spec.startsWith("."))
+    const own = spec.startsWith("@/");
+    if (!own && !spec.startsWith("."))
       throw new Error(
-        `sample-icons: only relative imports load, got "${spec}" in ${file}`,
+        `samples: only the site's own modules load, got "${spec}" in ${file}`,
       );
-    const path = resolve(dirname(file), spec);
+    const path = own
+      ? join(ROOT, "src", spec.slice(2))
+      : resolve(dirname(file), spec);
     return loadModule(existsSync(`${path}.ts`) ? `${path}.ts` : path, cache);
   };
   const factory = runInNewContext(
@@ -70,7 +73,7 @@ export function sampleItemIds(dataDir = DATA) {
 
 /**
  * Maps each of the given item ids to its icon FileDataID in the catalogue. Ids without an icon, or missing from the catalogue, are left out.
- * @param {unknown[][]} catalogueRows rows of scripts/catalogue.json: [id, es, en, quality, level, class, subclass, icon]
+ * @param {unknown[][]} catalogueRows rows of scripts/catalogue/catalogue.json: [id, es, en, quality, level, class, subclass, icon]
  * @param {number[]} ids
  * @returns {Map<number, number>}
  */
@@ -114,7 +117,7 @@ if (isMain) {
   if (process.argv.includes("--check")) {
     const current = existsSync(OUT) ? readFileSync(OUT, "utf8") : null;
     if (current !== text) {
-      console.error(`${rel} is out of date: run node scripts/sample-icons.mjs`);
+      console.error(`${rel} is out of date: run node scripts/icons/samples.mjs`);
       process.exit(1);
     }
     console.log(`${rel} is up to date: ${count} sample icons`);

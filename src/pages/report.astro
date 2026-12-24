@@ -1,6 +1,6 @@
 ---
-import Base from "../layouts/Base.astro";
-import "../styles/report.css";
+import Base from "@/layouts/Base.astro";
+import "@/styles/report.css";
 ---
 
 <Base
@@ -11,6 +11,6 @@ import "../styles/report.css";
   noscript="Agio necesita JavaScript para enviar el reporte. / Agio needs JavaScript to send the report."
 />
 <script>
-  import { start } from "../scripts/report/start";
+  import { start } from "@/scripts/report/start";
   start();
 </script>

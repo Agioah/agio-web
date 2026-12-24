@@ -1,10 +1,10 @@
 // The page's own paint: the title and description of the page in the visitor's language, and the accent of the Agio mark
 // in the header (the hero's skin, or the skin being edited on the Skins page).
-import { SKINS } from "../../data/sample";
-import { currentLang } from "../lib/i18n";
-import { contrast, skinOf } from "../skins/format";
-import { mine } from "../skins/picker";
-import { heroSkin } from "../skins/window";
+import { SKINS } from "@/data/sample";
+import { currentLang } from "@/scripts/lib/i18n";
+import { contrast, skinOf } from "@/scripts/skins/format";
+import { mine } from "@/scripts/skins/picker";
+import { heroSkin } from "@/scripts/skins/window";
 import { META, getView } from "./view";
 
 // The built-in skins as the page paints them (the hero's skin is looked up here by its id).

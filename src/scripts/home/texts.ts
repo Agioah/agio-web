@@ -1,6 +1,6 @@
 // The texts of the home page's sample windows, reel captions, extras and addons flow. One row per key: [Spanish, English].
 // Every visible text here has both languages; tx(key) picks the current one.
-import { L } from "../lib/i18n";
+import { L } from "@/scripts/lib/i18n";
 
 export const ILL_TEXT: Readonly<Record<string, readonly [string, string]>> = {
   "f.buy.t": ["Compra lo más barato primero", "Buy the cheapest first"],

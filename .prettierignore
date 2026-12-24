@@ -4,7 +4,6 @@ public/
 dist/
 .astro/
 src/
-scripts/*
-!scripts/sample-icons.mjs
+scripts/
 wrangler.jsonc
 pnpm-lock.yaml

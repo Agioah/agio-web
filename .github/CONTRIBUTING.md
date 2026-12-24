@@ -1,7 +1,7 @@
 # Contributing
 
-Thank you for helping. This is the website of Agio, agioah.com: static files in `public/`, built from `prototype/` by
-`scripts/build.mjs`.
+Thank you for helping. This is the website of Agio, agioah.com: an Astro site, served by Cloudflare.
+The folders are explained in `docs/README.md`.
 
 ## How to run it
 

@@ -2,7 +2,7 @@
 // the picked item, the house comparison and the categories that are open. They live in memory: each page load starts with none.
 // Exports: auction (one mutable object), and the list mode type.
 
-import { PAGE_SIZE } from "../data/live";
+import { PAGE_SIZE } from "@/scripts/data/live";
 
 export type ListMode = "cats" | "top";
 

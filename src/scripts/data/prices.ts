@@ -4,9 +4,9 @@
 // Exports: wantLive(), dataState(), rowsOf(house), priceOf(id), pctPrice(p), pctCell(p), WAIT, settled(html), priceNote(),
 // houseBar(opt).
 
-import { esc } from "../lib/dom";
-import { L } from "../lib/i18n";
-import { READY_ITEMS } from "../../data/ready";
+import { esc } from "@/scripts/lib/dom";
+import { L } from "@/scripts/lib/i18n";
+import { READY_ITEMS } from "@/data/ready";
 import { catalogue } from "./catalogue";
 import { ageText, hpref, houseEntry, houseOptions, indexEntry, itemsEntry, live, type Choice, type DataState, type Entry, type House, type HouseChoice, type HouseOptions, type Price } from "./live";
 

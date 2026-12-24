@@ -2,12 +2,12 @@
 // ("heroSkin") and the menu position of the window ("nav"). Both are kept in the browser, as the addon's choices are.
 // Exports: ALL (the skins of the data file), isBuiltIn(s), heroSkin(), setHeroSkin(id), heroSkinOf(), NAVS, NavPos,
 // NavIcon, isNavPos(v), navPos(), setNavPos(v), navItems(), navIcon(k), menuRow(), wnd(s), dots(list, on), minOf(i).
-import { esc } from "../lib/dom";
-import { currentLang, L } from "../lib/i18n";
-import { store } from "../lib/store";
-import { S, money } from "../lib/money";
-import type { Item } from "../lib/types";
-import { ITEMS, BUILT_IN, SKINS } from "../../data/sample";
+import { esc } from "@/scripts/lib/dom";
+import { currentLang, L } from "@/scripts/lib/i18n";
+import { store } from "@/scripts/lib/store";
+import { S, money } from "@/scripts/lib/money";
+import type { Item } from "@/scripts/lib/types";
+import { ITEMS, BUILT_IN, SKINS } from "@/data/sample";
 import { type Skin, skinOf, vars } from "./format";
 
 /** The skins of the data file, as the page paints them. */

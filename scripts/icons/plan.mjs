@@ -1,18 +1,18 @@
-// Lists the item icons the website shows, one FileDataID per line: `node scripts/icons.mjs ids [--out <file>]` (`mise run icons:ids`).
-// The list is the items file the site serves (public/data/, after `mise run data`) when it exists, else scripts/catalogue.json,
-// plus the icons of the sample data (scripts/sample-icons.mjs). It is the input of the game-client step (`viewer:item-icons`
+// Lists the item icons the website shows, one FileDataID per line: `node scripts/icons/plan.mjs ids [--out <file>]` (`mise run icons:ids`).
+// The list is the items file the site serves (public/data/, after `mise run data`) when it exists, else scripts/catalogue/catalogue.json,
+// plus the icons of the sample data (scripts/icons/samples.mjs). It is the input of the game-client step (`viewer:item-icons`
 // in the Agio repository); the conversion and the upload run in the Agio server tools, not here.
-// `node scripts/icons.mjs sheets` writes src/data/icon-sheets.json, the plan of the icon sheets the Agio tool builds and the pages
+// `node scripts/icons/plan.mjs sheets` writes src/data/icon-sheets.json, the plan of the icon sheets the Agio tool builds and the pages
 // read (after `mise run data`; upload the new sheets before the site is published).
 // The default file is node_modules/.cache/agio-icons/ids.txt, which git ignores.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sampleIcons, sampleItemIds } from "./sample-icons.mjs";
+import { sampleIcons, sampleItemIds } from "./samples.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const CATALOGUE = join(ROOT, "scripts", "catalogue.json");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const CATALOGUE = join(ROOT, "scripts", "catalogue", "catalogue.json");
 const DATA_SRC = join(ROOT, "src", "data");
 const DATA = join(ROOT, "public", "data");
 const DEFAULT_OUT = join(
@@ -58,10 +58,10 @@ function itemRows() {
   }
   if (!existsSync(CATALOGUE))
     throw new StepError(
-      "scripts/catalogue.json is missing: run mise run catalogue first",
+      "scripts/catalogue/catalogue.json is missing: run mise run catalogue first",
     );
   return {
-    source: "scripts/catalogue.json",
+    source: "scripts/catalogue/catalogue.json",
     rows: JSON.parse(readFileSync(CATALOGUE, "utf8")).items,
   };
 }
@@ -149,7 +149,7 @@ const [command, ...rest] = process.argv.slice(2);
 try {
   if (command === "ids") ids(rest);
   else if (command === "sheets") sheets();
-  else throw new StepError("usage: node scripts/icons.mjs ids [--out <file>] | sheets");
+  else throw new StepError("usage: node scripts/icons/plan.mjs ids [--out <file>] | sheets");
 } catch (error) {
   console.error(
     `icons: ${error instanceof StepError ? error.message : "unexpected error " + (error.code ?? error.name)}`,
