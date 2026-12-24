@@ -18,7 +18,7 @@
     const g = Math.floor(c / G), s = Math.floor((c % G) / S);
     return `<span class="money">${g ? `${g.toLocaleString(lang)}<i>${L("o", "g")}</i> ` : ""}${s || !g ? `${s}<i class="s">${L("p", "s")}</i>` : ""}</span>`;
   };
-  const itemOf = (id) => ITEMS.find((i) => i.id === id);
+  const itemOf = (id) => ITEMS.find((i) => i.id === id) || (FULL && typeof READY_ITEMS !== "undefined" ? READY_ITEMS.get(id) : undefined);
   const GLYPH = {
     cloth: "M4 7l8-3 8 3v10l-8 3-8-3zM4 7l8 3 8-3M12 10v10", metal: "M3 17l3-8h12l3 8zM6 9l2 8M18 9l-2 8",
     herb: "M12 21V9M12 13C5 13 4 8 4 5c5 0 8 3 8 8zM12 10c0-4 3-7 8-7 0 4-2 8-8 8", potion: "M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M7 15h10",
@@ -257,6 +257,8 @@
     return { name: text(l?.name, L("Lista", "List")), groups: loose.length || !groups.length ? [newGroup(loose), ...groups] : groups };
   };
   let lists = store.get("lists", SAMPLE), cur = 0, gone = null, query = "", pasting = false;
+  // The ready-made list shown instead of an own list (prototype only), its DPS choice and the listing search.
+  let readySel = null, readyVariant = "phys", listFind = "";
   lists = (Array.isArray(lists) ? lists : SAMPLE).map((l) => tidy(l));
   const save = () => store.set("lists", lists);
   const count = (l) => l.groups.reduce((n, g) => n + g.items.length, 0);
@@ -810,6 +812,57 @@
     if (e.target.id === "ex-find") document.getElementById("ex-res").innerHTML = exRows(e.target.value);
   });
 
+  // ---- Ready-made lists (prototype only: ready-data.js is not in the public build, so FULL alone turns them on) ----
+  // The three cheap dungeon lists first (healer, tank, DPS), then the rest in their order.
+  const READY = FULL && typeof READY_LISTS !== "undefined" ? [...READY_LISTS].sort((x, y) => (y.cheap ? 1 : 0) - (x.cheap ? 1 : 0)) : [];
+  const readyItemList = FULL && typeof READY_ITEMS !== "undefined" ? [...READY_ITEMS.values()] : [];
+  const readyOf = (key) => READY.find((x) => x.key === key) || null;
+  const nm = (o) => o[lang];
+  const uniqueIds = (groups) => [...new Set(groups.flatMap((g) => g.items.map((i) => i.id)))];
+  const rPrice = (ref) => Math.round((ref * factor()) / S) * S;
+  const rSum = (groups) => groups.reduce((a, g) => a + g.items.reduce((b, i) => b + rPrice(i.ref) * (i.qty || 1), 0), 0);
+  // The approximate cost on a row: a dungeon list is all of its groups; the DPS list is a range, Physical or Casters with Emergency.
+  const readyCost = (l) => {
+    if (l.role !== "dps") return money(rSum(l.groups));
+    const a = rSum(readyGroups(l, "phys")), b = rSum(readyGroups(l, "magic"));
+    return `${money(Math.min(a, b))}–${money(Math.max(a, b))}`;
+  };
+  const readyDate = () => new Date(READY_PRICES_DATE + "T12:00:00").toLocaleDateString(lang === "en" ? "en-GB" : "es", { day: "numeric", month: "short", year: "numeric" });
+  // A search of ";" parts: every part must match one of the names (accents and case ignored, as the examples search).
+  const fits = (names, parts) => parts.every((p) => names.some((n) => foldAll(n).includes(p)));
+  const itemNames = (ids) => ids.flatMap((id) => { const i = itemOf(id); return i ? [i.es, i.en] : []; });
+  const readyNames = (l) => [l.name.es, l.name.en, ...l.groups.flatMap((g) => g.items.flatMap((i) => [i.es, i.en]))];
+  const readyRow = (l, on) => {
+    const sub = l.cheap ? `<small class="rl-sub">${L("Aprox.", "Approx.")} ${readyCost(l)}</small>`
+      : l.key === "raid_consumes" ? `<small class="rl-sub">${L("Ya viene en Agio", "Comes with Agio")}</small>` : "";
+    return `<button type="button" data-ready="${l.key}" aria-pressed="${on}"><span class="rl-name"><span>${esc(nm(l.name))}</span>${sub}</span><small>${uniqueIds(l.groups).length}</small></button>`;
+  };
+  const readyGroupBox = (g) => `<div class="rl-group"><div class="rl-gh"><h3>${esc(nm(g.name))}</h3><small>${L("Total", "Total")} ${money(rSum([g]))}</small></div>${g.items.map((i) =>
+    `<div class="rl-row"><span class="it">${item(i)}</span><span class="rl-meta">${i.qty ? `<span>×${i.qty}</span>` : ""}<span>${money(rPrice(i.ref))}</span><b>${money(rPrice(i.ref) * (i.qty || 1))}</b></span></div>`).join("")}</div>`;
+  // The opened ready-made list: read-only, in the place of an own list. Its prices follow the house chosen here.
+  const readyBox = (l) => {
+    const groups = readyGroups(l, readyVariant), n = uniqueIds(groups).length;
+    const houses = `<div class="seg" role="group" aria-label="${L("Casa", "House")}">${HOUSES.map((h) => `<button type="button" data-house="${h[0]}" aria-pressed="${h[0] === house}">${L(h[1], h[2])}</button>`).join("")}</div>`;
+    const variants = l.role === "dps" ? `<div class="seg" role="group" aria-label="${L("Elige", "Choose")}">${[["phys", L("Físico", "Physical")], ["magic", L("Mágico", "Casters")]].map(([k, t]) => `<button type="button" data-rvariant="${k}" aria-pressed="${k === readyVariant}">${t}</button>`).join("")}</div>` : "";
+    return `<div class="box rl-box"><div class="list-head"><h2 class="grow rl-title">${esc(nm(l.name))}</h2><div class="list-acts"><button class="main" type="button" data-do="rcopy">${L("Copiar para Agio", "Copy for Agio")}</button><button type="button" data-do="rsave">${L("Guardar en mis listas", "Save to my lists")}</button></div></div>
+      <div class="rl-tools">${houses}${variants}</div>
+      <p class="note">${L("En Agio: pestaña Comprar, icono Listas, «Importar como nueva».", "In Agio: Buy tab, Lists icon, «Import as new».")}</p>
+      <p class="note">${L(`${n} objetos · aprox. `, `${n} items · approx. `)}${money(rSum(groups))} · ${L("precios del", "prices of")} ${readyDate()}</p>
+      ${groups.map(readyGroupBox).join("")}
+      <div class="rl-back-row"><button class="quiet rl-back" type="button" data-do="rback">← ${L("Listas", "Lists")}</button></div></div>`;
+  };
+  // The left column of the Lists page: the search, the player's lists, then the ready-made ones.
+  const sideLists = () => {
+    const parts = exParts(listFind);
+    const own = lists.map((x, n) => ({ x, n })).filter(({ x }) => !parts.length || fits([x.name, ...itemNames(x.groups.flatMap((g) => g.items))], parts));
+    const ready = READY.filter((l) => !parts.length || fits(readyNames(l), parts));
+    const ownRows = own.map(({ x, n }) => `<button type="button" data-list="${n}" aria-pressed="${!readySel && n === cur}"><span>${esc(x.name)}</span><small>${count(x)}</small></button>`).join("");
+    const none = !lists.length ? `<p class="note">${L("Todavía no tienes listas. Crea una o importa las de Agio.", "You have no lists yet. Make one or import yours from Agio.")}</p>` : "";
+    return `<div class="rl-side"><input id="listFind" type="search" value="${esc(listFind)}" autocomplete="off" placeholder="${L("Buscar lista u objeto", "Search a list or item")}" aria-label="${L("Buscar lista u objeto", "Search a list or item")}">
+      <div class="pick">${ownRows}</div>${own.length || !lists.length ? "" : `<p class="note">${L("Ninguna lista tuya coincide.", "None of your lists match.")}</p>`}${none}
+      ${ready.length ? `<h3 class="rl-head">${L("Listas hechas", "Ready-made lists")}</h3><div class="pick">${ready.map((l) => readyRow(l, readySel === l.key)).join("")}</div>` : `<p class="note">${L("Ninguna lista hecha coincide.", "No ready-made list matches.")}</p>`}</div>`;
+  };
+
   const PAGES = {
     inicio: () => `
       <section class="band hero"><div class="hero-copy">
@@ -835,18 +888,20 @@
 
     ...(FULL ? {
     listas: () => {
-      const l = lists[cur];
+      if (!lists.length && !readySel && READY.length) readySel = READY[0].key;
+      const rl = readyOf(readySel);
+      const l = rl ? null : lists[cur];
       const line = (id, at) => {
         const i = itemOf(id), pct = Math.round((i.min / i.mkt) * 100);
         return `<tr data-item="${id}" data-at="${at}"><td><span class="it">${item(i)}</span></td><td>${money(i.min)}</td><td class="${pct <= 100 ? "good" : "bad"}">${pct}%</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>`;
       };
-      const hits = query ? ITEMS.filter((i) => i[lang].toLowerCase().includes(query.toLowerCase())).slice(0, 6) : [];
+      const hits = query ? [...ITEMS, ...readyItemList].filter((i) => i[lang].toLowerCase().includes(query.toLowerCase())).slice(0, 6) : [];
       return `<section class="band tool"><div class="head"><div><h1>${L("Listas de compra", "Buy lists")}</h1><p>${L("Se guardan en este navegador. Precios de ejemplo.", "Saved in this browser. Sample prices.")}</p></div>
         <div class="row"><button type="button" data-do="paste">${L("Importar", "Import")}</button><button type="button" data-do="new">${L("Lista nueva", "New list")}</button></div></div>
         ${pasting ? `<div class="box"><label for="listText">${L("Pega el texto exportado desde Agio", "Paste the text exported from Agio")}<textarea id="listText" spellcheck="false" placeholder='{"format":"agio-lists","version":1,...}'></textarea></label><div class="row"><button class="main" type="button" data-do="import">${L("Importar", "Import")}</button><button class="quiet" type="button" data-do="paste">${L("Cancelar", "Cancel")}</button></div></div>` : ""}
         ${gone ? `<div class="row"><p>${L("Lista eliminada", "List deleted")}</p><button type="button" data-do="undo">${L("Deshacer", "Undo")}</button></div>` : ""}
-        <div class="cols"><div class="pick">${lists.map((x, n) => `<button type="button" data-list="${n}" aria-pressed="${n === cur}"><span>${esc(x.name)}</span><small>${count(x)}</small></button>`).join("")}</div>
-        ${l ? `<div class="box"><div class="list-head"><label for="listName" class="grow">${L("Nombre", "Name")}<input id="listName" maxlength="${NAME_MAX}" value="${esc(l.name)}"></label><div class="list-acts"><button class="main" type="button" data-do="copy"${count(l) ? "" : " disabled"}>${L("Copiar para Agio", "Copy for Agio")}</button><button type="button" data-do="link"${count(l) ? "" : " disabled"}>${L("Copiar enlace", "Copy link")}</button><button class="quiet del" type="button" data-do="drop" title="${L("Eliminar lista", "Delete list")}" aria-label="${L("Eliminar lista", "Delete list")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span class="lbl">${L("Eliminar lista", "Delete list")}</span></button></div></div><label for="search">${L("Agregar un objeto", "Add an item")}<input id="search" type="search" value="${esc(query)}" placeholder="${L("Escribe su nombre", "Type its name")}" autocomplete="off"></label>
+        <div class="cols">${sideLists()}
+        ${rl ? readyBox(rl) : l ? `<div class="box"><div class="list-head"><label for="listName" class="grow">${L("Nombre", "Name")}<input id="listName" maxlength="${NAME_MAX}" value="${esc(l.name)}"></label><div class="list-acts"><button class="main" type="button" data-do="copy"${count(l) ? "" : " disabled"}>${L("Copiar para Agio", "Copy for Agio")}</button><button type="button" data-do="link"${count(l) ? "" : " disabled"}>${L("Copiar enlace", "Copy link")}</button><button class="quiet del" type="button" data-do="drop" title="${L("Eliminar lista", "Delete list")}" aria-label="${L("Eliminar lista", "Delete list")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span class="lbl">${L("Eliminar lista", "Delete list")}</span></button></div></div><label for="search">${L("Agregar un objeto", "Add an item")}<input id="search" type="search" value="${esc(query)}" placeholder="${L("Escribe su nombre", "Type its name")}" autocomplete="off"></label>
           <div class="found" id="hits">${hits.map((i) => `<button type="button" data-add="${i.id}">${item(i)}</button>`).join("")}</div>
           <table><thead><tr><th>${L("Objeto", "Item")}</th><th>${L("Mínimo", "Lowest")}</th><th>${L("% mercado", "% market")}</th><th></th></tr></thead><tbody>${l.groups.map((g, n) => `<tr class="grp" data-at="${n}"><td colspan="4"><div class="row"><input id="grp${n}" data-group="${n}" maxlength="${NAME_MAX}" value="${esc(g.name)}" aria-label="${L("Nombre del grupo", "Group name")}"><small>${g.items.length}</small>${l.groups.length > 1 ? `<button class="quiet" type="button" data-ungroup="${n}" title="${L("Quitar; sus objetos pasan a otro grupo", "Remove; its items move to another group")}" aria-label="${L("Quitar el grupo", "Remove the group")} ${esc(g.name)}">×</button>` : ""}</div></td></tr>${g.items.map((id) => line(id, n)).join("")}`).join("")}<tr class="add"><td colspan="4"><button class="quiet" type="button" data-do="group">+ ${L("Grupo nuevo", "New group")}</button></td></tr></tbody></table>
           ${l.groups.length > 1 && count(l) ? `<p class="note">${L("Arrastra un objeto para cambiarlo de grupo.", "Drag an item to move it to another group.")}</p>` : ""}
@@ -929,8 +984,9 @@
     if (back) { back.focus({ preventScroll: true }); try { if (at !== null) back.setSelectionRange(at, at); } catch { /* same */ } }
   };
   const route = () => {
-    const h = location.hash.slice(1);
-    view = VIEWS.includes(h) ? h : "inicio";
+    const [h, key] = location.hash.slice(1).split("/");
+    if (FULL && h === "hechas") { view = "listas"; readySel = readyOf(key) ? key : null; readyVariant = "phys"; }
+    else view = VIEWS.includes(h) ? h : "inicio";
     draw();
     scrollTo(0, 0);
   };
@@ -943,7 +999,9 @@
     else if (d.skin) { heroSkin = d.skin; reelGo = false; $("#reel").outerHTML = reelHTML(); reelBind(); hydrate(); frameSkins(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
     else if (d.reel) reelPick(+d.reel);
     else if (d.reelCtl !== undefined) reelToggle();
-    else if (d.list) { cur = +d.list; query = ""; draw(); }
+    else if (d.ready) { readySel = d.ready; readyVariant = "phys"; draw(); $(`[data-ready="${d.ready}"]`)?.focus({ preventScroll: true }); if (innerWidth <= 820) $(".rl-box")?.scrollIntoView({ block: "start" }); }
+    else if (d.rvariant) { readyVariant = d.rvariant; draw(); $(`[data-rvariant="${d.rvariant}"]`)?.focus({ preventScroll: true }); }
+    else if (d.list) { cur = +d.list; readySel = null; query = ""; draw(); }
     else if (d.add) { addTo(+d.add); query = ""; draw(); $("#search")?.focus(); }
     else if (d.del) { drop(lists[cur], +d.del); save(); draw(); }
     else if (d.ungroup) { const l = lists[cur], [g] = l.groups.splice(+d.ungroup, 1), to = l.groups[Math.max(0, d.ungroup - 1)]; to.items.push(...g.items); save(); draw(); if (g.items.length) toast(L(`Sus objetos pasaron a «${to.name}».`, `Its items moved to “${to.name}”.`)); }
@@ -964,15 +1022,26 @@
     else if (d.edit) { mine = fromSkin(ALL.find((x) => x.id === d.edit)); store.set("skin", mine); draw(); scrollTo(0, 0); }
     else if (FULL && d.do === "coffee") toast(L("Aquí se abrirá la página de Ko-fi cuando exista la cuenta.", "This will open the Ko-fi page once the account exists."));
     else if (d.do === "paste") { pasting = !pasting; draw(); $("#listText")?.focus(); }
-    else if (d.do === "new") { lists.push({ name: L("Lista nueva", "New list"), groups: [newGroup()] }); cur = lists.length - 1; gone = null; save(); draw(); $("#listName").select(); }
+    else if (d.do === "new") { lists.push({ name: L("Lista nueva", "New list"), groups: [newGroup()] }); cur = lists.length - 1; readySel = null; gone = null; save(); draw(); $("#listName").select(); }
     else if (d.do === "drop") { gone = { at: cur, list: lists[cur] }; lists.splice(cur, 1); cur = Math.max(0, cur - 1); save(); draw(); }
-    else if (d.do === "undo") { lists.splice(gone.at, 0, gone.list); cur = gone.at; gone = null; save(); draw(); }
+    else if (d.do === "undo") { lists.splice(gone.at, 0, gone.list); cur = gone.at; readySel = null; gone = null; save(); draw(); }
+    else if (d.do === "rcopy") copy(readyDocument(readyOf(readySel), lang, readyVariant), L("Lista copiada. Pégala en Agio.", "List copied. Paste it into Agio."));
+    else if (d.do === "rsave") {
+      // An editable copy of the ready-made list: its name is made unique, it is selected and saved; the others stay as they are.
+      const r = readyOf(readySel), base = nm(r.name);
+      let name = base;
+      for (let n = 2; lists.some((x) => x.name === name); n++) { const tail = ` (${n})`; name = [...base].slice(0, NAME_MAX - tail.length).join("") + tail; }
+      lists.push(tidy({ name, groups: readyGroups(r, readyVariant).map((g) => ({ name: nm(g.name), items: [...new Set(g.items.map((i) => i.id))] })) }));
+      cur = lists.length - 1; readySel = null; gone = null; save(); draw();
+      toast(L(`Lista guardada: «${name}».`, `List saved: “${name}”.`));
+    }
+    else if (d.do === "rback") $(".rl-side")?.scrollIntoView({ block: "start" });
     else if (d.do === "copy") copy(exportList(lists[cur]), L("Lista copiada. Pégala en Agio.", "List copied. Paste it into Agio."));
     else if (d.do === "link") copy("https://agioah.com/listas#" + btoa(String.fromCharCode(...new TextEncoder().encode(exportList(lists[cur])))), L("Enlace de ejemplo copiado: funcionará cuando la página esté en línea.", "Sample link copied: it will work once the site is live."));
     else if (d.do === "import") {
       const r = readLists($("#listText").value);
       if (!r || !r.out.length) return toast(L("Ese texto no es una lista de Agio.", "That text is not an Agio list."));
-      cur = lists.length; lists.push(...r.out); pasting = false; save(); draw();
+      cur = lists.length; readySel = null; lists.push(...r.out); pasting = false; save(); draw();
       toast(r.skipped ? L(`Listas importadas: ${r.out.length}. Objetos fuera de los datos de ejemplo: ${r.skipped}.`, `Lists imported: ${r.out.length}. Items outside the sample data: ${r.skipped}.`) : L(`Listas importadas: ${r.out.length}.`, `Lists imported: ${r.out.length}.`));
     }
     else if (d.do === "skcopy") copy(code({ ...mine, name: mine.name.trim() || "Agio" }), L("Skin copiada. Pégala en Agio.", "Skin copied. Paste it into Agio."));
@@ -982,6 +1051,7 @@
     const t = e.target, d = t.dataset;
     if (t.id === "listName") { lists[cur].name = t.value; save(); $(`[data-list="${cur}"] span`).textContent = t.value; }
     else if (t.id === "search") { query = t.value; draw(true); }
+    else if (t.id === "listFind") { listFind = t.value; draw(true); }
     else if (t.id === "find") { find = t.value; draw(true); }
     else if (t.id === "order") { order = t.value; draw(true); }
     else if (t.id === "range") { range = +t.value; draw(true); }

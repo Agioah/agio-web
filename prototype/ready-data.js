@@ -1319,10 +1319,12 @@ const READY_LISTS = [
  }
 ];
 
-// The items of the ready-made lists join the sample items (data.js), so the Lists page and the auction house know them.
-// An id the sample already has keeps its sample entry. Loaded before site.js: its Lists page reads the saved ids at start.
+// The items of the ready-made lists that the sample does not have. They are kept apart from ITEMS, so the auction page
+// (the sample) does not show them; the Lists page finds them by id (site.js itemOf). Their reference price is both the
+// market and the lowest price here: the reference has no lowest price.
+const READY_ITEMS = new Map();
 for (const l of READY_LISTS) for (const g of l.groups) for (const it of g.items) {
-  if (!ITEMS.some((x) => x.id === it.id)) ITEMS.push({ id: it.id, es: it.es, en: it.en, q: it.q, cat: it.cat, mkt: it.ref, min: it.ref, vol: 50 });
+  if (!ITEMS.some((x) => x.id === it.id) && !READY_ITEMS.has(it.id)) READY_ITEMS.set(it.id, { id: it.id, es: it.es, en: it.en, q: it.q, cat: it.cat, mkt: it.ref, min: it.ref, vol: 0 });
 }
 // The text the "Copiar para Agio" button copies: agio-lists version 1, the format the addon imports as a new list. Only the
 // groups of the chosen variant (Físico or Mágico in the DPS list; the groups without a variant always), quantities as "want".
