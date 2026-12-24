@@ -314,10 +314,12 @@
     const loose = ids(l?.items), groups = walk(l?.groups);
     return { name: text(l?.name, L("Lista", "List")), groups: loose.length || !groups.length ? [newGroup(loose), ...groups] : groups };
   };
-  let lists = store.get("lists", LIVE ? [] : SAMPLE), cur = 0, gone = null, query = "", pasting = false;
+  // The open list is remembered on the public site (LIVE): the Lists page and the auction's panel share it.
+  let lists = store.get("lists", LIVE ? [] : SAMPLE), cur = LIVE ? Math.max(0, Math.floor(Number(store.get("listCur", 0)) || 0)) : 0, gone = null, query = "", pasting = false;
   // The ready-made list shown instead of an own list (prototype only), its DPS choice and the listing search.
   let readySel = null, readyVariant = "phys", listFind = "";
   lists = (Array.isArray(lists) ? lists : LIVE ? [] : SAMPLE).map((l) => tidy(l));
+  cur = Math.min(cur, Math.max(0, lists.length - 1));
   const save = () => store.set("lists", lists);
   const count = (l) => l.groups.reduce((n, g) => n + g.items.length, 0);
   const has = (l, id) => l.groups.some((g) => g.items.includes(id));
@@ -594,7 +596,7 @@
     if (!rows.length && live.state === "loading" && !live.shown && (listMode === "top" || cat || find.trim())) return `<div class="li"><span class="wait line"></span></div>`.repeat(6);
     if (!rows.length) return `<p class="none">${find.trim() ? L("Ningún objeto coincide.", "No item matches.") : listMode === "cats" ? L("Elige una categoría para ver sus objetos.", "Choose a category to see its items.") : L("No hay objetos.", "No items.")}</p>`;
     const shown = rows.slice(0, more), rest = Math.min(rows.length - shown.length, PAGE_SIZE);
-    return shown.map(({ id, i, p }) => `<div class="li"><button type="button" data-pick="${id}" aria-pressed="${id === picked}">${item(i)}<span class="p">${settled(cash(p.min))}</span><span>${settled(pctCell(p))}</span></button></div>`).join("") + (rest > 0 ? `<div class="li"><button type="button" data-do="more">${L(`Mostrar ${rest} más`, `Show ${rest} more`)}</button></div>` : "");
+    return shown.map(({ id, i, p }) => lpRow(id, i, p)).join("") + (rest > 0 ? `<div class="li"><button type="button" data-do="more">${L(`Mostrar ${rest} más`, `Show ${rest} more`)}</button></div>` : "");
   };
   // The same item in every house of its region. Each other house is downloaded here, when the visitor asks for the comparison.
   const compareTable = (id) => {
@@ -614,11 +616,103 @@
   const livePanel = (id) => {
     if (id === null) return `<p class="none">${L("Elige un objeto para ver sus precios.", "Choose an item to see its prices.")}</p>`;
     const i = liveItem(id), p = priceOf(id), l = lists[cur], inList = Boolean(l && has(l, id));
-    const add = inList ? L(`En «${esc(l.name)}»`, `In “${esc(l.name)}”`) : l ? L(`Agregar a «${esc(l.name)}»`, `Add to “${esc(l.name)}”`) : L("Agregar a una lista", "Add to a list");
+    // Once it is in the open list, the button removes it again: the hidden words say so for a screen reader.
+    const n = esc(l?.name ?? "");
+    const add = inList ? `${L(`En «${n}»`, `In “${n}”`)}<span class="lp-sr">${L(", quitar", ", remove")}</span>` : l ? L(`Agregar a «${n}»`, `Add to “${n}”`) : L("Agregar a una lista", "Add to a list");
     // The box keeps its lines in every state: waiting, with prices, or without a price in this house.
     const facts = `<dl class="box">${[[L("Mínimo actual", "Current lowest"), settled(cash(p?.min))], [L("Mercado", "Market"), settled(cash(p?.mkt))], [L("% del mercado", "% of market"), settled(pctCell(p))], [L("Ofertas", "Offers"), settled(num(p?.listings, 0))], [L("Ventas por día", "Sales per day"), settled(num(p?.sales))], [L("Dato", "Data"), settled(p ? L(`hace ${hoursAgo(p.asOf)} h`, `${hoursAgo(p.asOf)} h ago`) : L("sin precio en esta casa", "no price in this house"))]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`;
     const other = compareOn ? compareTable(id) : `<div class="row"><button type="button" data-do="compare">${L("Comparar con las otras casas de la región", "Compare with the other houses of the region")}</button></div>`;
-    return `<div class="phead"><div class="it">${icon(i)}<h2 class="q${i.q}n">${esc(i[lang])}</h2></div><button class="main" type="button" data-tolist="${id}"${inList ? " disabled" : ""}>${add}</button></div>${facts}<h3>${L("Otras casas de la región", "Other houses of the region")}</h3>${other}`;
+    return `<div class="phead"><div class="it">${icon(i)}<h2 class="q${i.q}n">${esc(i[lang])}</h2></div><button class="main" type="button" data-tolist="${id}">${add}</button></div>${facts}<h3>${L("Otras casas de la región", "Other houses of the region")}</h3>${other}`;
+  };
+  // ---- The buy lists beside the auction (LIVE) ----
+  // The open list (cur, the same one as on the Lists page) shows in a panel on the right or the left, which can be hidden. The
+  // side and the hidden state are kept in this browser. Without a choice the width decides: hidden under 1100 px, open above.
+  const lpPref = store.get("listsPanel", {});
+  let lp = { side: lpPref.side === "left" ? "left" : "right", hidden: typeof lpPref.hidden === "boolean" ? lpPref.hidden : null, newOpen: false, name: null, pending: null, flash: null };
+  const lpShut = () => lp.hidden ?? innerWidth < 1100;
+  const lpSave = () => store.set("listsPanel", { side: lp.side, hidden: lp.hidden });
+  const lpIcon = (d, cls = "lp-i") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const listDefault = () => (lists.length ? L("Lista nueva", "New list") : L("Mi lista", "My list"));
+  // The new-list form shows when it is asked for, and always while there is no list.
+  const lpForm = () => lp.newOpen || !lists.length;
+  // Scrolls the panel's list so that the row is in its middle. Only the list moves, not the page.
+  const reveal = (id) => {
+    const row = $(`[data-lrow="${id}"]`), box = $(`[data-keep="lpList"]`);
+    if (!row || !box) return;
+    const r = row.getBoundingClientRect(), b = box.getBoundingClientRect();
+    box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+  };
+  // An added item is marked for a moment, by colour (no motion, so reduced motion loses nothing). A hidden panel says in a toast
+  // which list the item went to.
+  const marked = (id, name) => {
+    lp.flash = id;
+    setTimeout(() => { if (lp.flash === id) lp.flash = null; $(".lp-flash")?.classList.remove("lp-flash"); }, 1600);
+    if (lpShut()) toast(L(`Agregado a «${name}».`, `Added to “${name}”.`));
+  };
+  // The item's button and its "+" add it to the open list, or remove it when it is there. With no list yet, the item waits while
+  // the panel asks the name of the new list.
+  const toggleList = (id, from) => {
+    const l = lists[cur];
+    if (!l) {
+      lp.pending = id;
+      lp.name = null;
+      if (lpShut()) { lp.hidden = false; lpSave(); }
+      draw();
+      const f = $("#lpName");
+      f?.focus();
+      f?.select();
+      return;
+    }
+    if (has(l, id)) {
+      drop(l, id);
+      save();
+      draw();
+    } else {
+      l.groups[0].items.push(id);
+      save();
+      marked(id, l.name);
+      draw();
+      if (!lpShut()) reveal(id);
+    }
+    $(from === "ladd" ? `[data-ladd="${id}"]` : `[data-tolist="${id}"]`)?.focus({ preventScroll: true });
+  };
+  // A row of the auction's item list: the item, its lowest price and the "+" (a check when it is in the open list).
+  const lpRow = (id, i, p) => {
+    const l = lists[cur] ?? null, inL = Boolean(l && has(l, id));
+    const nm = esc(i[lang]), ln = esc(l?.name ?? "");
+    const label = !l ? L(`Agregar «${nm}» a una lista`, `Add “${nm}” to a list`) : inL ? L(`Quitar «${nm}» de «${ln}»`, `Remove “${nm}” from “${ln}”`) : L(`Agregar «${nm}» a «${ln}»`, `Add “${nm}” to “${ln}”`);
+    return `<div class="li"><button type="button" data-pick="${id}" aria-pressed="${id === picked}">${item(i)}<span class="p">${settled(cash(p.min))}</span><span>${settled(pctCell(p))}</span></button><button type="button" class="lp-add${inL ? " in" : ""}" data-ladd="${id}" aria-label="${label}">${lpIcon(inL ? "M5 12.5l4.5 4.5L19 7.5" : "M12 5v14M5 12h14", "lp-i")}</button></div>`;
+  };
+  // The panel: the open list's items by group (as the Lists page shows them), its total, and the list choice with the new-list form.
+  const lpPanel = () => {
+    const l = lists[cur] ?? null, form = lpForm(), side = lp.side, other = side === "right" ? "left" : "right";
+    const pend = lp.pending === null ? null : liveItem(lp.pending);
+    const pn = pend ? esc(pend[lang]) : "";
+    const sel = `<select id="lpSelect">${lists.map((x, n) => `<option value="${n}"${!form && n === cur ? " selected" : ""}>${esc(x.name)}</option>`).join("")}<option value="new"${form ? " selected" : ""}>${L("Nueva lista", "New list")}</option></select>`;
+    const newForm = form ? `<form class="lp-form" id="lpForm"><label>${L("Nombre de la lista", "List name")}<input id="lpName" maxlength="${NAME_MAX}" value="${esc(lp.name ?? listDefault())}" autocomplete="off"></label>${pend ? `<p class="note">${L(`Se agregará «${pn}» al crearla.`, `“${pn}” will be added when it is created.`)}</p>` : ""}<div class="row"><button class="main" type="submit">${L("Crear lista", "Create list")}</button>${lists.length ? `<button type="button" data-lpcancel="cancel">${L("Cancelar", "Cancel")}</button>` : ""}</div></form>` : "";
+    let body = `<p class="none">${L("Todavía no tienes listas. Crea una aquí, o importa las de Agio en la página de listas.", "You have no lists yet. Create one here, or import yours from Agio on the Lists page.")}</p>`;
+    let foot = "";
+    if (l) {
+      let sum = 0, missing = 0;
+      const groups = l.groups.map((g, n) => `<tr class="grp" data-at="${n}"><td colspan="4"><div class="row"><span class="lp-gn">${esc(g.name)}</span><small>${g.items.length}</small></div></td></tr>` + g.items.map((id) => {
+        const i = liveItem(id), p = priceOf(id), nm = esc(i[lang]);
+        if (p?.min != null) sum += p.min;
+        else missing++;
+        return `<tr data-item="${id}" data-at="${n}" data-lrow="${id}"${lp.flash === id ? ' class="lp-flash"' : ""}><td class="lp-grip" title="${L("Arrastra para cambiar de grupo", "Drag to change group")}" aria-hidden="true">${lpIcon("M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01", "lp-i lp-dots")}</td><td><button type="button" class="lp-pick" data-lpick="${id}" aria-pressed="${id === picked}">${item(i)}</button></td><td>${settled(cash(p?.min))}</td><td><button type="button" class="quiet lp-x" data-lpdel="${id}" aria-label="${L("Quitar", "Remove")} ${nm}">×</button></td></tr>`;
+      }).join("")).join("");
+      body = `${count(l) ? "" : `<p class="none">${L("Esta lista está vacía. Agrega objetos desde la lista de la izquierda.", "This list is empty. Add items from the list on the left.")}</p>`}<table class="lp-table" aria-label="${L("Objetos de la lista", "Items of the list")}"><tbody>${groups}</tbody></table>`;
+      foot = `<p class="lp-total"><span>${L("Total", "Total")}</span>${settled(cash(sum))}</p><p class="note lp-miss">${missing ? settled(L(`faltan ${missing} precios`, `${missing} prices missing`)) : ""}</p>`;
+    }
+    const hideIcon = lpIcon(side === "right" ? "M9 6l6 6-6 6" : "M15 6l-6 6 6 6");
+    const moveLabel = other === "left" ? L("Mover a la izquierda", "Move to the left") : L("Mover a la derecha", "Move to the right");
+    const hideLabel = L("Ocultar listas de compra", "Hide buy lists");
+    return `<section class="lp" id="lists" aria-labelledby="lpTitle"><div class="lp-head"><h2 id="lpTitle" tabindex="-1">${L("Listas de compra", "Buy lists")}</h2><div class="lp-tools"><button type="button" class="quiet lp-move" data-lpside="${other}" aria-label="${moveLabel}" title="${moveLabel}">${lpIcon("M4 8h13l-3-3M20 16H7l3 3")}</button><button type="button" class="quiet" data-lphide="hide" aria-label="${hideLabel}" title="${hideLabel}">${hideIcon}</button></div></div><label class="lp-sel">${L("Lista", "List")}${sel}</label>${newForm}<div class="lp-list" data-keep="lpList">${body}</div><div class="lp-foot">${foot}<a class="btn lp-edit" href="${pageHref("listas")}">${L("Editar lista", "Edit list")}</a></div></section>`;
+  };
+  // The panel when it is hidden: a slim edge button on its side, with the number of items in the open list.
+  const lpEdge = () => {
+    const n = lists[cur] ? count(lists[cur]) : 0;
+    const into = lp.side === "right" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6";
+    return `<button type="button" class="lp-edge" id="lpShow" data-lpshow="show" aria-expanded="false" aria-label="${L(`Mostrar listas de compra (${n} objetos)`, `Show buy lists (${n} items)`)}">${lpIcon(into)}<span class="lp-et">${L("Listas", "Lists")}</span><b>${n}</b></button>`;
   };
   // The Auction page: the house's items on the left with the categories, the item's prices on the right.
   const liveSubasta = () => {
@@ -626,14 +720,19 @@
     // Another house still loading: the rows of the last one stay, with their numbers waiting (settled).
     const m = (live.shown && rowsOf(live.shown)) || new Map();
     const rows = liveRows(m);
-    return `<section class="band tool">${head}<div class="browse"><div class="side">
+    const open = !lpShut();
+    const sideBox = `<div class="side">
           <input id="find" type="search" value="${esc(find)}" autocomplete="off" placeholder="${L("Buscar un objeto", "Search for an item")}" aria-label="${L("Buscar un objeto", "Search for an item")}">
           <div class="seg wide" role="group" aria-label="${L("Lista", "List")}">${[["cats", L("Categorías", "Categories")], ["top", L("Más vendidos", "Best sellers")]].map(([k, n]) => `<button type="button" data-mode="${k}" aria-pressed="${k === listMode}">${n}</button>`).join("")}</div>
           ${listMode === "cats" && !find.trim() ? liveTree(catCounts(m)) : ""}
           <label class="inl end" for="quality">${L("Calidad", "Quality")}<select id="quality">${[["", L("Todas", "All")], ...QUALITY.map(([k, es, en]) => [k, L(es, en)])].map(([k, t]) => `<option value="${k}"${k === quality ? " selected" : ""}>${t}</option>`).join("")}</select></label>
           <label class="inl end" for="order">${L("Orden", "Order")}<select id="order">${SORTS.map((x) => `<option value="${x[0]}"${x[0] === order ? " selected" : ""}>${L(x[1], x[2])}</option>`).join("")}</select></label>
           <div class="list" data-keep="list">${liveBrowse(rows)}</div></div>
-          <div class="panel" id="detail">${livePanel(picked)}</div></div></section>`;
+`;
+    const detail = `<div class="panel" id="detail">${livePanel(picked)}</div>`;
+    const beside = open ? lpPanel() : lpEdge();
+    const parts = lp.side === "left" ? [beside, sideBox, detail] : [sideBox, detail, beside];
+    return `<section class="band tool">${head}<div class="browse ${lp.side === "left" ? "lp-l" : "lp-r"} ${open ? "lp-open" : "lp-shut"}">${parts.join("")}</div></section>`;
   };
   // The item search of the Lists page: every catalogue item whose names match (each ";" part must match one of the two names).
   const searchCatalogue = (q) => {
@@ -1325,6 +1424,7 @@
     homeLeave();
     if (LIVE && (view === "listas" || view === "subasta")) wantLive();
     $("#view").innerHTML = (LIVE ? LIVE_PAGES : PAGES)[view]();
+    if (LIVE) store.set("listCur", cur);
     hydrate();
     paintMark();
     reelBind();
@@ -1362,7 +1462,14 @@
     else if (d.del) { drop(lists[cur], +d.del); save(); draw(); }
     else if (d.ungroup) { const l = lists[cur], [g] = l.groups.splice(+d.ungroup, 1), to = l.groups[Math.max(0, d.ungroup - 1)]; to.items.push(...g.items); save(); draw(); if (g.items.length) toast(L(`Sus objetos pasaron a «${to.name}».`, `Its items moved to “${to.name}”.`)); }
     else if (d.do === "group") { const l = lists[cur]; l.groups.push(newGroup()); save(); draw(); $(`#grp${l.groups.length - 1}`).select(); }
-    else if (d.tolist) { addTo(+d.tolist); draw(); }
+    else if (d.lpside) { lp.side = d.lpside; lpSave(); draw(); $(".lp-move")?.focus({ preventScroll: true }); }
+    else if (d.lphide) { lp.hidden = true; lpSave(); draw(); $("#lpShow")?.focus({ preventScroll: true }); }
+    else if (d.lpshow) { lp.hidden = false; lpSave(); draw(); $("#lpTitle")?.focus({ preventScroll: true }); }
+    else if (d.lpick) { picked = +d.lpick; compareOn = false; draw(); $(`[data-lpick="${picked}"]`)?.focus({ preventScroll: true }); if (innerWidth <= 820) $("#detail")?.scrollIntoView({ block: "start" }); }
+    else if (d.lpdel) { const k = [...document.querySelectorAll("[data-lpdel]")].indexOf(b); drop(lists[cur], +d.lpdel); save(); draw(); const left = [...document.querySelectorAll("[data-lpdel]")]; (left[k] ?? left[k - 1] ?? $("#lpSelect"))?.focus({ preventScroll: true }); }
+    else if (d.lpcancel) { lp.newOpen = false; lp.name = null; draw(); $("#lpSelect")?.focus({ preventScroll: true }); }
+    else if (d.ladd) toggleList(+d.ladd, "ladd");
+    else if (d.tolist) { if (LIVE) toggleList(+d.tolist, "tolist"); else { addTo(+d.tolist); draw(); } }
     else if (d.pick) { picked = +d.pick; compareOn = false; draw(); $(`[data-pick="${picked}"]`)?.focus({ preventScroll: true }); if (innerWidth <= 820) $("#detail").scrollIntoView({ block: "start" }); }
     else if (d.hpick) { const [k, v] = d.hpick.split(":"); setHouse(k, v); draw(); $(`[data-hpick="${d.hpick}"]`)?.focus({ preventScroll: true }); }
     else if (d.house) { house = d.house; draw(); }
@@ -1409,7 +1516,8 @@
   });
   document.addEventListener("input", (e) => {
     const t = e.target, d = t.dataset;
-    if (t.id === "listName") { lists[cur].name = t.value; save(); $(`[data-list="${cur}"] span`).textContent = t.value; }
+    if (t.id === "lpName") lp.name = t.value;
+    else if (t.id === "listName") { lists[cur].name = t.value; save(); $(`[data-list="${cur}"] span`).textContent = t.value; }
     else if (t.id === "search") { query = t.value; draw(true); }
     else if (t.id === "listFind") { listFind = t.value; draw(true); }
     else if (t.id === "find") { find = t.value; more = PAGE_SIZE; draw(true); }
@@ -1421,9 +1529,30 @@
     else if (t.id === "skL") { ensure(); col[active].l = t.value / 100; sync(); if (colMode === "together") enforce(); sync(); paintPicker(); }
     else if (d.hex) { if (typeHex(d.hex, t.value)) { t.removeAttribute("aria-invalid"); t.classList.remove("bad"); paintPicker(); } else { t.setAttribute("aria-invalid", "true"); t.classList.add("bad"); } }
   });
+  // The new-list form of the panel: the list is created with the typed name (or the default), and a waiting item goes into it.
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "lpForm") return;
+    e.preventDefault();
+    const name = text(lp.name, listDefault()), id = lp.pending;
+    lists.push({ name, groups: [newGroup()] });
+    cur = lists.length - 1;
+    lp.newOpen = false;
+    lp.name = null;
+    lp.pending = null;
+    if (id !== null) { lists[cur].groups[0].items.push(id); save(); marked(id, name); }
+    else save();
+    draw();
+    if (id !== null && !lpShut()) reveal(id);
+    $("#lpSelect")?.focus({ preventScroll: true });
+  });
   // The colour window stays open while it is dragged: the readability line is redrawn when the choice ends.
   document.addEventListener("change", (e) => {
     const d = e.target.dataset;
+    if (e.target.id === "lpSelect") {
+      if (e.target.value === "new") { lp.newOpen = true; lp.name = null; draw(); const f = $("#lpName"); f?.focus(); f?.select(); }
+      else { cur = +e.target.value; lp.newOpen = false; lp.name = null; draw(); $("#lpSelect")?.focus({ preventScroll: true }); }
+      return;
+    }
     if (e.target.id === "lang") {
       langPick = LANGS.includes(e.target.value) ? e.target.value : "auto";
       lang = langPick === "auto" ? autoLang() : langPick;
