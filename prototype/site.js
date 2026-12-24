@@ -376,6 +376,10 @@
     "tab.profit": ["Ganancia", "Profit"],
     "tab.craft": ["Fabricación", "Crafting"],
     "tab.craftShort": ["Fabricar", "Craft"],
+    "reel.list": ["Listas", "Lists"],
+    "reel.label": ["Ventanas de Agio", "Agio windows"],
+    "reel.pause": ["Pausar", "Pause"],
+    "reel.play": ["Reproducir", "Play"],
     "tab.mats": ["Materiales", "Materials"],
     "tab.cd": ["Cooldowns", "Cooldowns"],
     "tab.unknown": ["Otros", "Other"],
@@ -516,36 +520,109 @@
   };
 
   // The six windows in the hero's skin, in the page's reading order.
-  const showItems = () => {
+  const REEL = ["buy", "sell", "sn", "list", "mail", "prof"];
+  const reelName = { buy: "tab.buy", sell: "tab.sell", sn: "tab.sniper", list: "reel.list", mail: "win.mail", prof: "win.prof" };
+  const reelFigs = () => {
     const s = ALL.find((x) => x.id === heroSkin);
-    const figs = { buy: illBuy(s), sell: illSell(s), sn: illSn(s), list: illList(s), mail: illMail(s), prof: illProf(s) };
-    return ["buy", "sell", "sn", "list", "mail", "prof"].map((k) => `<li class="sh sh-${k}"><div class="sh-t"><h3>${tx(`f.${k}.t`)}</h3><p>${tx(`f.${k}.p`)}</p></div>${figs[k]}</li>`).join("");
+    return { buy: illBuy(s), sell: illSell(s), sn: illSn(s), list: illList(s), mail: illMail(s), prof: illProf(s) };
   };
 
-  // The demos: a window plays once when it first comes into view, and again when the pointer or a tap reaches it.
-  // Only a new visit to the home page plays them; a language, skin or menu change shows the final state at once.
+  // ---- Home reel: one window at a time. Each window plays its demo, rests, and the next one comes ----
+  // The bar under a name is the timer: its CSS animation lasts one cycle (.reel-tab.on .reel-bar b) and its end moves the reel on,
+  // so no JavaScript timer runs and nothing is left behind when the view or the language changes.
+  // A pause stops the bar, the demo and the entry together (.is-paused in CSS). `holds` lists why the reel waits.
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  let showIO = null, lastView = null;
-  const playShow = (li) => { li.classList.remove("go"); void li.offsetWidth; li.classList.add("go"); };
-  const setupShow = (fresh) => {
-    showIO?.disconnect();
-    showIO = null;
-    if (!fresh || still.matches || !("IntersectionObserver" in window)) return;
-    const items = [...document.querySelectorAll(".sh")];
-    items.forEach((li) => li.classList.add("pre"));
-    showIO = new IntersectionObserver((entries) => {
-      for (const en of entries) {
-        if (!en.isIntersecting) continue;
-        showIO.unobserve(en.target);
-        en.target.classList.remove("pre");
-        playShow(en.target);
-      }
-    }, { threshold: 0.35 });
-    items.forEach((li) => showIO.observe(li));
+  const reel = { at: 0, manual: false, paused: false, holds: new Set(["offscreen"]) };
+  let reelGo = false, reelIO = null, lastView = null, swipe = null;
+  const reelHTML = () => {
+    const figs = reelFigs();
+    const tabs = REEL.map((k, i) => {
+      const on = i === reel.at;
+      return `<button class="reel-tab${on ? " on" : ""}" type="button" role="tab" id="rt-${k}" aria-controls="rp-${k}" aria-selected="${on}" tabindex="${on ? 0 : -1}" data-reel="${i}"><span class="reel-name">${tx(reelName[k])}</span><span class="reel-bar" aria-hidden="true"><b></b></span></button>`;
+    }).join("");
+    const panels = REEL.map((k, i) => {
+      const on = i === reel.at;
+      return `<div class="sh sh-${k} reel-panel${on ? " on" : ""}${on && reelGo ? " go" : ""}" role="tabpanel" id="rp-${k}" aria-labelledby="rt-${k}" tabindex="0"><div class="sh-t"><h3>${tx(`f.${k}.t`)}</h3><p>${tx(`f.${k}.p`)}</p></div>${figs[k]}</div>`;
+    }).join("");
+    return `<div class="reel" id="reel"><div class="reel-tabs" role="tablist" aria-label="${tx("reel.label")}">${tabs}</div><div class="reel-stage">${panels}</div><div class="reel-ctl"><button type="button" data-reel-ctl></button></div></div>`;
   };
-  document.addEventListener("pointerover", (e) => {
-    const li = e.target.closest?.(".sh");
-    if (li && !still.matches && !li.classList.contains("pre") && !li.contains(e.relatedTarget)) playShow(li);
+  // The play state on the page: the class that pauses the CSS, and the label of the button.
+  const reelSync = () => {
+    const el = document.getElementById("reel");
+    if (!el) return;
+    el.classList.toggle("is-paused", reel.paused || reel.holds.size > 0);
+    el.querySelector("[data-reel-ctl]").textContent = !reel.paused && !reel.manual ? tx("reel.pause") : tx("reel.play");
+  };
+  const hold = (why, on) => { reel.holds[on ? "add" : "delete"](why); reelSync(); };
+  // Shows window i: its tab, its panel, and its demo as it comes in. `replay` restarts the same window.
+  const reelShow = (i, replay) => {
+    const el = document.getElementById("reel");
+    if (!el) return;
+    const changed = i !== reel.at;
+    reel.at = i;
+    const tabs = el.querySelectorAll(".reel-tab"), panels = el.querySelectorAll(".reel-panel");
+    tabs.forEach((t, n) => { const on = n === i; t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+    panels.forEach((p, n) => { p.classList.remove("go"); p.classList.toggle("on", n === i); });
+    if (!changed && replay) { const b = tabs[i].querySelector("b"); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; }
+    if (!still.matches) { void panels[i].offsetWidth; panels[i].classList.add("go"); }
+    reelSync();
+  };
+  // A window chosen by hand: it plays once and stays until play is pressed.
+  const reelPick = (i) => { reel.manual = true; reel.paused = false; reelShow(i, true); };
+  // Pause and play. Play after a hand choice moves on from that window, which plays its demo again first.
+  const reelToggle = () => {
+    if (reel.paused) reel.paused = false;
+    else if (reel.manual) { reel.manual = false; reelShow(reel.at, true); return; }
+    else reel.paused = true;
+    reelSync();
+  };
+  // Runs after each render: a new visit plays the demos, a language or skin change shows the final state at once.
+  // The view-wide listeners below find the reel by its id, so a re-render needs no cleanup.
+  const reelBind = () => {
+    reelIO?.disconnect();
+    reelIO = null;
+    const el = document.getElementById("reel");
+    if (!el) return;
+    const stage = el.querySelector(".reel-stage");
+    reel.holds.delete("pointer");
+    reel.holds.delete("focus");
+    if (stage.matches(":hover")) reel.holds.add("pointer");
+    if (stage.contains(document.activeElement)) reel.holds.add("focus");
+    if ("IntersectionObserver" in window) {
+      reel.holds.add("offscreen");
+      reelIO = new IntersectionObserver(([en]) => hold("offscreen", !en.isIntersecting), { threshold: 0.25 });
+      reelIO.observe(el);
+    } else reel.holds.delete("offscreen");
+    reelSync();
+  };
+  // When the bar of the shown window ends, the reel moves on, unless a visitor chose the window or paused it.
+  document.addEventListener("animationend", (e) => {
+    if (e.animationName !== "reel-fill" || reel.manual || reel.paused || !e.target.closest?.("#reel")) return;
+    reelShow((reel.at + 1) % REEL.length, false);
+  });
+  document.addEventListener("visibilitychange", () => hold("hidden", document.hidden));
+  if (document.hidden) reel.holds.add("hidden");
+  document.addEventListener("pointerover", (e) => { if (e.target.closest?.(".reel-stage")) hold("pointer", true); });
+  document.addEventListener("pointerout", (e) => { if (e.target.closest?.(".reel-stage") && !e.relatedTarget?.closest?.(".reel-stage")) hold("pointer", false); });
+  document.addEventListener("focusin", (e) => { if (e.target.closest?.(".reel-stage")) hold("focus", true); });
+  document.addEventListener("focusout", (e) => { if (e.target.closest?.(".reel-stage") && !e.relatedTarget?.closest?.(".reel-stage")) hold("focus", false); });
+  // Arrow keys, Home and End move along the names; a swipe left or right on a phone does the same.
+  document.addEventListener("keydown", (e) => {
+    const t = e.target.closest?.(".reel-tab");
+    if (!t) return;
+    const n = REEL.length, i = +t.dataset.reel;
+    const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    reelPick(to);
+    document.getElementById(`rt-${REEL[to]}`).focus();
+  });
+  document.addEventListener("pointerdown", (e) => { swipe = e.pointerType === "touch" && e.target.closest?.(".reel-stage") ? { x: e.clientX, y: e.clientY } : null; });
+  document.addEventListener("pointerup", (e) => {
+    if (!swipe) return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) reelPick((reel.at + (dx < 0 ? 1 : REEL.length - 1)) % REEL.length);
   });
 
   const PAGES = {
@@ -556,8 +633,8 @@
         <div class="row"><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button><a class="btn" href="#listas">${L("Crear una lista", "Make a list")}</a></div>
         <div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}
       </div><div id="heroWnd">${wnd(ALL.find((s) => s.id === heroSkin))}</div></section>
-      <section class="band feat"><h2>${L("Qué hace Agio dentro del juego", "What Agio does in the game")}</h2>
-        <ol class="show" id="showWins">${showItems()}</ol>
+      <section class="band feat reel-band"><h2>${L("Qué hace Agio dentro del juego", "What Agio does in the game")}</h2>
+        ${reelHTML()}
         <p class="extras">${L("Además: Farm, precios en los tooltips y todos los idiomas de WoW.", "Also: Farm, prices in tooltips and every WoW language.")}</p></section>
       <section class="band split"><div><h2>Agio Sync</h2><p>${L("Agio funciona solo. La app opcional Agio Sync añade historial de precios y precios de otras casas de subastas.", "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.")}</p></div>
         <div><h2>${L("Preguntas", "Questions")}</h2>${[
@@ -637,9 +714,11 @@
     const tops = [...document.querySelectorAll("[data-keep]")].map((x) => [x.dataset.keep, x.scrollTop]);
     $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+    if (fresh && view === "inicio") { reel.at = 0; reel.manual = false; reel.paused = false; }
+    reelGo = fresh && !still.matches;
     $("#view").innerHTML = PAGES[view]();
     paintMark();
-    setupShow(fresh && view === "inicio");
+    reelBind();
     if (view === "skins") paintPicker();
     const cup = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1.500a2.500 2.500 0 010 5H17M8 3v2.500M12.500 3v2.500"/></svg>`;
     $("#coffee").innerHTML = `${cup}<span>${L("Invítame un café", "Buy me a coffee")}</span>`;
@@ -660,7 +739,9 @@
     if (!b) return;
     const d = b.dataset;
     if (d.lang) { lang = d.lang; store.set("lang", lang); draw(); }
-    else if (d.skin) { heroSkin = d.skin; $("#heroWnd").innerHTML = wnd(ALL.find((s) => s.id === heroSkin)); $("#showWins").innerHTML = showItems(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
+    else if (d.skin) { heroSkin = d.skin; $("#heroWnd").innerHTML = wnd(ALL.find((s) => s.id === heroSkin)); reelGo = false; $("#reel").outerHTML = reelHTML(); reelBind(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
+    else if (d.reel) reelPick(+d.reel);
+    else if (d.reelCtl !== undefined) reelToggle();
     else if (d.list) { cur = +d.list; query = ""; draw(); }
     else if (d.add) { addTo(+d.add); query = ""; draw(); $("#search")?.focus(); }
     else if (d.del) { drop(lists[cur], +d.del); save(); draw(); }

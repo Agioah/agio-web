@@ -42,22 +42,37 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .hero > div:first-child { display: grid; gap: 20px; }
 .hero p { font-size: 18px; }
 .feat { background: var(--shell); display: grid; gap: 28px; }
-/* Home: each feature is a window picture beside one title and one sentence; the picture keeps the window's own size. */
+/* Home reel: one window at a time, beside its title and one sentence; the picture keeps the window's own size. */
 /* Home windows: six illustrations in the hero's skin and menu. The base is the final, readable state; `.go` (set by site.js) plays each demo once. */
-.show { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(44px, 5vw, 72px) clamp(16px, 2.5vw, 32px); }
-.sh { grid-column: 1 / -1; display: grid; gap: 14px; align-content: start; min-width: 0; }
-.sh-sn { grid-column: span 8; }
-.sh-list { grid-column: span 4; }
-.sh-sell, .sh-mail, .sh-prof { align-items: center; gap: clamp(20px, 3vw, 40px); }
-.sh-sell { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
-.sh-mail { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-.sh-mail > .sh-t { order: 2; }
-.sh-prof { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.sh { display: grid; gap: 14px; align-content: start; min-width: 0; }
 .sh-t { display: grid; gap: 8px; align-content: start; }
 .sh h3 { font-size: 22px; }
 .sh-t p { font-size: 17px; }
+/* The home reel: one window on one stage. Every window sits in the same grid cell, so the stage keeps the tallest window's height. */
+.reel { --cycle: 6.5s; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.reel-tabs { grid-column: 1; grid-row: 1; }
+.reel-ctl { grid-column: 2; grid-row: 1; }
+.reel-band { padding-block: clamp(16px, 2.2vw, 24px); gap: 16px; }
+.reel-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.reel-tab { position: relative; display: grid; gap: 8px; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--dim); font: 600 14px/1.2 Inter, system-ui, sans-serif; text-align: left; }
+.reel-tab:hover { color: var(--text); border: 0; }
+.reel-tab.on { color: var(--acc); }
+.reel-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reel-bar { display: block; height: 3px; border-radius: 3px; background: #ffffff1c; overflow: hidden; }
+.reel-bar b { display: block; height: 100%; background: var(--acc); transform: scaleX(0); transform-origin: left center; }
+/* The bar fills while the demo plays (the first 4 s of the 6.5 s cycle); then the window rests. */
+.reel-tab.on .reel-bar b { transform: scaleX(1); animation: reel-fill var(--cycle) linear both; }
+@keyframes reel-fill { from { transform: scaleX(0); } 61.5%, to { transform: scaleX(1); } }
+.reel-stage { grid-column: 1 / -1; grid-row: 2; display: grid; touch-action: pan-y; }
+.reel-stage > .reel-panel { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); align-items: center; gap: clamp(20px, 3vw, 40px); visibility: hidden; opacity: 0; transition: opacity .4s ease, visibility .4s; }
+.reel-stage > .reel-panel.on { visibility: visible; opacity: 1; animation: reel-in .5s ease both; }
+@keyframes reel-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.reel-ctl button { min-height: 36px; padding: 4px 14px; }
+/* Paused: the bar, the entry and the demo stop where they are. */
+.reel.is-paused .reel-bar b, .reel.is-paused .reel-stage, .reel.is-paused .reel-stage * { animation-play-state: paused !important; }
+@media (max-width: 820px) { .reel-stage > .reel-panel { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .reel-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .ill { margin: 0; min-width: 0; container-type: inline-size; transition: opacity .7s ease, transform .7s ease; }
-.sh.pre .ill { opacity: 0; transform: translateY(18px); }
 .ill .wnd { font-size: 13px; box-shadow: 0 24px 60px #0008; }
 .ill .wnd .wmain { display: flex; flex-direction: column; min-width: 0; }
 .ill .wnd .in { display: flex; gap: 10px; overflow: hidden; align-items: stretch; }
@@ -176,12 +191,10 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ill, .ill *, .ill *::before { animation: none !important; transition: none !important; }
+  .reel-tab.on .reel-bar b, .reel-stage > .reel-panel { animation: none !important; transition: none !important; }
+  .reel-ctl { display: none; }
 }
 @media (max-width: 820px) {
-  .show { grid-template-columns: minmax(0, 1fr); }
-  .sh, .sh-sn, .sh-list { grid-column: 1 / -1; }
-  .sh-sell, .sh-mail, .sh-prof { grid-template-columns: minmax(0, 1fr); }
-  .sh-mail > .sh-t { order: 0; }
 }
 .extras { padding-top: 20px; border-top: 1px solid var(--line); color: var(--text); }
 .privacy { background: var(--shell); border-top: 1px solid var(--line); }
