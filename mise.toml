@@ -8,23 +8,29 @@ description = "Install the locked dependencies"
 run = "pnpm install --frozen-lockfile"
 
 [tasks.dev]
-description = "Preview the website locally"
-run = "pnpm exec wrangler dev"
+description = "Preview the website locally (Astro dev server)"
+run = "pnpm exec astro dev"
 
 [tasks.build]
-description = "Build the public home page into public/"
-run = "node scripts/build.mjs"
+description = "Build the static site into dist/"
+run = "pnpm exec astro build"
 
-[tasks."check:build"]
-description = "public/ is the output of the current sources"
-run = "node scripts/build.mjs --check"
+[tasks."check:types"]
+description = "Astro and TypeScript check of the sources"
+run = "pnpm exec astro check"
+
+[tasks.test]
+description = "Unit tests: money, list codec, i18n, icon sheets, skin format"
+run = "pnpm exec vitest run"
 
 [tasks."check:csp"]
-description = "The public pages need nothing the strict policy in public/_headers refuses"
+description = "The built pages need nothing the strict policy in public/_headers refuses"
+depends = ["build"]
 run = "node scripts/check-csp.mjs"
 
 [tasks."check:wrangler"]
 description = "Validate the Cloudflare configuration without publishing"
+depends = ["build"]
 run = "pnpm exec wrangler deploy --dry-run"
 
 [tasks."check:secrets"]
@@ -32,8 +38,8 @@ description = "Scan the working tree for secrets"
 run = "gitleaks dir . --no-banner --redact"
 
 [tasks.check]
-description = "Every check"
-depends = ["check:build", "check:csp", "check:wrangler", "check:secrets"]
+description = "Every check: types, unit tests, build, policy, Cloudflare configuration, secret scan"
+depends = ["check:types", "test", "check:csp", "check:wrangler", "check:secrets"]
 
 [tasks.deploy]
 description = "Publish agioah.com to Cloudflare (owner approval first)"
