@@ -1,0 +1,16 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/report.css";
+---
+
+<Base
+  title="Reportar un error · Agio"
+  description="Envía a Agio el reporte de un error que copiaste del juego. Solo lo lee el autor de Agio."
+  path="/report"
+  current="report"
+  noscript="Agio necesita JavaScript para enviar el reporte. / Agio needs JavaScript to send the report."
+/>
+<script>
+  import { start } from "../scripts/report/start";
+  start();
+</script>

@@ -1,0 +1,16 @@
+
+/* The footer closes the page: the page is a column at least as tall as the screen, so a short page keeps it at the bottom
+   and a long one pushes it down. It never follows the scroll. */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+main { flex: 1 0 auto; }
+.foot { display: grid; justify-items: center; gap: 18px; padding-block: 32px 26px; background: var(--shell); border-top: 1px solid var(--line); }
+.foot nav { flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; width: auto; order: 0; }
+.foot nav a { display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 88px; padding: 10px 8px; font-size: 13px; line-height: 1.25; text-align: center; }
+.foot nav svg { width: 22px; height: 22px; color: var(--acc); }
+.foot nav a:hover { background: var(--panel); }
+.foot p { max-width: none; font-size: 12.5px; text-align: center; opacity: .8; text-wrap: balance; }
+.give { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.give p { font-size: 16px; color: var(--text); }
+#coffee { color: var(--acc); }
+#toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 8px; background: var(--text); color: #161b26; font-weight: 600; visibility: hidden; }
+#toast.on { visibility: visible; }

@@ -1,0 +1,15 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/index.css";
+---
+
+<Base
+  title="Subasta · Agio"
+  description="Busca objetos con los precios de la casa de subastas que elijas: mínimo, mercado y ventas por día."
+  path="/subasta"
+  current="subasta"
+/>
+<script>
+  import { start } from "../scripts/app/start";
+  start();
+</script>

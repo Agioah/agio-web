@@ -1,0 +1,25 @@
+/* The ready-made lists in the Lists page (prototype only, issue #260). Uses the site's own classes (band, tool, box, pick, seg, cols). */
+.rl-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.rl-side input { width: 100%; }
+.rl-head { font-size: 15px; color: var(--dim); margin-top: 8px; }
+.rl-name { display: grid; gap: 2px; min-width: 0; text-align: left; }
+.rl-sub { font-size: 12px; color: var(--dim); font-weight: 400; }
+.rl-sub .money { color: var(--text); }
+.rl-box { align-content: start; }
+.rl-title { font-size: 26px; }
+.rl-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rl-group { display: grid; gap: 0; }
+.rl-gh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; padding-top: 10px; }
+.rl-gh h3 { color: var(--acc); }
+.rl-gh small { color: var(--dim); font-size: 14px; }
+.rl-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.rl-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; color: var(--dim); font-size: 14px; }
+.rl-meta b { color: var(--text); font-weight: 600; }
+.rl-back-row { display: none; }
+/* Phones: the listing comes first, then the opened list, with a way back to the listing. */
+@media (max-width: 820px) { .rl-back-row { display: flex; } }
+/* Quality colours above the green of the site (common and uncommon are already set). */
+.ic.q3 { border-color: #0070dd; }
+.q3n { color: #6fb0ff; }
+.ic.q4 { border-color: #a335ee; }
+.q4n { color: #c58cf2; }

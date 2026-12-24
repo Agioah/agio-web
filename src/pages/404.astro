@@ -1,0 +1,19 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/index.css";
+---
+
+<Base
+  title="Agio: página no encontrada"
+  description="Esta página no existe. / This page does not exist."
+  path="/404.html"
+  withLanguage={false}
+  view={false}
+>
+  <main class="band">
+    <h1>Página no encontrada</h1>
+    <p>Esta dirección no existe. <a href="/">Volver al inicio</a></p>
+    <h1>Page not found</h1>
+    <p>This address does not exist. <a href="/">Back to the home page</a></p>
+  </main>
+</Base>

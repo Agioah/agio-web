@@ -1,0 +1,23 @@
+/* The error report page (prototype only): one column, the same look as the home.
+   Kept out of site.css so the public build does not change. */
+.rp { display: grid; justify-items: center; gap: 28px; }
+.rp-card { width: min(100%, 600px); display: grid; gap: 22px; }
+.rp-card h1 { font-size: clamp(28px, 4vw, 40px); }
+.rp-form { display: grid; gap: 22px; }
+.rp-fields { display: grid; gap: 22px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.rp-field { display: grid; gap: 8px; }
+.rp-field label { color: var(--text); font-size: 16px; font-weight: 600; }
+.rp-field label .note { font-weight: 400; }
+#rp-text { min-height: 260px; }
+.rp-err { color: var(--bad); font-size: 14px; }
+.rp-note { color: var(--gold); font-size: 14px; }
+.rp-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--dim); }
+.rp-status:empty { display: none; }
+.rp-status:focus, .rp-done:focus { outline: none; }
+.rp-status.rp-offline { color: var(--bad); }
+.rp-status.rp-limit { color: var(--gold); }
+.rp-status.rp-invalid { color: var(--bad); }
+.rp-actions { display: grid; gap: 10px; justify-items: start; }
+.rp-done { display: grid; gap: 14px; justify-items: start; }
+.rp-sim { width: min(100%, 600px); display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 6px; color: var(--dim); font-size: 13px; }
+.rp-sim select { min-height: 36px; font-size: 14px; }

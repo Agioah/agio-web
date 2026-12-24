@@ -1,0 +1,15 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/index.css";
+---
+
+<Base
+  title="Agio: todo tu oro, en un solo addon"
+  description="Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. El addon no envía nada."
+  path="/"
+  current="inicio"
+/>
+<script>
+  import { start } from "../scripts/app/start";
+  start();
+</script>

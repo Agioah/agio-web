@@ -1,0 +1,28 @@
+---
+// The top band of every public page: the brand, the menu (the current page marked) and, except on the 404 page, the language list.
+import Mark from "./Mark.astro";
+import { LANGUAGES, MENU, type PageKey } from "../site";
+
+interface Props {
+  current?: PageKey | "";
+  withLanguage?: boolean;
+}
+
+const { current = "", withLanguage = true } = Astro.props;
+---
+
+<header class="band top">
+  <a class="brand" href="/"><Mark />Agio</a>
+  <nav id="nav" aria-label="Agio">{
+    MENU.map((item) => (
+      <a href={item.href} aria-current={item.key === current ? "page" : undefined}>
+        <span class="l-es">{item.es}</span><span class="l-en">{item.en}</span>
+      </a>
+    ))
+  }</nav>
+  {withLanguage && (
+    <select id="lang" aria-label="Idioma / Language" autocomplete="off">
+      {LANGUAGES.map(([id, name]) => <option value={id}>{name}</option>)}
+    </select>
+  )}
+</header>
