@@ -154,6 +154,7 @@
   };
   // Repaints the wheel, the hex fields, the lightness and the sample window with CSS variables, without a full redraw.
   const paintPicker = () => {
+    paintMark();
     const wheel = $("#wheel");
     if (!wheel) return;
     ensure();
@@ -336,7 +337,7 @@
         ${dl([[L(`Neto tras ${cut}%`, `Net after ${cut}%`), money(price(i, "mkt") * (1 - cut / 100))], [L("Equilibrio", "Break-even"), money(med14 * (1 - cut / 100))]])}</div>`;
   };
 
-  let heroSkin = "noche", mine = store.get("skin", null), style = "all";
+  let heroSkin = (() => { const v = store.get("heroSkin", "noche"); return ALL.some((s) => s.id === v) ? v : "noche"; })(), mine = store.get("skin", null), style = "all";
   mine = (mine && readSkin(code(mine))) || { name: "Mi skin", shape: "redondeada", back: "#1a1626", text: "#f4f0fa", accent: "#f2a65a" };
 
   // ---- Home windows: six illustrations drawn in HTML, in the hero's skin and menu ----
@@ -610,6 +611,15 @@
     },
   };
 
+  // The Agio mark in the header takes the accent of the skin the visitor chose: the hero's dot, or the skin being edited in #skins.
+  // Under 3:1 against the header it would not read, so the site's own accent is used instead.
+  const paintMark = () => {
+    const root = getComputedStyle(document.documentElement);
+    const shell = root.getPropertyValue("--shell").trim(), own = root.getPropertyValue("--acc").trim();
+    const chosen = view === "skins" && mine ? mine.accent : ALL.find((s) => s.id === heroSkin)?.a;
+    const colour = chosen && contrast(chosen, shell) >= 3 ? chosen : own;
+    document.querySelectorAll(".brand-mark").forEach((m) => { m.style.color = colour; });
+  };
   const draw = (keep) => {
     const fresh = view !== lastView;
     lastView = view;
@@ -621,6 +631,7 @@
     $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
     $("#view").innerHTML = PAGES[view]();
+    paintMark();
     setupShow(fresh && view === "inicio");
     if (view === "skins") paintPicker();
     const cup = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1.500a2.500 2.500 0 010 5H17M8 3v2.500M12.500 3v2.500"/></svg>`;
@@ -642,7 +653,7 @@
     if (!b) return;
     const d = b.dataset;
     if (d.lang) { lang = d.lang; store.set("lang", lang); draw(); }
-    else if (d.skin) { heroSkin = d.skin; $("#heroWnd").innerHTML = wnd(ALL.find((s) => s.id === heroSkin)); $("#showWins").innerHTML = showItems(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
+    else if (d.skin) { heroSkin = d.skin; $("#heroWnd").innerHTML = wnd(ALL.find((s) => s.id === heroSkin)); $("#showWins").innerHTML = showItems(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
     else if (d.list) { cur = +d.list; query = ""; draw(); }
     else if (d.add) { addTo(+d.add); query = ""; draw(); $("#search")?.focus(); }
     else if (d.del) { drop(lists[cur], +d.del); save(); draw(); }
