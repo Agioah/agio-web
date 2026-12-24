@@ -254,7 +254,7 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .ex-res .ic { width: 22px; height: 22px; padding: 3px; border-width: 1.5px; }
 .ex-none { grid-column: 1 / -1; color: var(--d); }
 .ex-lang-line { margin: 0; font-size: 15px; color: var(--t); }
-.ex-sample { font-size: 13px; }
+.ex-sample, .hero .ex-sample { font-size: 13px; }
 .fm { display: grid; gap: 4px; padding: 4px 0; }
 .fm-v { display: flex; align-items: baseline; gap: 0; font: 800 30px Manrope, Inter, sans-serif; color: var(--a); }
 .fm-v > i { font-style: normal; font-size: 14px; color: var(--d); margin: 0 8px 0 2px; }
@@ -265,7 +265,7 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .tt-name { font-weight: 700; }
 .tt-l { display: flex; justify-content: space-between; gap: 28px; font-size: 14px; color: var(--d); }
 .tt-l b { color: var(--t); font-weight: 600; white-space: nowrap; }
-.flow { padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(0, 1.35fr) minmax(0, 1.4fr) minmax(0, 1.3fr); align-items: stretch; }
+.flow { padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.45fr); align-items: stretch; }
 .fl-side { position: relative; min-width: 0; }
 .fl-p2 .tt { width: 100%; min-width: 0; }
 .fl-p2 .tt-l { gap: 14px; }
