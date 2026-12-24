@@ -14,7 +14,7 @@ const OUT = join(
 );
 const SOURCE = "https://agioah.com/data/";
 const INDEX_VERSION = 1;
-const FILE_NAME = /^(items|prices-[a-z-]+)-[0-9a-f]{10}\.json$/;
+const FILE_NAME = /^(items|prices-[a-z_-]+)-[0-9a-f]{10}\.json$/;
 const PARALLEL = 6;
 const TIMEOUT_MS = 20_000;
 
