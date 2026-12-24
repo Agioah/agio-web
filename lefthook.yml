@@ -1,0 +1,16 @@
+# Git hooks, installed by `mise run install`. CI does not run them: CI runs `mise run check` and `mise run check:history`.
+# The commands run through mise, so the tools of mise.toml are used.
+pre-commit:
+  parallel: true
+  commands:
+    gitleaks:
+      run: mise exec -- gitleaks git --pre-commit --staged --redact --no-banner
+    prettier:
+      glob: "*.{md,json,yml,yaml,mjs}"
+      run: mise exec -- pnpm exec prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+commit-msg:
+  commands:
+    commitlint:
+      run: mise exec -- pnpm exec commitlint --edit {1}
