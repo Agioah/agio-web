@@ -1,4 +1,14 @@
-# Agio website
+<p align="center">
+  <a href="https://agioah.com"><img src="../public/favicon.svg" alt="The Agio mark" width="96" height="96"></a>
+</p>
+
+<h1 align="center">Agio website</h1>
+
+<p align="center">
+  <a href="https://github.com/Agioah/agio-web/actions/workflows/ci.yml"><img src="https://github.com/Agioah/agio-web/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Agioah/agio-web/actions/workflows/codeql.yml"><img src="https://github.com/Agioah/agio-web/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-dca77f" alt="MIT license"></a>
+</p>
 
 The website of [Agio](https://agioah.com), an Auction House and accounting addon for World of Warcraft: Forever. It
 shows public price data for the items of the game, lists to copy into the addon, the auction page and the skins of

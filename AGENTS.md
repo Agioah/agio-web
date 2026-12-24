@@ -16,7 +16,7 @@ contribute, security, conduct) go in `.github/`. `.claude/CLAUDE.md` only import
 - `src/data/`: sample data and the icon sheet plan. `src/config/`: the site's settings (address, menu, languages).
 - `public/`: files served as they are (`_headers`, favicon, `og.png`, `robots.txt`, `licenses/`). `public/data/` (prices)
   and `public/icons/` (icon sheets) are generated and git-ignored.
-- `scripts/`: Node tools, by job: `catalogue/` (item names), `prices/` (price files), `icons/` (icon sheets), `checks/`.
+- `scripts/`: Node tools, by job: `catalogue/` (item names), `prices/` (make or copy the price files), `icons/` (icon sheets), `checks/`.
 - `docs/`: the README, `deploy.md`, `issue-triage.md`, `trademarks.md`.
 
 Import a module of another folder with the `@/` alias (`@/scripts/lib/money`), and one of the same folder with `./`. A unit
@@ -62,8 +62,9 @@ mise run deploy         # publish agioah.com: only with the owner's approval, se
 - Track the work in issues (`Agioah/agio-web`). A pull request that resolves an issue says `Closes #N`.
 - The issue triage agent is only designed, in `docs/issue-triage.md`. Do not add a workflow that needs an API key.
 
-## Checks in CI
+## Checks and publishing in GitHub
 
 `.github/workflows/ci.yml` runs `mise run install`, `mise run check`, `mise run build` and `mise run check:history`. It
-passes without `public/data/` and `public/icons/`, which are not in git. CodeQL and the dependency review run only when
-the repository is public (`.github/workflows/codeql.yml`, `dependency-review.yml`).
+passes without `public/data/` and `public/icons/`, which are not in git. CodeQL and the dependency review also run on each
+pull request (`codeql.yml`, `dependency-review.yml`). `publish.yml` publishes the site after a merge, once the owner
+approves it: see `docs/deploy.md`.

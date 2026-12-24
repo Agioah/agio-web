@@ -1,0 +1,50 @@
+name: Publish
+
+# Publishes agioah.com. A merge into main starts it, and it waits for the owner's approval in the `production`
+# environment before anything runs. The variable PUBLISH_ENABLED of the repository is the switch.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish agioah.com
+    if: vars.PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://agioah.com
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up mise
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+
+      - name: Install dependencies
+        run: mise run install
+
+      # Neither is in git: the prices come from the live website, the icon sheets from the public icon address.
+      - name: Bring the prices and the icon sheets
+        run: mise run data:live && mise run check:ready
+
+      - name: Check and build
+        run: mise run check
+
+      # The only step that sees the Cloudflare token.
+      - name: Publish to Cloudflare
+        run: pnpm exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
