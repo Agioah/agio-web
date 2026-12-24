@@ -1,0 +1,45 @@
+/* The ready-made lists page (prototype only, issue #260). Uses the site's own classes (band, tool, head, seg, box, cols) and its colours. */
+.rl-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rl-bar { display: grid; gap: 12px; }
+.rl-bar input { max-width: 520px; }
+.rl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rl-chips button[aria-pressed="true"] { background: var(--raised); color: var(--text); border-color: var(--acc); }
+.rl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.rl-card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+.rl-card:hover { border-color: var(--acc); }
+.rl-card h2 { font-size: 19px; }
+.rl-card h2 a { color: var(--text); text-decoration: none; }
+.rl-card h2 a::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.rl-card p { margin: 0; }
+.rl-badge { justify-self: start; font-size: 12px; font-weight: 600; color: var(--good); border: 1px solid var(--good); border-radius: 99px; padding: 2px 10px; }
+.rl-icons { display: flex; flex-wrap: wrap; gap: 6px; }
+.rl-icons .ic { width: 28px; height: 28px; }
+.rl-cost { font-size: 15px; }
+.rl-cost .money { font-weight: 600; }
+.back { font-size: 14px; }
+.rl-col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.rl-group { gap: 0; }
+.rl-gh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; padding-bottom: 6px; }
+.rl-gh h3 { color: var(--acc); }
+.rl-gh small { color: var(--dim); font-size: 14px; }
+.rl-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.rl-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; color: var(--dim); font-size: 14px; }
+.rl-meta b { color: var(--text); font-weight: 600; }
+.rl-act { align-content: start; }
+.rl-act .note { margin: 0; }
+.rl-act #rl-msg { margin: 0; color: var(--good); font-size: 14px; }
+.rl-text { min-height: 180px; font: 13px/1.4 ui-monospace, Consolas, monospace; }
+/* Quality colours above the green of the site (common and uncommon are already set). */
+.ic.q3 { border-color: #0070dd; }
+.q3n { color: #6fb0ff; }
+.ic.q4 { border-color: #a335ee; }
+.q4n { color: #c58cf2; }
+/* Phones: two cards per row, so the gallery does not scroll for its own sake. */
+@media (max-width: 560px) {
+  .rl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rl-card { padding: 10px; gap: 8px; }
+  .rl-card h2 { font-size: 15px; }
+  .rl-icons { gap: 3px; }
+  .rl-icons .ic { width: 20px; height: 20px; padding: 2px; }
+  .rl-cost { font-size: 13px; }
+}
