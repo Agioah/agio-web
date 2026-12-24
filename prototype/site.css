@@ -269,6 +269,12 @@ details p { padding-bottom: 16px; }
 .look { position: sticky; top: calc(var(--top, 84px) + 12px); display: grid; gap: 14px; align-self: start; }
 .look .box { position: static; }
 @media (min-width: 1001px) and (max-height: 800px) { .wheel { width: 210px; height: 210px; } }
+.list-head { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.list-head > .grow { flex: 1 1 220px; }
+.list-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.list-acts .del { color: var(--dim); }
+.list-acts .del svg { flex: none; }
+@media (max-width: 640px) { .list-acts .lbl { display: none; } }
 .box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: grid; gap: 14px; }
 .pick { display: grid; gap: 4px; }
 .pick button { justify-content: space-between; background: none; border-color: transparent; font-weight: 500; text-align: left; }
