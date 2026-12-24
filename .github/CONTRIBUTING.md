@@ -25,7 +25,7 @@ and an issue or a pull request that asks for it is kept open for the owner.
 
 ## Rules
 
-- Open a pull request against `main`, in a branch of its own, one change per pull request.
+- Open a pull request against `dev`, in a branch of its own, one change per pull request.
 - Commits and pull requests in English, following Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, ...). The
   commit-msg hook checks the message.
 - The pre-commit hook scans the staged files for secrets and formats the files that prettier covers.

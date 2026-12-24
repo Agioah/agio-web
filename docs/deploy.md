@@ -1,9 +1,9 @@
 # Deploy
 
 agioah.com is static files in `dist/`, built by Astro and served by Cloudflare through the Worker `agio-site`
-(`wrangler.jsonc`). The production branch is `main`. There are two ways to publish, and both are the owner's:
+(`wrangler.jsonc`). The production branch is `prod`. There are two ways to publish, and both are the owner's:
 
-- the approval button of the `Publish` workflow, after a merge into `main`;
+- the approval button of the `Publish` workflow, after a merge into `prod`;
 - `mise run deploy` on the owner's machine. It runs `check:ready`, then `check`, then `wrangler deploy`.
 
 `check:ready` refuses to publish while one of the two folders that are not in git is missing:
@@ -17,7 +17,7 @@ Nothing from those two folders is committed, and it must stay that way.
 
 ## The Publish workflow
 
-`.github/workflows/publish.yml` starts when a pull request is merged into `main`, or by hand from the Actions tab.
+`.github/workflows/publish.yml` starts when a pull request is merged into `prod`, or by hand from the Actions tab.
 
 1. It waits in the `production` environment until the owner approves it. Nothing runs before that.
 2. It copies the prices the live website serves (`mise run data:live`) and downloads the icon sheets.
@@ -35,8 +35,12 @@ The workflow does not make new prices: it keeps the ones already online. New pri
 
 ## Who can change what
 
-- `main` changes only through a pull request, with the `Check` job green, the approval of the code owner
-  (`.github/CODEOWNERS`) and every conversation resolved. A force push or a delete is refused.
+- `dev` is the default branch: every change arrives there by pull request, squashed into one commit.
+- `prod` is what agioah.com serves. It changes only through a pull request from `dev`, merged with a merge commit (a
+  squash would make the two branches differ and the next release conflict).
+- Both change only through a pull request, with the `Check` job green, the approval of the code owner
+  (`.github/CODEOWNERS`) and every conversation resolved. A force push or a delete is refused. GitHub lets nobody approve
+  their own pull request, so the owner merges theirs with the bypass option.
 - Only the owner has write access to the repository, so only the owner approves, merges, tags and publishes. Anybody can
   propose a change from a fork; its workflows wait for the owner's approval, with a read-only token and no secrets.
 - Workflows use only GitHub's own actions and `jdx/mise-action`, pinned to a commit.
