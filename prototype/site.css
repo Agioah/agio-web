@@ -118,7 +118,7 @@ details p { padding-bottom: 16px; }
 .head > div:first-child { display: grid; gap: 8px; }
 .head h1 { font-size: clamp(28px, 4vw, 40px); }
 .cols { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
-.cols.right { grid-template-columns: minmax(0, 1fr) 350px; }
+.cols.right { grid-template-columns: minmax(0, 1fr) 380px; }
 .box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: grid; gap: 14px; }
 .pick { display: grid; gap: 4px; }
 .pick button { justify-content: space-between; background: none; border-color: transparent; font-weight: 500; text-align: left; }
@@ -155,6 +155,29 @@ dl { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 0; }
 dt { color: var(--dim); }
 dd { margin: 0; text-align: right; }
 .chart { width: 100%; height: 200px; display: block; }
+/* Skin colours: the wheel, its three dots, the hex fields and the palettes. */
+.pk { display: grid; gap: 14px; }
+.pk-top { display: flex; gap: 16px; align-items: center; }
+.pk-side { display: grid; gap: 12px; flex: 1; min-width: 0; align-content: start; }
+.wheel { position: relative; width: 230px; height: 230px; flex: none; border-radius: 50%; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; background: radial-gradient(closest-side, hsl(0 0% 50%), hsl(0 0% 50% / 0)), conic-gradient(hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%)); box-shadow: 0 0 0 1px var(--line); }
+.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.links line { stroke: #ffffffb0; stroke-width: 1.2; }
+.dot { position: absolute; width: 24px; height: 24px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 0 0 1px #0009, 0 2px 8px #0006; cursor: grab; touch-action: none; }
+.dot.big { width: 32px; height: 32px; }
+.dot.on { box-shadow: 0 0 0 2px var(--gold), 0 0 0 3px #0009, 0 2px 8px #0006; }
+.dot:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.hexes { display: grid; gap: 10px; }
+.hx { font-size: 13px; gap: 4px; }
+.hx input { min-height: 38px; padding: 6px 10px; font: 14px ui-monospace, Consolas, monospace; }
+.hx input.bad, .hx input[aria-invalid="true"] { border-color: var(--bad); color: var(--bad); }
+.lum { display: flex; align-items: center; gap: 12px; }
+.lum input { width: 100%; min-height: 24px; padding: 0; border: 0; background: none; accent-color: var(--acc); }
+.lum output { min-width: 46px; text-align: right; color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; }
+.pals { display: flex; flex-wrap: wrap; gap: 6px; }
+.pal { min-height: 38px; padding: 4px 10px; gap: 4px; font-size: 13px; font-weight: 500; }
+.pal i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #ffffff40; flex: none; }
+.pal i + i { margin-left: 1px; }
+.pal i:last-of-type { margin-right: 4px; }
 .ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); padding-top: 4px; }
 
 /* Browse auctions: the layout of the addon's window, categories and items on the left, the price panel on the right. */
@@ -256,4 +279,7 @@ footer { background: var(--shell); border-top: 1px solid var(--line); display: f
   .wnav.side svg { display: none; }
   .wnav.tabs span { padding: 0 8px; font-size: 12px; }
   .shapes button { padding: 6px 4px; font-size: 13px; }
+  .pk-top { flex-direction: column; align-items: stretch; }
+  .wheel { align-self: center; }
+  .hexes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

@@ -78,6 +78,157 @@
     return `<div class="wnd" data-shape="${s.shape}" data-menu="${navPos}" style="${vars(s)}"><b><i class="lg">A</i>${L("Casa de subastas", "Auction House")}</b><div class="wbody">${navPos === "tabs" ? "" : nav(navPos)}<div class="wmain"><div class="in"><div class="pn">${rows}</div><div class="pn"><div class="ln"><b>${esc(ITEMS[0][lang])}</b><span class="d">${L("7 días", "7 days")}</span></div><svg class="wchart" viewBox="0 0 300 74" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9 V74 H0 Z" fill="var(--a)" opacity=".12"/><path d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9" fill="none" stroke="var(--a)" stroke-width="2"/><path d="M0 52 40 46 80 58 120 49 160 61 200 50 250 64 300 57" fill="none" stroke="var(--g)" stroke-width="2"/></svg>${offers}</div></div>${navPos === "tabs" ? nav("tabs") : ""}</div></div></div>`;
   };
   const dots = (list, on) => `<div class="dots">${list.map((s) => `<button type="button" class="dot" data-skin="${s.id}" style="${vars(s)}" aria-pressed="${s.id === on}" aria-label="${esc(s.name)}" title="${esc(s.name)}"><i></i></button>`).join("")}</div>`;
+  // ---- Skin colours: a wheel (angle = hue, distance = saturation), three dots, palettes, hex fields ----
+  // The three colours are kept as hsl floats so that a full turn comes back to the same colours. Greys keep their last hue.
+  const KEYS = ["back", "text", "accent"];
+  const keyName = (k) => ({ back: L("Fondo", "Background"), text: L("Texto", "Text"), accent: L("Acento", "Accent") })[k];
+  const PALETTES = [
+    ["pastel", "Pastel", "Pastel", ["#fbf3ec", "#3a2f4a", "#c4628a"]],
+    ["wave", "Wave", "Wave", ["#0b2a3c", "#e6f6ff", "#2ec4d6"]],
+    ["cyberpunk", "Cyberpunk", "Cyberpunk", ["#0d0221", "#f5f0ff", "#ff2e88"]],
+    ["forest", "Bosque", "Forest", ["#1b2a1f", "#e8f0dc", "#9bcf6a"]],
+    ["sunset", "Atardecer", "Sunset", ["#2a1830", "#fbe9dc", "#ff8a4c"]],
+    ["ice", "Hielo", "Ice", ["#e9f3fa", "#14283a", "#2a7fc1"]],
+    ["wine", "Vino", "Wine", ["#2b0f17", "#f7e6e9", "#e07a8a"]],
+    ["mono", "Monocromo", "Monochrome", ["#151515", "#f2f2f2", "#bdbdbd"]],
+  ];
+  let col = null, active = "accent", colMode = "together", wheelDrag = null;
+  let hues = store.get("skinHues", {});
+  const rad = (d) => (d * Math.PI) / 180;
+  const wrap = (h) => ((h % 360) + 360) % 360;
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  const toHsl = (c, prev = 0) => {
+    const [r, g, b] = rgb(c).map((x) => x / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (d < 1e-9) return { h: prev, s: 0, l };
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: wrap(h * 60), s, l };
+  };
+  const toHex = ({ h, s, l }) => {
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return hex([(r + m) * 255, (g + m) * 255, (b + m) * 255]);
+  };
+  // Takes the colours of the skin in mine (after a load, an import or an edit) and keeps the hue of greys.
+  const ensure = () => {
+    col = col || {};
+    for (const k of KEYS) if (!col[k] || toHex(col[k]) !== mine[k]) col[k] = toHsl(mine[k], col[k]?.h ?? hues[k] ?? 0);
+    sync();
+  };
+  const sync = () => { for (const k of KEYS) mine[k] = toHex(col[k]); };
+  const okPair = () => contrast(mine.text, build(mine).p2) >= 4.5 && contrast(mine.accent, mine.back) >= 3;
+  const nudge = (k, d) => { col[k].l = clamp01(col[k].l + d); mine[k] = toHex(col[k]); };
+  // Together mode: when a pair fails, the text (then the accent) moves away from the background; if that is not enough,
+  // the background moves the other way. Colours that already pass are not touched.
+  const enforce = () => {
+    if (okPair()) return;
+    const dir = lum(mine.back) > 0.3 ? -1 : 1;
+    for (let i = 0; i < 100 && contrast(mine.text, build(mine).p2) < 4.5; i++) nudge("text", dir * 0.01);
+    for (let i = 0; i < 100 && contrast(mine.accent, mine.back) < 3; i++) nudge("accent", dir * 0.01);
+    for (let i = 0; i < 100 && !okPair(); i++) nudge("back", -dir * 0.01);
+  };
+  // Moves the colour of dot k to hue h and saturation s. Together: the other two turn by the same angle and their
+  // saturations scale by the same factor. keepHue: a pointer at the centre does not change the hue.
+  const moveTo = (k, h, s, keepHue) => {
+    const a = col[k], target = clamp01(s), h2 = keepHue && target < 0.02 ? a.h : wrap(h);
+    const together = colMode === "together";
+    const dh = wrap(h2 - a.h + 180) - 180, f = a.s > 0.02 ? target / a.s : null;
+    if (together) for (const q of KEYS) if (q !== k) {
+      col[q].h = wrap(col[q].h + dh);
+      col[q].s = clamp01(f !== null ? col[q].s * f : col[q].s + (target - a.s));
+    }
+    a.h = h2; a.s = target;
+    sync();
+    if (together) enforce();
+    sync();
+  };
+  const pointToHs = (wheel, e) => {
+    const r = wheel.getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
+    return { h: wrap((Math.atan2(x, -y) * 180) / Math.PI), s: clamp01(Math.hypot(x, y) / (r.width * 0.42)) };
+  };
+  const dotAt = (k) => ({ x: 50 + 42 * col[k].s * Math.sin(rad(col[k].h)), y: 50 - 42 * col[k].s * Math.cos(rad(col[k].h)) });
+  const saveSkin = () => {
+    hues = Object.fromEntries(KEYS.map((k) => [k, col[k].h]));
+    store.set("skin", mine);
+    store.set("skinHues", hues);
+  };
+  // Repaints the wheel, the hex fields, the lightness and the sample window with CSS variables, without a full redraw.
+  const paintPicker = () => {
+    const wheel = $("#wheel");
+    if (!wheel) return;
+    ensure();
+    const s = build(mine), win = $("#skinWnd .wnd");
+    if (win) for (const k of ["b", "p", "p2", "t", "d", "a", "o", "g"]) win.style.setProperty(`--${k}`, s[k]);
+    for (const k of KEYS) {
+      const d = wheel.querySelector(`[data-dot="${k}"]`), p = dotAt(k);
+      d.style.left = `${p.x}%`;
+      d.style.top = `${p.y}%`;
+      d.style.background = mine[k];
+      d.classList.toggle("on", k === active);
+      d.setAttribute("aria-valuenow", Math.round(col[k].h));
+      d.setAttribute("aria-valuetext", L(`Tono ${Math.round(col[k].h)}°, saturación ${Math.round(col[k].s * 100)} %`, `Hue ${Math.round(col[k].h)}°, saturation ${Math.round(col[k].s * 100)}%`));
+      const field = $(`[data-hex="${k}"]`);
+      if (field && document.activeElement !== field) field.value = mine[k];
+    }
+    const pts = KEYS.map(dotAt), pairs = [[0, 1], [1, 2], [2, 0]];
+    wheel.querySelectorAll("line").forEach((ln, i) => {
+      const [a, b] = pairs[i];
+      ln.setAttribute("x1", pts[a].x * 2.3); ln.setAttribute("y1", pts[a].y * 2.3);
+      ln.setAttribute("x2", pts[b].x * 2.3); ln.setAttribute("y2", pts[b].y * 2.3);
+    });
+    const lum2 = $("#skL"), out = $("#skLv"), pct = Math.round(col[active].l * 100);
+    if (lum2 && document.activeElement !== lum2) lum2.value = pct;
+    if (out) out.textContent = `${pct} %`;
+    document.querySelectorAll("[data-colmode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.colmode === colMode)));
+    const good = okPair(), msg = $("#skOk");
+    if (msg) {
+      msg.className = good ? "good" : "bad";
+      msg.textContent = good ? L("Se lee bien.", "Easy to read.") : L("Cuesta leerla: separa más el fondo del texto o del acento.", "Hard to read: move the background away from the text or the accent.");
+    }
+  };
+  const applyColours = (list) => {
+    ensure();
+    KEYS.forEach((k, i) => { col[k] = toHsl(list[i], col[k].h); });
+    sync();
+    saveSkin();
+    paintPicker();
+  };
+  const randomColours = () => {
+    ensure();
+    const r = Math.random, bl = 0.08 + r() * 0.87;
+    col.back = { h: r() * 360, s: 0.1 + r() * 0.5, l: bl };
+    col.text = { h: r() * 360, s: 0.05 + r() * 0.3, l: bl < 0.5 ? 0.92 : 0.12 };
+    col.accent = { h: r() * 360, s: 0.5 + r() * 0.45, l: 0.35 + r() * 0.3 };
+    sync();
+    enforce();
+    sync();
+    saveSkin();
+    paintPicker();
+  };
+  // A typed colour: #rrggbb with or without the #. An invalid value changes nothing.
+  const typeHex = (k, v) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(v.trim());
+    if (!m) return false;
+    ensure();
+    col[k] = toHsl(`#${m[1].toLowerCase()}`, col[k].h);
+    sync();
+    saveSkin();
+    return true;
+  };
+  const colourPicker = () => `<div class="pk">
+          <div class="pk-top">
+            <div class="wheel" id="wheel">
+              <svg class="links" viewBox="0 0 230 230" aria-hidden="true"><line/><line/><line/></svg>
+              ${KEYS.map((k) => `<div class="dot${k === "accent" ? " big" : ""}" data-dot="${k}" role="slider" tabindex="0" aria-label="${keyName(k)}" aria-valuemin="0" aria-valuemax="360"></div>`).join("")}
+            </div>
+            <div class="pk-side">
+              <div class="hexes">${KEYS.map((k) => `<label class="hx">${keyName(k)}<input data-hex="${k}" maxlength="7" spellcheck="false" autocomplete="off"></label>`).join("")}</div>
+            </div>
+          </div>
+          <div class="seg wide" role="group" aria-label="${L("Modo", "Mode")}"><button type="button" data-colmode="together" aria-pressed="true">${L("Juntos", "Together")}</button><button type="button" data-colmode="one" aria-pressed="false">${L("Uno a uno", "One by one")}</button></div>
+          <label class="lum">${L("Claridad", "Lightness")}<input id="skL" type="range" min="0" max="100" step="1" aria-label="${L("Claridad del color elegido", "Lightness of the chosen colour")}"><output id="skLv"></output></label>
+          <div class="pals" role="group" aria-label="${L("Paletas", "Palettes")}">${PALETTES.map(([id, es, en, cs]) => `<button type="button" class="pal" data-pal="${id}">${cs.map((c) => `<i style="background:${c}"></i>`).join("")}${L(es, en)}</button>`).join("")}<button type="button" class="pal" data-pal="random">${L("Al azar", "Random")}</button></div>
+        </div>`;
 
   // ---- Lists ----
   // A list holds named groups, and every item is in one of them (owner, 2026-12-23). No amount and no maximum price.
@@ -243,7 +394,8 @@
           <div class="panel" id="detail">${pricePanel(itemOf(picked))}</div></div></section>`,
 
     skins: () => {
-      const s = build(mine), c1 = contrast(mine.text, s.p2), c2 = contrast(mine.accent, mine.back), ok = c1 >= 4.5 && c2 >= 3;
+      ensure();
+      const s = build(mine);
       const shown = ALL.filter((x) => style === "all" || x.shape === style);
       const card = (x) => `<div style="${vars(x)}"><div class="mini" data-shape="${x.shape}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i><i></i></span><span><i></i><i class="g"></i><i class="a"></i></span></div><div class="row"><h3 style="margin-right:auto">${esc(x.name)}</h3><button type="button" data-copyskin="${x.id}">${L("Copiar", "Copy")}</button><button class="quiet" type="button" data-edit="${x.id}">${L("Editar", "Edit")}</button></div></div>`;
       const inside = shown.filter((x) => BUILT_IN.includes(x.id)), more = shown.filter((x) => !BUILT_IN.includes(x.id));
@@ -252,8 +404,8 @@
           <div class="shapes" role="group" aria-label="${L("Forma", "Shape")}">${Object.keys(RADIUS).map((k) => `<button type="button" data-shape="${k}" aria-pressed="${k === mine.shape}" style="${vars({ ...s, shape: k })}"><span class="mini" data-shape="${k}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i></span><span><i class="g"></i><i class="a"></i></span></span>${shapeName(k)}</button>`).join("")}</div>
           ${menuRow()}
           <p class="note">${{ sobria: L("Título al centro, logo redondo y esquinas pequeñas.", "Centred title, round logo and small corners."), recta: L("Título en mayúsculas a la izquierda, filas bajas y sin curvas.", "Title in capitals at the left, low rows and no curves."), redondeada: L("Título grande a la izquierda, otra letra, filas altas y esquinas amplias.", "Large title at the left, another font, tall rows and wide corners.") }[mine.shape]}</p>
-          ${[["back", L("Fondo", "Background")], ["text", L("Texto", "Text")], ["accent", L("Acento", "Accent")]].map(([k, n]) => `<label for="sk-${k}" style="display:flex;align-items:center;gap:12px"><input id="sk-${k}" data-col="${k}" type="color" value="${mine[k]}">${n}</label>`).join("")}
-          <p id="skOk" class="${ok ? "good" : "bad"}">${ok ? L("Se lee bien.", "Easy to read.") : L("Cuesta leerla: separa más el fondo del texto o del acento.", "Hard to read: move the background away from the text or the accent.")}</p>
+          ${colourPicker()}
+          <p id="skOk"></p>
           <button class="main" type="button" data-do="skcopy">${L("Copiar para Agio", "Copy for Agio")}</button>
           <details><summary>${L("Importar una skin", "Import a skin")}</summary><label for="skText">${L("Pega su texto", "Paste its text")}<textarea id="skText" spellcheck="false"></textarea></label><p><button type="button" data-do="skimport" style="margin-top:10px">${L("Importar", "Import")}</button></p></details></div></div></section>
         <section class="band feat"><div class="head"><h2>${L("Colección de Agio", "The Agio collection")}</h2><div class="seg" role="group" aria-label="${L("Forma", "Shape")}">${["all", ...Object.keys(RADIUS)].map((k) => `<button type="button" data-style="${k}" aria-pressed="${k === style}" style="padding-inline:10px">${k === "all" ? L("Todas", "All") : shapeName(k)}</button>`).join("")}</div></div>
@@ -271,6 +423,7 @@
     $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
     $("#view").innerHTML = PAGES[view]();
+    if (view === "skins") paintPicker();
     const cup = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1.500a2.500 2.500 0 010 5H17M8 3v2.500M12.500 3v2.500"/></svg>`;
     $("#coffee").innerHTML = `${cup}<span>${L("Invítame un café", "Buy me a coffee")}</span>`;
     $("#foot").innerHTML = `<div class="give"><p>${L("Agio es gratis. Si te sirve, puedes apoyarlo con lo que quieras en Ko-fi; no desbloquea nada.", "Agio is free. If it helps you, you can support it with any amount on Ko-fi; it unlocks nothing.")}</p><button class="main" type="button" data-do="coffee">${cup}${L("Invítame un café", "Buy me a coffee")}</button></div><p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("Prototipo: precios y ofertas inventados", "Prototype: invented prices and offers")} · © ${new Date().getFullYear()} Agio</p>`;
@@ -305,6 +458,8 @@
     else if (d.line) { if (!hiddenLines.delete(d.line)) hiddenLines.add(d.line); draw(); $(`[data-line="${d.line}"]`).focus(); }
     else if (d.shape) { mine.shape = d.shape; store.set("skin", mine); draw(); }
     else if (d.nav) { navPos = d.nav; store.set("nav", navPos); draw(); $(`[data-nav="${navPos}"]`).focus(); }
+    else if (d.colmode) { colMode = d.colmode; paintPicker(); }
+    else if (d.pal) { if (d.pal === "random") randomColours(); else applyColours(PALETTES.find((x) => x[0] === d.pal)[3]); }
     else if (d.style) { style = d.style; const y = scrollY; draw(); scrollTo(0, y); }
     else if (d.copyskin) { const s = ALL.find((x) => x.id === d.copyskin); copy(code(fromSkin(s)), L(`«${s.name}» copiada. Pégala en Agio.`, `“${s.name}” copied. Paste it into Agio.`)); }
     else if (d.edit) { mine = fromSkin(ALL.find((x) => x.id === d.edit)); store.set("skin", mine); draw(); scrollTo(0, 0); }
@@ -333,13 +488,15 @@
     else if (t.id === "range") { range = +t.value; draw(true); }
     else if (d.group) { lists[cur].groups[d.group].name = t.value; save(); }
     else if (t.id === "skName") { mine.name = t.value; store.set("skin", mine); }
-    else if (d.col) { mine[d.col] = t.value; store.set("skin", mine); $("#skinWnd").innerHTML = wnd(build(mine)); }
+    else if (t.id === "skL") { ensure(); col[active].l = t.value / 100; sync(); if (colMode === "together") enforce(); sync(); paintPicker(); }
+    else if (d.hex) { if (typeHex(d.hex, t.value)) { t.removeAttribute("aria-invalid"); t.classList.remove("bad"); paintPicker(); } else { t.setAttribute("aria-invalid", "true"); t.classList.add("bad"); } }
   });
   // The colour window stays open while it is dragged: the readability line is redrawn when the choice ends.
   document.addEventListener("change", (e) => {
     const d = e.target.dataset;
     // A group's name needs no new drawing: one here would swallow the click that ended the typing.
-    if (d.col) draw(true);
+    if (e.target.id === "skL") saveSkin();
+    if (d.hex) { e.target.value = mine[d.hex]; e.target.removeAttribute("aria-invalid"); e.target.classList.remove("bad"); }
   });
   // Items change group by dragging, as in the addon: the whole group under the pointer lights up and takes the item.
   // The mouse drags after a few pixels; a finger holds the row first, so that the page still scrolls.
@@ -393,6 +550,44 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") letGo(false); });
   document.addEventListener("touchmove", (e) => { if (drag?.ghost) e.preventDefault(); }, { passive: false });
   document.addEventListener("contextmenu", (e) => { if (drag) e.preventDefault(); });
-  addEventListener("hashchange", route);
+  // The wheel: a drag keeps the pointer (capture) and only repaints; the colours are saved when the drag ends.
+  document.addEventListener("pointerdown", (e) => {
+    const wheel = e.target.closest("#wheel");
+    if (!wheel || e.button !== 0) return;
+    const dot = e.target.closest("[data-dot]");
+    if (dot) { active = dot.dataset.dot; dot.focus({ preventScroll: true }); }
+    ensure();
+    wheelDrag = { id: e.pointerId, wheel };
+    try { wheel.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer cannot be captured; the drag still follows the page */ }
+    const p = pointToHs(wheel, e);
+    moveTo(active, p.h, p.s, true);
+    paintPicker();
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!wheelDrag || e.pointerId !== wheelDrag.id) return;
+    const p = pointToHs(wheelDrag.wheel, e);
+    moveTo(active, p.h, p.s, true);
+    paintPicker();
+  });
+  const endWheel = (e) => { if (wheelDrag && e.pointerId === wheelDrag.id) { wheelDrag = null; saveSkin(); } };
+  document.addEventListener("pointerup", endWheel);
+  document.addEventListener("pointercancel", endWheel);
+  // Keyboard on a dot: left and right turn the hue, up and down change the saturation.
+  document.addEventListener("keydown", (e) => {
+    const dot = e.target.closest?.("[data-dot]");
+    const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 0.03], ArrowDown: [0, -0.03] }[e.key];
+    if (!dot || !step) return;
+    e.preventDefault();
+    ensure();
+    active = dot.dataset.dot;
+    const a = col[active];
+    moveTo(active, a.h + step[0], clamp01(a.s + step[1]), false);
+    saveSkin();
+    paintPicker();
+  });
+  document.addEventListener("focusin", (e) => {
+    const dot = e.target.closest?.("[data-dot]");
+    if (dot && active !== dot.dataset.dot) { active = dot.dataset.dot; paintPicker(); }
+  });  addEventListener("hashchange", route);
   route();
 }
