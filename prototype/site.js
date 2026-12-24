@@ -402,10 +402,9 @@
       const card = (x) => `<div style="${vars(x)}"><div class="mini" data-shape="${x.shape}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i><i></i></span><span><i></i><i class="g"></i><i class="a"></i></span></div><div class="row"><h3 style="margin-right:auto">${esc(x.name)}</h3><button type="button" data-copyskin="${x.id}">${L("Copiar", "Copy")}</button><button class="quiet" type="button" data-edit="${x.id}">${L("Editar", "Edit")}</button></div></div>`;
       const inside = shown.filter((x) => BUILT_IN.includes(x.id)), more = shown.filter((x) => !BUILT_IN.includes(x.id));
       return `<section class="band tool"><div class="head"><div><h1>Skins</h1><p>${L("Elige tres colores y una forma. Copia el texto y pégalo en Configuración > Apariencia.", "Choose three colours and a shape. Copy the text and paste it in Settings > Appearance.")}</p></div></div>
-        <div class="cols right"><div id="skinWnd">${wnd(s)}</div><div class="box"><label for="skName">${L("Nombre", "Name")}<input id="skName" maxlength="30" value="${esc(mine.name)}"></label>
+        <div class="cols right"><div class="look"><div id="skinWnd">${wnd(s)}</div><div class="box">${menuRow()}</div></div><div class="box"><label for="skName">${L("Nombre", "Name")}<input id="skName" maxlength="30" value="${esc(mine.name)}"></label>
           <div class="shapes" role="group" aria-label="${L("Forma", "Shape")}">${Object.keys(RADIUS).map((k) => `<button type="button" data-shape="${k}" aria-pressed="${k === mine.shape}" style="${vars({ ...s, shape: k })}"><span class="mini" data-shape="${k}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i></span><span><i class="g"></i><i class="a"></i></span></span>${shapeName(k)}</button>`).join("")}</div>
-          ${menuRow()}
-          <p class="note">${{ sobria: L("Título al centro, logo redondo y esquinas pequeñas.", "Centred title, round logo and small corners."), recta: L("Título en mayúsculas a la izquierda, filas bajas y sin curvas.", "Title in capitals at the left, low rows and no curves."), redondeada: L("Título grande a la izquierda, otra letra, filas altas y esquinas amplias.", "Large title at the left, another font, tall rows and wide corners.") }[mine.shape]}</p>
+
           ${colourPicker()}
           <p id="skOk"></p>
           <button class="main" type="button" data-do="skcopy">${L("Copiar para Agio", "Copy for Agio")}</button>
@@ -594,6 +593,10 @@
     if (dot || field) linkHot(dot ? dot.dataset.dot : field.dataset.hex);
   });
   document.addEventListener("focusout", (e) => { if (e.target.closest?.("[data-dot], [data-hex]")) linkHot(null); });
-  document.addEventListener("pointerover", (e) => { const dot = e.target.closest?.("[data-dot]"); linkHot(dot ? dot.dataset.dot : null); });  addEventListener("hashchange", route);
+  document.addEventListener("pointerover", (e) => { const dot = e.target.closest?.("[data-dot]"); linkHot(dot ? dot.dataset.dot : null); });  // The sample window sticks below the header: its real height is kept in --top.
+  const setTop = () => document.documentElement.style.setProperty("--top", `${$(".top").offsetHeight}px`);
+  addEventListener("resize", setTop);
+  setTop();
+  addEventListener("hashchange", route);
   route();
 }
