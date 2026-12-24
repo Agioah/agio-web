@@ -338,6 +338,195 @@
   let heroSkin = "noche", mine = store.get("skin", null), style = "all";
   mine = (mine && readSkin(code(mine))) || { name: "Mi skin", shape: "redondeada", back: "#1a1626", text: "#f4f0fa", accent: "#f2a65a" };
 
+  // ---- Home windows: six illustrations drawn in HTML, in the hero's skin and menu ----
+  // Every text of these windows is in ILL_TEXT: one row per key, [Spanish, English]. Another language is one more value per row.
+  const ILL_TEXT = {
+    "f.buy.t": ["Compra lo más barato primero", "Buy the cheapest first"],
+    "f.buy.p": ["Las ofertas salen de la más barata a la más cara, con la ganancia de cada una.", "Offers run from cheapest to dearest, with the profit of each one."],
+    "f.buy.a": ["Ventana Comprar: ofertas ordenadas por precio y con su ganancia", "Buy window: offers sorted by price, each with its profit"],
+    "f.sell.t": ["Vende sin perder oro", "Sell without losing gold"],
+    "f.sell.p": ["Ves el precio de mercado y la competencia, y te avisa si un vendedor paga más.", "See the market price and the competition, and get a warning when a vendor pays more."],
+    "f.sell.a": ["Ventana Vender: competencia y aviso de un vendedor que paga más", "Sell window: competition and a warning when a vendor pays more"],
+    "f.sn.t": ["Busca ofertas bajo el mercado", "Find offers below market"],
+    "f.sn.p": ["El Sniper encuentra las ofertas que están por debajo del precio de mercado.", "The Sniper finds offers below the market price."],
+    "f.sn.a": ["Ventana Sniper con las ofertas que encontró", "Sniper window with the offers it found"],
+    "f.list.t": ["Listas junto a la subasta", "Buy lists beside the auction"],
+    "f.list.p": ["Tus listas de compra, con grupos, se abren junto a la casa de subastas.", "Your buy lists, with groups, open beside the auction house."],
+    "f.list.a": ["Lista de compra con grupos junto a la casa de subastas", "Buy list with groups beside the auction house"],
+    "f.mail.t": ["Correo y contabilidad", "Mail and accounting"],
+    "f.mail.p": ["Recoge el buzón de una vez y mira cuánto ganaste y cuánto gastaste.", "Collect the inbox in one go and see what you earned and spent."],
+    "f.mail.a": ["Ventana Buzón con las cartas de los personajes", "Mail window with the characters' letters"],
+    "f.prof.t": ["Qué vale la pena fabricar", "What is worth crafting"],
+    "f.prof.p": ["Mira qué recetas dejan ganancia antes de fabricarlas.", "See which recipes make a profit before you craft them."],
+    "f.prof.a": ["Ventana Profesiones con la ganancia de cada receta", "Professions window with the profit of each recipe"],
+    "win.ah": ["Casa de subastas", "Auction House"],
+    "win.list": ["Favoritos", "Favorites"],
+    "win.mail": ["Buzón", "Mailbox"],
+    "win.prof": ["Profesiones", "Professions"],
+    "tab.buy": ["Comprar", "Buy"],
+    "tab.sell": ["Vender", "Sell"],
+    "tab.sniper": ["Sniper", "Sniper"],
+    "tab.mine": ["Mis subastas", "My auctions"],
+    "tab.mineShort": ["Subastas", "Auctions"],
+    "tab.letters": ["Buzón", "Inbox"],
+    "tab.send": ["Envío", "Outbox"],
+    "tab.alts": ["Alts", "Alts"],
+    "tab.profit": ["Ganancia", "Profit"],
+    "tab.craft": ["Fabricación", "Crafting"],
+    "tab.mats": ["Materiales", "Materials"],
+    "tab.cd": ["Cooldowns", "Cooldowns"],
+    "tab.unknown": ["Sin conocer", "Unknown"],
+    "buy.items": ["Objetos", "Items"],
+    "buy.range": ["Últimos 7 días", "Last 7 days"],
+    "buy.min": ["Mínimo", "Minimum"],
+    "buy.market": ["Mercado", "Market"],
+    "buy.done": ["Comprado", "Bought"],
+    "btn.buy": ["Comprar", "Buy"],
+    "btn.confirm": ["Confirmar", "Confirm"],
+    "col.mkt": ["% merc.", "% mkt"],
+    "col.sellers": ["Vend.", "Sellers"],
+    "col.qty": ["Cant.", "Qty"],
+    "col.unit": ["Precio/u", "Unit price"],
+    "col.profit": ["Ganancia", "Profit"],
+    "col.item": ["Objeto", "Item"],
+    "col.recipe": ["Receta", "Recipe"],
+    "col.cost": ["Costo", "Cost"],
+    "col.sale": ["Venta", "Sale"],
+    "sell.qty": ["Cantidad", "Quantity"],
+    "sell.unit": ["Precio por unidad", "Price per unit"],
+    "sell.dur": ["Duración", "Duration"],
+    "sell.warn": ["Un vendedor paga más que tu precio", "A vendor pays more than your price"],
+    "sell.comp": ["Competencia", "Competition"],
+    "list.g1": ["Materiales de alquimia", "Alchemy materials"],
+    "list.g2": ["Telas", "Cloth"],
+    "sn.title": ["Sniper", "Sniper"],
+    "sn.gangs": ["Gangas", "Deals"],
+    "sn.max": ["% Mercado máx.", "Max % of market"],
+    "sn.run": ["Buscando ofertas", "Looking for offers"],
+    "mail.sub": ["14 cartas", "14 letters"],
+    "mail.sale": ["Venta", "Sale"],
+    "mail.buy": ["Compra", "Purchase"],
+    "mail.got": ["Recogida", "Collected"],
+    "mail.total": ["Oro recogido", "Gold collected"],
+    "prof.cat": ["Sastrería", "Tailoring"],
+    "prof.best": ["Mejor", "Best"],
+  };
+  const tx = (k) => L(...ILL_TEXT[k]);
+  const itemByName = (es) => ITEMS.find((i) => i.es === es);
+  const itemName = (es) => itemByName(es)[lang];
+  // The tabs of each window: [icon or none, full name, short name for the icon bar]. The auction tabs are the sample window's.
+  const TABS = {
+    ah: [["cart", "tab.buy", "tab.buy"], ["tag", "tab.sell", "tab.sell"], ["target", "tab.sniper", "tab.sniper"], ["gavel", "tab.mine", "tab.mineShort"]],
+    mail: [[null, "tab.letters", "tab.letters"], [null, "tab.send", "tab.send"], [null, "tab.alts", "tab.alts"]],
+    prof: [[null, "tab.profit", "tab.profit"], [null, "tab.craft", "tab.craft"], [null, "tab.mats", "tab.mats"], [null, "tab.cd", "tab.cd"], [null, "tab.unknown", "tab.unknown"]],
+  };
+  const illNav = (pos, tabs, on) => `<nav class="wnav ${pos}" aria-hidden="true">${tabs.map(([ic, k, short], i) => `<span class="${i === on ? "on" : ""}">${pos === "tabs" || !ic ? "" : navIcon(ic)}${tx(pos === "rail" ? short : k)}</span>`).join("")}</nav>`;
+  // The sample window's chrome around a body. `on` is the active tab (-1 for none); `h` is the body height in px, so the window keeps its size while it plays.
+  const illWin = (s, h, title, tabs, on, body) => {
+    const nav = illNav(navPos, tabs, on);
+    return `<div class="wnd ill-wnd" data-shape="${s.shape}" data-menu="${navPos}" style="${vars(s)};--ih:${h}px"><b><i class="lg">A</i>${title}</b><div class="wbody">${navPos === "tabs" ? "" : nav}<div class="wmain"><div class="in">${body}</div>${navPos === "tabs" ? nav : ""}</div></div></div>`;
+  };
+  const figure = (cls, label, win) => `<figure class="ill ${cls}" role="img" aria-label="${esc(label)}">${win}</figure>`;
+  // Rolling digits: each digit is a column of 0-9 that rolls up to its value (CSS only, see ill-roll).
+  const roll = (digits) => [...digits].map((d) => `<span class="ill-col"><span class="ill-strip" style="--to:${d}">${"0123456789".split("").map((n) => `<i>${n}</i>`).join("")}</span></span>`).join("");
+  const CHART = { mkt: "M0 40 L30 34 L60 46 L90 22 L120 30 L150 18 L180 26 L210 14 L240 30 L270 20 L300 28", min: "M0 62 L30 58 L60 66 L90 50 L120 60 L150 52 L180 44 L210 58 L240 50 L270 56 L300 48" };
+  const winChart = `<svg class="ill-chart" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path class="ill-line ill-mkt" d="${CHART.mkt}"/><path class="ill-line ill-min" d="${CHART.min}"/></svg>`;
+  const winItems = (names, on) => names.map((n, i) => `<div class="ln${i === on ? " on" : ""}"><span>${itemName(n)}</span><span>${money(itemByName(n).min)}</span></div>`).join("");
+
+  const illBuy = (s) => {
+    const offers = [[86, 2, 20, 9900, 20500], [91, 3, 20, 10500, 8500], [91, 1, 40, 10500, 17000], [93, 4, 80, 10700, 18000]];
+    const cells = ([p, v, q, u, g]) => `<span class="${p < 100 ? "g" : "d"}">${p}%</span><span class="ill-s">${v}</span><span class="ill-s">${q}</span><span>${money(u)}</span><span class="g">+${money(g)}</span>`;
+    const btn = `<span class="ill-btn"><span class="ill-b1">${tx("btn.buy")}</span><span class="ill-b2">${tx("btn.confirm")}</span></span>`;
+    const head = `<div class="ill-r ill-hdr"><span>${tx("col.mkt")}</span><span class="ill-s">${tx("col.sellers")}</span><span class="ill-s">${tx("col.qty")}</span><span>${tx("col.unit")}</span><span>${tx("col.profit")}</span><span></span></div>`;
+    const rows = offers.map((o, i) => (i
+      ? `<div class="ill-r">${cells(o)}<span>${btn}</span></div>`
+      : `<div class="ill-slot"><div class="ill-r ill-best">${cells(o)}<span>${btn}</span></div><span class="ill-done">${tx("buy.done")}</span></div>`)).join("");
+    const body = `<div class="pn ill-side"><div class="ill-hd">${tx("buy.items")}</div>${winItems(["Tela rúnica", "Mena de torio", "Hierro negro", "Loto negro"], 0)}</div>
+      <div class="ill-main"><div class="ill-h"><b>${itemName("Tela rúnica")}</b><span class="ill-m">${tx("buy.range")}</span></div>
+      <div class="ill-legend"><span class="ill-k1">${tx("buy.min")}</span><span class="ill-k2">${tx("buy.market")}</span></div>${winChart}
+      <div class="pn ill-tb ill-tb-buy">${head}${rows}</div></div>`;
+    return figure("ill-buy", tx("f.buy.a"), illWin(s, 350, tx("win.ah"), TABS.ah, 0, body));
+  };
+
+  const illSell = (s) => {
+    const form = `<div class="ill-form"><div><small>${tx("sell.qty")}</small><b>30</b></div><div><small>${tx("sell.unit")}</small><b class="ill-price"><span class="ill-ph">—</span><span class="ill-pv">${money(13500)}</span></b></div><div><small>${tx("sell.dur")}</small><b>8h</b></div></div>`;
+    const warn = `<div class="ill-warn"><span>${tx("sell.warn")}</span>${money(14200)}</div>`;
+    const comp = [[93, 3, 12, 13500], [97, 1, 8, 14100], [100, 2, 6, 14500], [104, 1, 20, 15100]];
+    const rows = comp.map(([p, v, q, u]) => `<div class="ill-r"><span class="g">${p}%</span><span class="ill-s">${v}</span><span class="ill-s">${q}</span><span>${money(u)}</span></div>`).join("");
+    const head = `<div class="ill-r ill-hdr"><span>${tx("col.mkt")}</span><span class="ill-s">${tx("col.sellers")}</span><span class="ill-s">${tx("col.qty")}</span><span>${tx("col.unit")}</span></div>`;
+    const body = `<div class="pn ill-side"><div class="ill-hd">${tx("buy.items")}</div>${winItems(["Polvo ilusorio", "Tela rúnica", "Hierro negro", "Seda de araña"], 0).replace('class="ln on"', 'class="ln on ill-sel"')}</div>
+      <div class="ill-main">${form}${warn}<div class="ill-hd">${tx("sell.comp")}</div><div class="pn ill-tb ill-tb-sell">${head}${rows}</div></div>`;
+    return figure("ill-sell", tx("f.sell.a"), illWin(s, 340, tx("win.ah"), TABS.ah, 1, body));
+  };
+
+  const illSn = (s) => {
+    const found = [["Tela rúnica", 85, 2400], ["Hierro negro", 93, 6200], ["Loto negro", 93, 5 * G + 40 * S], ["Esmeralda enorme", 94, 2 * G + 20 * S]];
+    const rows = found.map(([n, p, g], i) => `<div class="ill-r ill-drop" style="--i:${i}"><span>${itemName(n)}</span><span class="g">${p}%</span><span>${money(itemByName(n).min)}</span><span class="g">+${money(g)}</span></div>`).join("");
+    const head = `<div class="ill-r ill-hdr"><span>${tx("col.item")}</span><span>${tx("col.mkt")}</span><span>${tx("col.unit")}</span><span>${tx("col.profit")}</span></div>`;
+    const body = `<div class="pn ill-side"><div class="ill-kv"><span>${tx("sn.max")}</span><b>80%</b></div><span class="ill-chip">${tx("sn.run")}</span></div>
+      <div class="ill-main"><div class="ill-h"><b>${tx("sn.title")}</b><span class="ill-m">${tx("sn.gangs")} 4</span></div><div class="pn ill-tb ill-tb-sn">${head}${rows}</div></div>`;
+    return figure("ill-sn", tx("f.sn.a"), illWin(s, 330, tx("win.ah"), TABS.ah, 2, body));
+  };
+
+  const illList = (s) => {
+    const row = (n, p, cls = "") => `<div class="ln${cls}"><span>${itemName(n)}</span><span>${p}</span></div>`;
+    const added = `<div class="ln ill-new"><span>${itemName("Frasco de titanes")}</span><span class="ill-price"><span class="ill-ph">—</span><span class="ill-pv">${money(35 * G)}</span></span></div>`;
+    const body = `<div class="ill-hd">${tx("list.g1")}</div>${row("Loto negro", money(88 * G))}${row("Mena de torio", money(1 * G + 95 * S))}${added}
+      <div class="ill-hd">${tx("list.g2")}</div>${row("Tela rúnica", money(98 * S))}`;
+    return figure("ill-list", tx("f.list.a"), illWin(s, 300, tx("win.list"), TABS.ah, -1, `<div class="ill-main">${body}</div>`));
+  };
+
+  const illMail = (s) => {
+    const letters = [[`${tx("mail.sale")}: ${itemName("Hierro negro")}`, money(8 * G + 40 * S)], [`${tx("mail.buy")}: ${itemName("Mena de torio")}`, money(1 * G + 95 * S)], [`${tx("mail.sale")}: ${itemName("Seda de araña")}`, money(14 * G)], [`${tx("mail.buy")}: ${itemName("Cuero rugoso")}`, money(1 * G + 5 * S)]];
+    const rows = letters.map(([subj, val], i) => `<div class="ln"><span>${esc(subj)}</span><span>${val}</span><span class="ill-got" style="--i:${i}">${tx("mail.got")}</span></div>`).join("");
+    const body = `<div class="ill-main"><div class="ill-h"><b>${tx("win.mail")}</b><span class="ill-m">${tx("mail.sub")}</span></div>${rows}
+      <div class="ill-foot"><span>${tx("mail.total")}</span><span class="money">${roll("26")}<i>${L("o", "g")}</i> ${roll("01")}<i class="s">${L("p", "s")}</i></span></div></div>`;
+    return figure("ill-mail", tx("f.mail.a"), illWin(s, 310, tx("win.mail"), TABS.mail, 0, body));
+  };
+
+  const illProf = (s) => {
+    // Start order (as the page first shows it), then the sorted rows: each row starts where it was and slides to its place.
+    const start = ["Loto negro", "Hierro negro", "Esmeralda enorme", "Frasco de titanes"];
+    const recipes = [["Frasco de titanes", 24 * G + 86 * S, 10 * G + 14 * S, 89], ["Esmeralda enorme", 52 * G + 40 * S, 6 * G + 2 * S, 92], ["Loto negro", 81 * G + 50 * S, 5 * G + 40 * S, 90], ["Hierro negro", 6 * G + 70 * S, 1 * G + 80 * S, 93]].sort((a, b) => b[2] - a[2]);
+    const rows = recipes.map(([n, cost, profit, share], j) => `<div class="ill-r ill-pr" style="--from:${(start.indexOf(n) - j) * 30}px"><span>${itemName(n)}${j ? "" : `<em class="ill-tag">${tx("prof.best")}</em>`}</span><span class="ill-s">${money(cost)}</span><span class="ill-s">${money(cost + profit)}</span><span class="g">+${money(profit)}</span><span class="ill-s">${share}%</span></div>`).join("");
+    const head = `<div class="ill-r ill-hdr"><span>${tx("col.recipe")}</span><span class="ill-s">${tx("col.cost")}</span><span class="ill-s">${tx("col.sale")}</span><span>${tx("col.profit")}</span><span class="ill-s">${tx("col.mkt")}</span></div>`;
+    const body = `<div class="ill-main"><div class="ill-hd">${tx("prof.cat")}</div><div class="pn ill-tb ill-tb-prof">${head}${rows}</div></div>`;
+    return figure("ill-prof", tx("f.prof.a"), illWin(s, 300, tx("win.prof"), TABS.prof, 0, body));
+  };
+
+  // The six windows in the hero's skin, in the page's reading order.
+  const showItems = () => {
+    const s = ALL.find((x) => x.id === heroSkin);
+    const figs = { buy: illBuy(s), sell: illSell(s), sn: illSn(s), list: illList(s), mail: illMail(s), prof: illProf(s) };
+    return ["buy", "sell", "sn", "list", "mail", "prof"].map((k) => `<li class="sh sh-${k}"><div class="sh-t"><h3>${tx(`f.${k}.t`)}</h3><p>${tx(`f.${k}.p`)}</p></div>${figs[k]}</li>`).join("");
+  };
+
+  // The demos: a window plays once when it first comes into view, and again when the pointer or a tap reaches it.
+  // Only a new visit to the home page plays them; a language, skin or menu change shows the final state at once.
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let showIO = null, lastView = null;
+  const playShow = (li) => { li.classList.remove("go"); void li.offsetWidth; li.classList.add("go"); };
+  const setupShow = (fresh) => {
+    showIO?.disconnect();
+    showIO = null;
+    if (!fresh || still.matches || !("IntersectionObserver" in window)) return;
+    const items = [...document.querySelectorAll(".sh")];
+    items.forEach((li) => li.classList.add("pre"));
+    showIO = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        showIO.unobserve(en.target);
+        en.target.classList.remove("pre");
+        playShow(en.target);
+      }
+    }, { threshold: 0.35 });
+    items.forEach((li) => showIO.observe(li));
+  };
+  document.addEventListener("pointerover", (e) => {
+    const li = e.target.closest?.(".sh");
+    if (li && !still.matches && !li.classList.contains("pre") && !li.contains(e.relatedTarget)) playShow(li);
+  });
+
   const PAGES = {
     inicio: () => `
       <section class="band hero"><div>
@@ -347,14 +536,7 @@
         <div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}
       </div><div id="heroWnd">${wnd(ALL.find((s) => s.id === heroSkin))}</div></section>
       <section class="band feat"><h2>${L("Qué hace Agio dentro del juego", "What Agio does in the game")}</h2>
-        <ol class="show">${[
-          ["buy", 1680, 1020, L("Compra lo más barato primero", "Buy the cheapest first"), L("Las ofertas salen de la más barata a la más cara, con la ganancia de cada una.", "Offers run from cheapest to dearest, with the profit of each one."), L("Ventana Comprar: ofertas ordenadas por precio y con su ganancia", "Buy window: offers sorted by price, each with its profit")],
-          ["sell", 1680, 1020, L("Vende sin perder oro", "Sell without losing gold"), L("Ves el precio de mercado y la competencia, y te avisa si un vendedor paga más.", "See the market price and the competition, and get a warning when a vendor pays more."), L("Ventana Vender: competencia y aviso de un vendedor que paga más", "Sell window: competition and a warning when a vendor pays more")],
-          ["lists", 510, 570, L("Listas junto a la subasta", "Buy lists beside the auction"), L("Tus listas de compra, con grupos, se abren junto a la casa de subastas.", "Your buy lists, with groups, open beside the auction house."), L("Lista de compra con grupos junto a la casa de subastas", "Buy list with groups beside the auction house")],
-          ["sniper", 1680, 1020, L("Busca ofertas bajo el mercado", "Find offers below market"), L("El Sniper encuentra las ofertas que están por debajo del precio de mercado.", "The Sniper finds offers below the market price."), L("Ventana Sniper con las ofertas que encontró", "Sniper window with the offers it found")],
-          ["mail", 1470, 930, L("Correo y contabilidad", "Mail and accounting"), L("Recoge el buzón de una vez y mira cuánto ganaste y cuánto gastaste.", "Collect the inbox in one go and see what you earned and spent."), L("Ventana Buzón con las cartas de los personajes", "Mail window with the characters' letters")],
-          ["professions", 1290, 870, L("Qué vale la pena fabricar", "What is worth crafting"), L("Mira qué recetas dejan ganancia antes de fabricarlas.", "See which recipes make a profit before you craft them."), L("Ventana Profesiones con la ganancia de cada receta", "Professions window with the profit of each recipe")],
-        ].map(([img, w, h, t, p, alt], n) => `<li class="show-row${n % 2 ? " flip" : ""}"><img src="img/${img}.webp" width="${w}" height="${h}" loading="lazy" alt="${alt}" style="max-width:${w / 1.5}px"><div><h3>${t}</h3><p>${p}</p></div></li>`).join("")}</ol>
+        <ol class="show" id="showWins">${showItems()}</ol>
         <p class="extras">${L("Además: Farm, precios en los tooltips y todos los idiomas de WoW.", "Also: Farm, prices in tooltips and every WoW language.")}</p></section>
       <section class="band split"><div><h2>Agio Sync</h2><p>${L("Agio funciona solo. La app opcional Agio Sync añade historial de precios y precios de otras casas de subastas.", "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.")}</p></div>
         <div><h2>${L("Preguntas", "Questions")}</h2>${[
@@ -416,6 +598,8 @@
   };
 
   const draw = (keep) => {
+    const fresh = view !== lastView;
+    lastView = view;
     const f = keep && document.activeElement?.id, el = f && document.activeElement;
     let at = null;
     try { at = el ? el.selectionStart : null; } catch { /* number fields have no selection */ }
@@ -424,6 +608,7 @@
     $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
     $("#view").innerHTML = PAGES[view]();
+    setupShow(fresh && view === "inicio");
     if (view === "skins") paintPicker();
     const cup = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1.500a2.500 2.500 0 010 5H17M8 3v2.500M12.500 3v2.500"/></svg>`;
     $("#coffee").innerHTML = `${cup}<span>${L("Invítame un café", "Buy me a coffee")}</span>`;
@@ -444,7 +629,7 @@
     if (!b) return;
     const d = b.dataset;
     if (d.lang) { lang = d.lang; store.set("lang", lang); draw(); }
-    else if (d.skin) { heroSkin = d.skin; $("#heroWnd").innerHTML = wnd(ALL.find((s) => s.id === heroSkin)); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
+    else if (d.skin) { heroSkin = d.skin; $("#heroWnd").innerHTML = wnd(ALL.find((s) => s.id === heroSkin)); $("#showWins").innerHTML = showItems(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
     else if (d.list) { cur = +d.list; query = ""; draw(); }
     else if (d.add) { addTo(+d.add); query = ""; draw(); $("#search")?.focus(); }
     else if (d.del) { drop(lists[cur], +d.del); save(); draw(); }
