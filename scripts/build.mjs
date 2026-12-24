@@ -1,5 +1,5 @@
-// Builds the public home page of agioah.com into public/: the page, its script and style (bundled from prototype/ with
-// the public switches), the fonts it uses (self-hosted, Latin subset), the font licence and the 404 page.
+// Builds the public pages of agioah.com into public/: the home, the error report page (/report), their scripts and styles
+// (bundled from prototype/ with the public switches), the fonts they use (self-hosted, Latin subset), the font licence and the 404 page.
 // `node scripts/build.mjs` writes public/; `--check` builds into a temporary folder and fails when public/ is out of date.
 import { build } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -67,10 +67,13 @@ async function produce() {
   const css = readFileSync(join(ROOT, "prototype", "site.css"), "utf8");
   writeFileSync(join(WORK, "app.js"), `${data}\n${site}`);
   writeFileSync(join(WORK, "app.css"), `${FONTS.map(fontFace).join("\n")}\n${css}`);
+  // The report page: the same fonts and header styles, plus its own rules.
+  const reportCss = readFileSync(join(ROOT, "prototype", "report.css"), "utf8");
+  writeFileSync(join(WORK, "report.css"), `${FONTS.map(fontFace).join("\n")}\n${css}\n${reportCss}`);
   const out = join(WORK, "out");
   await build({
     absWorkingDir: ROOT,
-    entryPoints: [join(WORK, "app.js"), join(WORK, "app.css")],
+    entryPoints: [join(WORK, "app.js"), join(WORK, "app.css"), join(WORK, "report.css")],
     outdir: out,
     entryNames: "[name]-[hash]",
     assetNames: "[name]-[hash]",
@@ -84,14 +87,33 @@ async function produce() {
     charset: "utf8",
     logLevel: "warning",
   });
+  // The report script is the prototype's report code built for the public page: the send is real there.
+  await build({
+    absWorkingDir: ROOT,
+    entryPoints: [join(ROOT, "prototype", "report.js")],
+    outdir: out,
+    entryNames: "[name]-[hash]",
+    bundle: true,
+    minify: true,
+    format: "iife",
+    target: ["es2020"],
+    define: { __LIVE__: "true" },
+    legalComments: "none",
+    charset: "utf8",
+    logLevel: "warning",
+  });
   const names = readdirSync(out);
   const js = names.find((f) => /^app-[0-9A-Za-z_-]+\.js$/.test(f));
   const css2 = names.find((f) => /^app-[0-9A-Za-z_-]+\.css$/.test(f));
+  const reportJs = names.find((f) => /^report-[0-9A-Za-z_-]+\.js$/.test(f));
+  const reportCss2 = names.find((f) => /^report-[0-9A-Za-z_-]+\.css$/.test(f));
   const fonts = names.filter((f) => f.endsWith(".woff2"));
   const preload = PRELOAD.map(([pkg, w]) => fonts.find((f) => f.startsWith(`${pkg}-latin-${w}-normal-`)));
   const files = new Map();
   files.set(`assets/${js}`, readFileSync(join(out, js)));
   files.set(`assets/${css2}`, readFileSync(join(out, css2)));
+  files.set(`assets/${reportJs}`, readFileSync(join(out, reportJs)));
+  files.set(`assets/${reportCss2}`, readFileSync(join(out, reportCss2)));
   for (const f of fonts) files.set(`assets/${f}`, readFileSync(join(out, f)));
   const common = { css: css2, js, preload };
   files.set("index.html", head({
@@ -103,6 +125,17 @@ ${header}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita J
 <footer class="band" id="foot"></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script defer src="/assets/${js}"></script>
+</body>
+</html>
+`);
+  files.set("report.html", head({
+    ...common, css: reportCss2, js: reportJs, lang: "es", path: "/report",
+    title: "Reportar un error · Agio",
+    description: "Envía a Agio el reporte de un error que copiaste del juego. Solo lo lee el autor de Agio.",
+  }) + `<body>
+${header}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita JavaScript para enviar el reporte. / Agio needs JavaScript to send the report.</p></noscript></main>
+<footer class="band" id="foot"></footer>
+<script defer src="/assets/${reportJs}"></script>
 </body>
 </html>
 `);
@@ -126,7 +159,7 @@ ${header}<main class="band">
 }
 
 // Only the files this build owns: the bundle, the fonts and the licence. Everything else in public/ is maintained by hand.
-const OWNED = (p) => /^assets\/app-[0-9A-Za-z_-]+\.(js|css)$/.test(p) || /^assets\/[a-z]+-latin-[0-9]+-normal-[0-9A-Za-z_-]+\.woff2$/.test(p) || p === "licenses/OFL.txt" || p === "index.html" || p === "404.html";
+const OWNED = (p) => /^assets\/(app|report)-[0-9A-Za-z_-]+\.(js|css)$/.test(p) || /^assets\/[a-z]+-latin-[0-9]+-normal-[0-9A-Za-z_-]+\.woff2$/.test(p) || p === "licenses/OFL.txt" || p === "index.html" || p === "report.html" || p === "404.html";
 
 function ownedOnDisk() {
   const found = [];

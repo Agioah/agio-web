@@ -8,6 +8,14 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
 
+# The report page (/report) sends its report to the report service: that one origin is opened for that page only.
+# A broader rule's policy is removed first, so the two policies do not both apply.
+/report
+  ! Content-Security-Policy
+
+/report
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
