@@ -34,7 +34,23 @@
   .wheel { align-self: center; }
   .hexes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* The price and its share of the market never touch, with the "+" beside them. */
-.browse .li button .p + span { margin-left: 4px; }
 /* The open item's row in the panel has one background, the row's. */
 .lp-table button[aria-pressed="true"], .lp-table button[aria-current] { background: none; }
+/* Full prices need room: the share of the market goes under the price, and in the panel the price goes under the name. */
+.browse .li > [data-pick] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; align-items: center; text-align: left; }
+.browse .li > [data-pick] > :nth-child(-n + 2) { grid-row: 1 / span 2; min-width: 0; }
+.browse .li > [data-pick] > .p { grid-column: 3; align-self: end; justify-self: end; margin: 0; white-space: nowrap; line-height: 1.25; }
+.browse .li > [data-pick] > .p + span { grid-column: 3; align-self: start; justify-self: end; margin: 0; font-size: 13px; line-height: 1.25; }
+.lp-table, .lp-table tbody { display: block; }
+.lp-table tr[data-item] { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; column-gap: 6px; padding: 6px; border-top: 1px solid var(--line); }
+.lp-table tr[data-item] td { padding: 0; border: 0; text-align: left; }
+.lp-table tr[data-item] td:nth-child(1), .lp-table tr[data-item] td:nth-child(4) { grid-row: 1 / span 2; }
+.lp-table tr[data-item] td:nth-child(1) { grid-column: 1; }
+.lp-table tr[data-item] td:nth-child(2) { grid-column: 2; grid-row: 1; }
+.lp-table tr[data-item] td:nth-child(3) { grid-column: 2; grid-row: 2; padding-left: 42px; font-size: 14px; }
+.lp-table tr[data-item] td:nth-child(4) { grid-column: 3; }
+.lp-table tr[data-item] .lp-pick { justify-content: start; gap: 8px; min-height: 28px; padding: 0 0 0 6px; }
+.lp-table tr.grp { display: block; }
+.lp-table tr.grp td { display: block; }
+/* The detail between the two columns is narrow: its boxes go one under the other. */
+.browse .facts { grid-template-columns: minmax(0, 1fr); }

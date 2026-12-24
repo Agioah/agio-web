@@ -386,13 +386,13 @@
     let rows = q ? ITEMS.filter((i) => i[lang].toLowerCase().includes(q)) : listMode === "top" ? ITEMS.slice().sort((a, b) => sales(b) - sales(a)) : cat ? ITEMS.filter((i) => inCat(i, cat)) : [];
     if (order) rows = rows.slice().sort((a, b) => (order === "name" ? a[lang].localeCompare(b[lang], lang) : order === "price" ? a.min - b.min : a.min / a.mkt - b.min / b.mkt));
     if (!rows.length) return `<p class="none">${q ? L("Ningún objeto coincide.", "No item matches.") : cat ? L("No hay objetos en esta categoría.", "There are no items in this category.") : L("Elige una categoría para ver sus objetos.", "Choose a category to see its items.")}</p>`;
-    return rows.map((i) => `<div class="li"><button type="button" data-pick="${i.id}" aria-pressed="${i.id === picked}">${item(i)}<span class="p">${money(price(i, "min"))}</span><span class="${pctOf(i) <= 100 ? "good" : "bad"}">${pctOf(i)}%</span></button></div>`).join("");
+    return rows.map((i) => `<div class="li"><button type="button" data-pick="${i.id}" aria-pressed="${i.id === picked}">${item(i)}<span class="p">${money(price(i, "min"))}</span><span class="${pctOf(i) <= 100 ? "good" : "bad"}">${pctOf(i)}%</span></button>${lpAdd(i.id, i)}</div>`).join("");
   };
   const pricePanel = (i) => {
     const daily = series(i, "mkt", 60), med14 = median(daily.slice(-14)), cut = house === "neutral" ? 15 : 5, low = price(i, "min");
     const dl = (rows) => `<dl class="box">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`;
     const l = lists[cur], inList = l && has(l, i.id);
-    return `<div class="phead"><div class="it">${icon(i)}<h2 class="q${i.q}n">${esc(i[lang])}</h2></div><button class="main" type="button" data-tolist="${i.id}"${inList ? " disabled" : ""}>${inList ? L(`En «${esc(l.name)}»`, `In “${esc(l.name)}”`) : l ? L(`Agregar a «${esc(l.name)}»`, `Add to “${esc(l.name)}”`) : L("Agregar a una lista", "Add to a list")}</button></div>
+    return `<div class="phead"><div class="it">${icon(i)}<h2 class="q${i.q}n">${esc(i[lang])}</h2></div><button class="main" type="button" data-tolist="${i.id}">${inList ? L(`En «${esc(l.name)}»`, `In “${esc(l.name)}”`) : l ? L(`Agregar a «${esc(l.name)}»`, `Add to “${esc(l.name)}”`) : L("Agregar a una lista", "Add to a list")}</button></div>
       <label class="inl" for="range">${L("Periodo", "Period")}<select id="range">${RANGES.map((n) => `<option value="${n}"${n === range ? " selected" : ""}>${L(`Últimos ${n} días`, `Last ${n} days`)}</option>`).join("")}</select></label>
       <div>${chart(i)}</div>
       <div class="legend">${LINES.map((x) => `<button type="button" data-line="${x[0]}" aria-pressed="${!hiddenLines.has(x[0])}"><i data-css="background:${x[3]}"></i>${L(x[1], x[2])}</button>`).join("")}</div>
@@ -496,7 +496,7 @@
     return live.catalogue;
   };
   // An item of the public pages. An id with no entry shows its number and a generic icon.
-  const liveItem = (id) => catalogue()?.get(id) ?? READY_ITEMS.get(id) ?? sampleOf(id) ?? { id, es: `Objeto ${id}`, en: `Item ${id}`, q: 1, cat: undefined, cls: undefined, sub: undefined };
+  const liveItem = (id) => (LIVE ? catalogue()?.get(id) : null) ?? READY_ITEMS.get(id) ?? sampleOf(id) ?? { id, es: `Objeto ${id}`, en: `Item ${id}`, q: 1, cat: undefined, cls: undefined, sub: undefined };
   // The prices of one house by item id, in copper: { min, mkt, listings, sales, asOf } (asOf: hours since 1970, UTC).
   const rowsOf = (h) => {
     if (live.rows.has(h.key)) return live.rows.get(h.key);
@@ -677,12 +677,13 @@
     $(from === "ladd" ? `[data-ladd="${id}"]` : `[data-tolist="${id}"]`)?.focus({ preventScroll: true });
   };
   // A row of the auction's item list: the item, its lowest price and the "+" (a check when it is in the open list).
-  const lpRow = (id, i, p) => {
+  const lpAdd = (id, i) => {
     const l = lists[cur] ?? null, inL = Boolean(l && has(l, id));
     const nm = esc(i[lang]), ln = esc(l?.name ?? "");
     const label = !l ? L(`Agregar «${nm}» a una lista`, `Add “${nm}” to a list`) : inL ? L(`Quitar «${nm}» de «${ln}»`, `Remove “${nm}” from “${ln}”`) : L(`Agregar «${nm}» a «${ln}»`, `Add “${nm}” to “${ln}”`);
-    return `<div class="li"><button type="button" data-pick="${id}" aria-pressed="${id === picked}">${item(i)}<span class="p">${settled(cash(p.min))}</span><span>${settled(pctCell(p))}</span></button><button type="button" class="lp-add${inL ? " in" : ""}" data-ladd="${id}" aria-label="${label}">${lpIcon(inL ? "M5 12.5l4.5 4.5L19 7.5" : "M12 5v14M5 12h14", "lp-i")}</button></div>`;
+    return `<button type="button" class="lp-add${inL ? " in" : ""}" data-ladd="${id}" aria-label="${label}">${lpIcon(inL ? "M5 12.5l4.5 4.5L19 7.5" : "M12 5v14M5 12h14", "lp-i")}</button>`;
   };
+  const lpRow = (id, i, p) => `<div class="li"><button type="button" data-pick="${id}" aria-pressed="${id === picked}">${item(i)}<span class="p">${settled(cash(p.min))}</span><span>${settled(pctCell(p))}</span></button>${lpAdd(id, i)}</div>`;
   // The panel: the open list's items by group (as the Lists page shows them), its total, and the list choice with the new-list form.
   const lpPanel = () => {
     const l = lists[cur] ?? null, form = lpForm(), side = lp.side, other = side === "right" ? "left" : "right";
@@ -1359,12 +1360,12 @@
 
     subasta: () => `<section class="band tool"><div class="head"><div><h1>${L("Ver subasta", "Browse auctions")}</h1><p>${L("Los mismos precios que ves en Agio. Ejemplo de hace 40 minutos; aquí no se compra.", "The same prices you see in Agio. A sample from 40 minutes ago; nothing is bought here.")}</p></div>
         <div class="seg" role="group" aria-label="${L("Casa", "House")}">${HOUSES.map((h) => `<button type="button" data-house="${h[0]}" aria-pressed="${h[0] === house}">${L(h[1], h[2])}</button>`).join("")}</div></div>
-        <div class="browse"><div class="side"><input id="find" type="search" value="${esc(find)}" autocomplete="off" placeholder="${L("Buscar un objeto", "Search for an item")}" aria-label="${L("Buscar un objeto", "Search for an item")}">
+        <div class="browse ${lp.side === "left" ? "lp-l" : "lp-r"} ${lpShut() ? "lp-shut" : "lp-open"}">${lp.side === "left" ? (lpShut() ? lpEdge() : lpPanel()) : ""}<div class="side"><input id="find" type="search" value="${esc(find)}" autocomplete="off" placeholder="${L("Buscar un objeto", "Search for an item")}" aria-label="${L("Buscar un objeto", "Search for an item")}">
           <div class="seg wide" role="group" aria-label="${L("Lista", "List")}">${[["cats", L("Categorías", "Categories")], ["top", L("Más vendidos", "Best sellers")]].map(([k, n]) => `<button type="button" data-mode="${k}" aria-pressed="${k === listMode}">${n}</button>`).join("")}</div>
           ${listMode === "cats" && !find.trim() ? tree() : ""}
           <label class="inl end" for="order">${L("Orden", "Order")}<select id="order">${SORTS.map((x) => `<option value="${x[0]}"${x[0] === order ? " selected" : ""}>${L(x[1], x[2])}</option>`).join("")}</select></label>
           <div class="list" data-keep="list">${browseList()}</div></div>
-          <div class="panel" id="detail">${pricePanel(itemOf(picked))}</div></div></section>`,
+          <div class="panel" id="detail">${pricePanel(itemOf(picked))}</div>${lp.side === "right" ? (lpShut() ? lpEdge() : lpPanel()) : ""}</div></section>`,
 
     skins: () => {
       ensure();
@@ -1469,7 +1470,7 @@
     else if (d.lpdel) { const k = [...document.querySelectorAll("[data-lpdel]")].indexOf(b); drop(lists[cur], +d.lpdel); save(); draw(); const left = [...document.querySelectorAll("[data-lpdel]")]; (left[k] ?? left[k - 1] ?? $("#lpSelect"))?.focus({ preventScroll: true }); }
     else if (d.lpcancel) { lp.newOpen = false; lp.name = null; draw(); $("#lpSelect")?.focus({ preventScroll: true }); }
     else if (d.ladd) toggleList(+d.ladd, "ladd");
-    else if (d.tolist) { if (LIVE) toggleList(+d.tolist, "tolist"); else { addTo(+d.tolist); draw(); } }
+    else if (d.tolist) toggleList(+d.tolist, "tolist");
     else if (d.pick) { picked = +d.pick; compareOn = false; draw(); $(`[data-pick="${picked}"]`)?.focus({ preventScroll: true }); if (innerWidth <= 820) $("#detail").scrollIntoView({ block: "start" }); }
     else if (d.hpick) { const [k, v] = d.hpick.split(":"); setHouse(k, v); draw(); $(`[data-hpick="${d.hpick}"]`)?.focus({ preventScroll: true }); }
     else if (d.house) { house = d.house; draw(); }
