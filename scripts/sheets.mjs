@@ -1,4 +1,4 @@
-// Downloads the icon sheets named in scripts/icon-sheets.json into public/icons/, so the website serves them itself: a
+// Downloads the icon sheets named in src/data/icon-sheets.json into public/icons/, so the website serves them itself: a
 // static file costs no Worker request. The images are never committed (public/icons/ is git-ignored).
 //   node scripts/sheets.mjs           download what is missing, remove the sheets the plan no longer names
 //   node scripts/sheets.mjs --check   fail when a sheet or the price data is missing (used before a deploy)
@@ -12,7 +12,7 @@ const SOURCE = "https://vault.agioah.com/icons/";
 const PARALLEL = 6;
 const TIMEOUT_MS = 20_000;
 
-const names = JSON.parse(readFileSync(join(ROOT, "scripts", "icon-sheets.json"), "utf8")).sheets.map((s) => {
+const names = JSON.parse(readFileSync(join(ROOT, "src", "data", "icon-sheets.json"), "utf8")).sheets.map((s) => {
   if (!/^sheet-[0-9a-f]{12}$/.test(s.name)) throw new Error(`Unexpected sheet name: ${s.name}`);
   return `${s.name}.webp`;
 });

@@ -2,7 +2,7 @@
 // The list is the items file the site serves (public/data/, after `mise run data`) when it exists, else scripts/catalogue.json,
 // plus the icons of the sample data (scripts/sample-icons.mjs). It is the input of the game-client step (`viewer:item-icons`
 // in the Agio repository); the conversion and the upload run in the Agio server tools, not here.
-// `node scripts/icons.mjs sheets` writes scripts/icon-sheets.json, the plan of the icon sheets the Agio tool builds and the pages
+// `node scripts/icons.mjs sheets` writes src/data/icon-sheets.json, the plan of the icon sheets the Agio tool builds and the pages
 // read (after `mise run data`; upload the new sheets before the site is published).
 // The default file is node_modules/.cache/agio-icons/ids.txt, which git ignores.
 import { createHash } from "node:crypto";
@@ -13,7 +13,7 @@ import { sampleIcons, sampleItemIds } from "./sample-icons.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CATALOGUE = join(ROOT, "scripts", "catalogue.json");
-const PROTOTYPE = join(ROOT, "prototype");
+const DATA_SRC = join(ROOT, "src", "data");
 const DATA = join(ROOT, "public", "data");
 const DEFAULT_OUT = join(
   ROOT,
@@ -82,7 +82,7 @@ function ids(argv) {
   }
   const sample = sampleIcons(
     JSON.parse(readFileSync(CATALOGUE, "utf8")).items,
-    sampleItemIds(PROTOTYPE),
+    sampleItemIds(DATA_SRC),
   );
   for (const icon of sample.values()) found.add(icon);
 
@@ -95,7 +95,7 @@ function ids(argv) {
   console.log(`ids: ${list.length} distinct FileDataIDs written`);
 }
 
-const PLAN = join(ROOT, "scripts", "icon-sheets.json");
+const PLAN = join(ROOT, "src", "data", "icon-sheets.json");
 // The grid of a sheet: ten icons a row, a hundred a sheet, 64 pixels each. ENCODING changes when the Agio tool draws them another way.
 const COLUMNS = 10, PER_SHEET = 100, CELL = 64, ENCODING = "webp-82";
 
@@ -113,7 +113,7 @@ function salesByItem() {
 }
 
 /**
- * Writes scripts/icon-sheets.json: which icon is on which sheet. The first sheet is the home's own (its sample items). Then each
+ * Writes src/data/icon-sheets.json: which icon is on which sheet. The first sheet is the home's own (its sample items). Then each
  * category (item class) has its own sheets: its most sold items on the first one, the rest by subclass. An icon that several
  * categories share is on the sheet of the category that sells it most. A sheet is named after its content.
  */
@@ -126,7 +126,7 @@ function sheets() {
     const hash = createHash("sha256").update(`${ENCODING} ${COLUMNS} ${CELL} ${icons.join(" ")}`).digest("hex").slice(0, 12);
     plan.sheets.push({ name: `sheet-${hash}`, group, icons });
   };
-  push("home", [...new Set(sampleIcons(catalogue, sampleItemIds(PROTOTYPE)).values())]);
+  push("home", [...new Set(sampleIcons(catalogue, sampleItemIds(DATA_SRC)).values())]);
   const bySales = (a, b) => (sold.get(b[0]) ?? 0) - (sold.get(a[0]) ?? 0) || a[0] - b[0];
   const taken = new Set(), classes = new Map();
   for (const row of rows.filter((r) => r[7] > 0).sort(bySales)) {
