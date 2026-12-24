@@ -1,0 +1,10 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "src/**/*", "scripts/**/*.ts"],
+  "exclude": ["dist"],
+  "compilerOptions": {
+    "paths": { "@/*": ["./src/*"] },
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noUncheckedIndexedAccess": false
+  }
+}

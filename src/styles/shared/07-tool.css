@@ -1,0 +1,57 @@
+.tool { display: grid; gap: 22px; padding-top: clamp(22px, 3vw, 40px); }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; }
+.head > div:first-child { display: grid; gap: 8px; }
+.head h1 { font-size: clamp(28px, 4vw, 40px); }
+.cols { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
+.cols.right { grid-template-columns: minmax(0, 1fr) 380px; }
+/* The skin editor: the sample window and its look controls stay in view beside the colours (wide screens). */
+.look { position: sticky; top: calc(var(--top, 84px) + 12px); display: grid; gap: 14px; align-self: start; }
+.look .box { position: static; }
+@media (min-width: 1001px) and (max-height: 800px) { .wheel { width: 210px; height: 210px; } }
+.list-head { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.list-head > .grow { flex: 1 1 220px; }
+.list-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.list-acts .del { color: var(--dim); }
+.list-acts .del svg { flex: none; }
+@media (max-width: 640px) { .list-acts .lbl { display: none; } }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: grid; gap: 14px; }
+.pick { display: grid; gap: 4px; }
+.pick button { justify-content: space-between; background: none; border-color: transparent; font-weight: 500; text-align: left; }
+.pick button[aria-pressed="true"] { background: var(--raised); }
+.pick small { color: var(--dim); font-size: 13px; }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: right; font-size: 13px; font-weight: 500; color: var(--dim); padding: 8px; }
+td { text-align: right; padding: 6px 8px; border-top: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+tr.sel td { background: var(--raised); }
+.it { display: flex; align-items: center; gap: 10px; padding: 0; background: none; border: 0; text-align: left; justify-content: start; }
+.ic { width: 32px; height: 32px; flex: none; border-radius: 4px; border: 2px solid #8890a2; background: var(--field); padding: 4px; color: var(--dim); }
+/* A real icon fills its frame: the generic drawing keeps the room around it. */
+.ic.real, .ill .ic.real, .ex-res .ic.real, .it .ic.real { padding: 0; }
+.ic.q2 { border-color: #1eff00; }
+.q2n { color: #5cf04a; }
+.money { white-space: nowrap; }
+/* A price never shrinks: the item name beside it is cut instead. */
+.ln > :has(> .money:only-child) { flex: none; }
+.money i { font-style: normal; color: var(--gold); }
+.money i.s { color: #c3cad6; }
+.money i.c { color: #d08a5a; }
+.grp td { padding-top: 14px; }
+.add button { width: 100%; text-align: left; }
+.grp input { width: 220px; font-weight: 700; padding-inline: 0; background: none; border-color: transparent; color: var(--acc); }
+.grp input:hover, .grp input:focus { border-color: var(--line); background: var(--field); padding-inline: 8px; }
+.grp small { margin-right: auto; color: var(--dim); }
+tr[data-item] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+tr.held { opacity: .4; }
+.ghost { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; background: var(--raised); border: 1px solid var(--acc); border-radius: 6px; box-shadow: 0 8px 24px #0009; }
+tr.drop :is(td, th) { background: #dca77f1f; }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.found { display: flex; flex-wrap: wrap; gap: 6px; }
+.found button { font-weight: 500; }
+.big { font: 800 30px Manrope, sans-serif; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 0; }
+dt { color: var(--dim); }
+dd { margin: 0; text-align: right; }
+.chart { width: 100%; height: 200px; display: block; }

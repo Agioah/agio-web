@@ -9,23 +9,29 @@ description = "Install the locked dependencies and the git hooks"
 run = ["pnpm install --frozen-lockfile", "lefthook install"]
 
 [tasks.dev]
-description = "Preview the website locally"
-run = "pnpm exec wrangler dev"
+description = "Preview the website locally (Astro dev server)"
+run = "pnpm exec astro dev"
 
 [tasks.build]
-description = "Build the public home page into public/"
-run = "node scripts/build.mjs"
+description = "Build the static site into dist/"
+run = "pnpm exec astro build"
 
-[tasks."check:build"]
-description = "public/ is the output of the current sources"
-run = "node scripts/build.mjs --check"
+[tasks."check:types"]
+description = "Astro and TypeScript check of the sources"
+run = "pnpm exec astro check"
+
+[tasks.test]
+description = "Unit tests: money, list codec, i18n, icon sheets, skin format"
+run = "pnpm exec vitest run"
 
 [tasks."check:csp"]
-description = "The public pages need nothing the strict policy in public/_headers refuses"
-run = "node scripts/check-csp.mjs"
+description = "The built pages need nothing the strict policy in public/_headers refuses"
+depends = ["build"]
+run = "node scripts/checks/csp.mjs"
 
 [tasks."check:wrangler"]
 description = "Validate the Cloudflare configuration without publishing"
+depends = ["build"]
 run = "pnpm exec wrangler deploy --dry-run"
 
 [tasks."check:format"]
@@ -44,28 +50,36 @@ run = "gitleaks dir . --no-banner --redact"
 description = "Scan the whole git history for secrets (CI checks out every commit)"
 run = "gitleaks git . --no-banner --redact"
 
+[tasks."check:samples"]
+description = "The sample icon map in src/data/ is the one the generator makes from the sample data"
+run = "node scripts/icons/samples.mjs --check"
+
 [tasks.check]
-description = "Every check"
-depends = ["check:build", "check:csp", "check:wrangler", "check:format", "check:secrets"]
+description = "Every check: types, unit tests, sample icons, build, policy, Cloudflare configuration, format, secret scan"
+depends = ["check:types", "test", "check:samples", "check:csp", "check:wrangler", "check:format", "check:secrets"]
 
 [tasks.deploy]
 description = "Publish agioah.com to Cloudflare (owner approval first)"
-depends = ["check", "check:ready"]
-run = "pnpm exec wrangler deploy"
+depends = ["check:ready"]
+run = ["mise run check", "pnpm exec wrangler deploy"]
 
 [tasks.sheets]
 description = "Download the icon sheets into public/icons/"
-run = "node scripts/sheets.mjs"
+run = "node scripts/icons/download.mjs"
 
 [tasks."check:ready"]
 description = "The files that are not in git, prices and icon sheets, are ready to publish"
 depends = ["sheets"]
-run = "node scripts/sheets.mjs --check"
+run = "node scripts/icons/download.mjs --check"
 
 [tasks.data]
 description = "Generate the public price data into public/data/"
-run = "node scripts/data.mjs"
+run = "node scripts/prices/build.mjs"
+
+[tasks."data:live"]
+description = "Copy the price files the live website serves into public/data/"
+run = "node scripts/prices/download.mjs"
 
 [tasks.catalogue]
-description = "Generate scripts/catalogue.json from the Forever item tables"
-run = "node scripts/catalogue.mjs"
+description = "Generate scripts/catalogue/catalogue.json from the Forever item tables"
+run = "node scripts/catalogue/build.mjs"

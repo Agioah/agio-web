@@ -7,4 +7,6 @@ node_modules/
 public/data/
 public/icons/
 scripts/local.json
+dist/
+.astro/
 .claude/settings.local.json

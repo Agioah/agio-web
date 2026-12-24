@@ -1,0 +1,28 @@
+/* Skin colours: the wheel, its three dots, the hex fields and the palettes. */
+.pk { display: grid; gap: 14px; }
+.pk-top { display: flex; gap: 16px; align-items: center; }
+.pk-side { display: grid; gap: 12px; flex: 1; min-width: 0; align-content: start; }
+.wheel { position: relative; width: 230px; height: 230px; flex: none; border-radius: 50%; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; background: radial-gradient(closest-side, hsl(0 0% 50%), hsl(0 0% 50% / 0)), conic-gradient(hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%)); box-shadow: 0 0 0 1px var(--line); }
+.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.links line { stroke: #ffffffb0; stroke-width: 1.2; }
+.pin { position: absolute; width: 24px; height: 24px; border-radius: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 0 0 1px #0009, 0 2px 8px #0006; color: #fff; font: 800 11px Inter, sans-serif; line-height: 1; text-shadow: 0 0 2px #000c; cursor: grab; touch-action: none; }
+.pin::after { content: attr(data-letter); }
+.pin.pin-accent { width: 32px; height: 32px; font-size: 13px; }
+.pin.on { box-shadow: 0 0 0 2px var(--gold), 0 0 0 3px #0009, 0 2px 8px #0006; }
+.pin:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.hx.hot { color: var(--text); }
+.hx.hot input { border-color: var(--gold); }
+.hexes { display: grid; gap: 10px; }
+.hx { font-size: 13px; gap: 4px; }
+.hx input { min-height: 38px; padding: 6px 10px; font: 14px ui-monospace, Consolas, monospace; }
+.hx input.bad, .hx input[aria-invalid="true"] { border-color: var(--bad); color: var(--bad); }
+.lum { display: flex; align-items: center; gap: 12px; }
+.lum input { width: 100%; min-height: 24px; padding: 0; border: 0; background: none; accent-color: var(--acc); }
+.lum output { min-width: 46px; text-align: right; color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; }
+.pals { display: flex; flex-wrap: wrap; gap: 6px; }
+.pal { min-height: 32px; padding: 3px 8px; gap: 4px; font-size: 12px; font-weight: 500; }
+.pal i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #ffffff40; flex: none; }
+.pal i + i { margin-left: 1px; }
+.pal i:last-of-type { margin-right: 4px; }
+.ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); padding-top: 4px; }
+

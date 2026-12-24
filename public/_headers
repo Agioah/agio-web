@@ -1,5 +1,5 @@
 # Security headers and caching of agioah.com (Cloudflare Static Assets `_headers`).
-# The page loads only its own files: no inline script, no inline style, no eval (see scripts/check-csp.mjs).
+# The page loads only its own files: no inline script, no inline style, no eval (see scripts/checks/csp.mjs).
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
   X-Content-Type-Options: nosniff
