@@ -477,7 +477,7 @@ dd { margin: 0; text-align: right; }
 .ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); padding-top: 4px; }
 
 /* Browse auctions: the layout of the addon's window, categories and items on the left, the price panel on the right. */
-.browse { display: grid; grid-template-columns: 320px minmax(0, 1fr); background: var(--shell); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.browse { position: relative; display: grid; grid-template-columns: 320px minmax(0, 1fr); background: var(--shell); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .side { display: grid; gap: 12px; padding: 16px; align-content: start; background: var(--panel); border-right: 1px solid var(--line); }
 .panel { display: grid; gap: 14px; padding: 20px; align-content: start; }
 .wide { display: flex; }
@@ -551,6 +551,80 @@ dd { margin: 0; text-align: right; }
 .shapes .mini span:nth-of-type(1) { margin-left: 4px; }
 .shapes .mini span:nth-of-type(2) { margin-right: 4px; }
 .shapes .mini span i.a { height: 10px; width: 70%; }
+
+/* The buy lists beside the auction: the panel of the open list, its edge button when hidden, and the columns of the browse frame.
+   From 1100 px the panel is a column on its side. From 821 px to 1099 px it opens over the side of the content. Up to 820 px the
+   frame is one column and the panel (or its bar) comes under the item; the move button is not shown there. */
+.browse > .side { grid-area: side; }
+.browse > .panel { grid-area: detail; }
+.browse > .lp, .browse > .lp-edge { grid-area: lists; }
+.browse .li { display: flex; align-items: stretch; }
+.browse .li > [data-pick], .browse .li > [data-do] { flex: 1 1 0; min-width: 0; width: auto; }
+.list .lp-add { flex: none; width: 40px; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--acc); }
+.list .lp-add:hover { background: #ffffff10; }
+.list .lp-add.in { color: var(--good); }
+svg.lp-i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lp { display: grid; gap: 12px; align-content: start; min-width: 0; padding: 16px; background: var(--panel); }
+.lp-r > .lp { border-left: 1px solid var(--line); }
+.lp-l > .lp { border-right: 1px solid var(--line); }
+.lp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lp-head h2 { font-size: 18px; }
+.lp-head h2:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; border-radius: 4px; }
+.lp-tools { display: flex; gap: 4px; flex: none; }
+.lp-tools button { width: 40px; min-height: 40px; padding: 0; }
+.lp-sel { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
+.lp-form { display: grid; gap: 8px; padding: 12px; background: var(--field); border: 1px solid var(--line); border-radius: 6px; }
+.lp-form .note { margin: 0; }
+.lp-list { height: 300px; overflow: auto; background: var(--field); border: 1px solid var(--line); border-radius: 6px; scrollbar-width: thin; scrollbar-color: var(--acc) transparent; }
+.lp-list .none { padding: 16px; }
+.lp-table { table-layout: auto; }
+.lp-table td { padding: 4px 6px; vertical-align: middle; border-top: 1px solid var(--line); }
+.lp-table .grp td { padding-top: 12px; border-top: 0; }
+.lp-table td:nth-child(3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lp-table .ic { display: block; width: 28px; height: 28px; }
+.lp-gn { font-weight: 700; font-size: 13px; color: var(--acc); }
+.lp-grip { width: 14px; padding-inline: 4px 0; color: var(--dim); cursor: grab; }
+.lp-grip .lp-dots { width: 12px; height: 14px; stroke-width: 3; }
+.lp-pick { display: flex; align-items: center; width: 100%; min-height: 36px; padding: 2px 6px; border: 0; border-radius: 4px; background: none; text-align: left; font-weight: 500; }
+.lp-pick:hover { background: #ffffff10; }
+.lp-pick[aria-pressed="true"] { background: var(--raised); box-shadow: inset 3px 0 var(--acc); }
+.lp-pick .it { min-width: 0; }
+.lp-pick span { overflow-wrap: anywhere; }
+.lp-x { width: 32px; min-height: 32px; padding: 0; }
+.lp-table tr.lp-flash td { background: #dca77f33; }
+.lp-total { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; font-weight: 700; }
+.lp-total span { font-weight: 500; color: var(--dim); }
+.lp-miss { min-height: 1.5em; margin: 0; }
+.lp-foot { display: grid; gap: 6px; }
+.lp-edit { width: 100%; }
+.lp-edge { display: grid; justify-items: center; align-content: start; gap: 10px; width: 44px; min-height: 44px; padding: 14px 0; background: var(--panel); border: 0; border-radius: 0; color: var(--acc); font-size: 13px; font-weight: 600; }
+.lp-edge:hover { background: var(--raised); }
+.lp-edge b { color: var(--text); font-variant-numeric: tabular-nums; }
+.lp-r > .lp-edge { border-left: 1px solid var(--line); }
+.lp-l > .lp-edge { border-right: 1px solid var(--line); }
+.lp-et { writing-mode: vertical-rl; color: var(--dim); }
+.lp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 1100px) {
+  .browse.lp-r.lp-open { grid-template-columns: 320px minmax(0, 1fr) 300px; grid-template-areas: "side detail lists"; }
+  .browse.lp-l.lp-open { grid-template-columns: 300px 320px minmax(0, 1fr); grid-template-areas: "lists side detail"; }
+  .browse.lp-r.lp-shut { grid-template-columns: 320px minmax(0, 1fr) 44px; grid-template-areas: "side detail lists"; }
+  .browse.lp-l.lp-shut { grid-template-columns: 44px 320px minmax(0, 1fr); grid-template-areas: "lists side detail"; }
+}
+@media (min-width: 821px) and (max-width: 1099px) {
+  .browse.lp-open { grid-template-columns: 320px minmax(0, 1fr); grid-template-areas: "side detail"; }
+  .browse.lp-r.lp-shut { grid-template-columns: 320px minmax(0, 1fr) 44px; grid-template-areas: "side detail lists"; }
+  .browse.lp-l.lp-shut { grid-template-columns: 44px 320px minmax(0, 1fr); grid-template-areas: "lists side detail"; }
+  .browse.lp-open > .lp { position: absolute; top: 0; bottom: 0; z-index: 4; width: min(340px, 80%); overflow: auto; box-shadow: 0 0 24px #0008; }
+  .browse.lp-r.lp-open > .lp { right: 0; }
+  .browse.lp-l.lp-open > .lp { left: 0; }
+}
+@media (max-width: 820px) {
+  .browse, .browse.lp-open, .browse.lp-shut { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "detail" "lists"; }
+  .lp-move { display: none; }
+  .lp-r > .lp, .lp-l > .lp { border: 0; border-top: 1px solid var(--line); }
+  .lp-r > .lp-edge, .lp-l > .lp-edge { width: 100%; min-height: 48px; padding: 12px 16px; grid-auto-flow: column; justify-content: center; border: 0; border-top: 1px solid var(--line); }
+  .lp-et { writing-mode: horizontal-tb; }
+}
 
 /* The footer closes the page: the page is a column at least as tall as the screen, so a short page keeps it at the bottom
    and a long one pushes it down. It never follows the scroll. */
