@@ -114,6 +114,10 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .ill-chip { width: max-content; padding: 3px 10px; border: 1px solid var(--a); border-radius: 999px; color: var(--a); font-size: 12px; font-weight: 700; }
 .ill-tag { font-style: normal; font-size: 12px; font-weight: 700; color: var(--o); background: var(--a); border-radius: 999px; padding: 0 6px; margin-left: 6px; }
 .ill-mail .ln > span:first-child { flex: 1; }
+.ill-subj { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ill-val { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.ill-qty { font-weight: 700; }
+.ill .ill-narrow { display: none; }
 .ill-got { display: inline-block; font-size: 12px; font-weight: 700; color: var(--g); white-space: nowrap; }
 .ill-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 6px 0; border-top: 1px solid #ffffff16; margin-top: 4px; }
 .ill-col { display: inline-block; height: 1em; line-height: 1em; overflow: hidden; vertical-align: -0.2em; }
@@ -160,6 +164,9 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 /* Narrow windows keep the rows that explain the feature. Container queries use the window's own width. */
 @container (max-width: 560px) {
   .ill .ill-side, .ill .ill-s { display: none; }
+  .ill .ill-long { display: none; }
+  .ill .ill-narrow { display: inline; }
+  .ill-sn .ill-tb { --cols: 1fr auto auto; }
   .ill-buy .ill-tb { --cols: 52px 1fr 1fr 84px; }
   .ill-tb-prof { --cols: 1fr auto; }
   .ill-sell .ill-tb { --cols: 52px 1fr; }
