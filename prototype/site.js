@@ -534,37 +534,46 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const reel = { at: 0, manual: false, paused: false, holds: new Set(["offscreen"]) };
   let reelGo = false, reelIO = null, lastView = null, swipe = null;
+  const PAUSE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  const PLAY_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
+  // The six names with their bars, the play button, the windows and their captions. Each stack is one grid cell, so its height is the tallest one.
   const reelHTML = () => {
     const figs = reelFigs();
     const tabs = REEL.map((k, i) => {
       const on = i === reel.at;
       return `<button class="reel-tab${on ? " on" : ""}" type="button" role="tab" id="rt-${k}" aria-controls="rp-${k}" aria-selected="${on}" tabindex="${on ? 0 : -1}" data-reel="${i}"><span class="reel-name">${tx(reelName[k])}</span><span class="reel-bar" aria-hidden="true"><b></b></span></button>`;
     }).join("");
-    const panels = REEL.map((k, i) => {
+    const pics = REEL.map((k, i) => {
       const on = i === reel.at;
-      return `<div class="sh sh-${k} reel-panel${on ? " on" : ""}${on && reelGo ? " go" : ""}" role="tabpanel" id="rp-${k}" aria-labelledby="rt-${k}" tabindex="0"><div class="sh-t"><h3>${tx(`f.${k}.t`)}</h3><p>${tx(`f.${k}.p`)}</p></div>${figs[k]}</div>`;
+      return `<div class="reel-fig${on ? " on" : ""}${on && reelGo ? " go" : ""}" role="tabpanel" id="rp-${k}" aria-labelledby="rt-${k}" tabindex="0">${figs[k]}</div>`;
     }).join("");
-    return `<div class="reel" id="reel"><div class="reel-tabs" role="tablist" aria-label="${tx("reel.label")}">${tabs}</div><div class="reel-stage">${panels}</div><div class="reel-ctl"><button type="button" data-reel-ctl></button></div></div>`;
+    const caps = REEL.map((k, i) => `<div class="reel-cap${i === reel.at ? " on" : ""}"><h3>${tx(`f.${k}.t`)}</h3><p>${tx(`f.${k}.p`)}</p></div>`).join("");
+    return `<div class="reel" id="reel"><div class="reel-top"><div class="reel-tabs" role="tablist" aria-label="${tx("reel.label")}">${tabs}</div><button class="reel-ctl" type="button" data-reel-ctl></button></div><div class="reel-stage"><div class="reel-figs">${pics}</div><div class="reel-caps">${caps}</div></div></div>`;
   };
-  // The play state on the page: the class that pauses the CSS, and the label of the button.
+  // The play state on the page: the class that pauses the CSS, and the icon and name of the button.
   const reelSync = () => {
     const el = document.getElementById("reel");
     if (!el) return;
     el.classList.toggle("is-paused", reel.paused || reel.holds.size > 0);
-    el.querySelector("[data-reel-ctl]").textContent = !reel.paused && !reel.manual ? tx("reel.pause") : tx("reel.play");
+    const running = !reel.paused && !reel.manual, ctl = el.querySelector("[data-reel-ctl]"), label = running ? tx("reel.pause") : tx("reel.play");
+    ctl.innerHTML = running ? PAUSE_ICON : PLAY_ICON;
+    ctl.setAttribute("aria-label", label);
+    ctl.title = label;
   };
   const hold = (why, on) => { reel.holds[on ? "add" : "delete"](why); reelSync(); };
-  // Shows window i: its tab, its panel, and its demo as it comes in. `replay` restarts the same window.
+  // Shows window i: its tab, its window and caption, and its demo as it comes in. `replay` restarts the same window.
   const reelShow = (i, replay) => {
     const el = document.getElementById("reel");
     if (!el) return;
     const changed = i !== reel.at;
     reel.at = i;
-    const tabs = el.querySelectorAll(".reel-tab"), panels = el.querySelectorAll(".reel-panel");
+    const tabs = el.querySelectorAll(".reel-tab"), pics = el.querySelectorAll(".reel-fig"), caps = el.querySelectorAll(".reel-cap");
     tabs.forEach((t, n) => { const on = n === i; t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
-    panels.forEach((p, n) => { p.classList.remove("go"); p.classList.toggle("on", n === i); });
+    pics.forEach((p) => p.classList.remove("go"));
+    pics.forEach((p, n) => p.classList.toggle("on", n === i));
+    caps.forEach((p, n) => p.classList.toggle("on", n === i));
     if (!changed && replay) { const b = tabs[i].querySelector("b"); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; }
-    if (!still.matches) { void panels[i].offsetWidth; panels[i].classList.add("go"); }
+    if (!still.matches) { void pics[i].offsetWidth; pics[i].classList.add("go"); }
     reelSync();
   };
   // A window chosen by hand: it plays once and stays until play is pressed.
@@ -627,15 +636,17 @@
 
   const PAGES = {
     inicio: () => `
-      <section class="band hero"><div>
+      <section class="band hero"><div class="hero-copy">
         <h1>${L("Todo tu oro, en un solo addon", "All your gold, in one addon")}</h1>
         <p>${L("Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. Te muestra qué comprar, a cuánto vender y qué fabricar; tú decides cada clic.", "Agio brings together the auction house, mail, professions, farming and accounting of World of Warcraft: Forever. It shows you what to buy, what price to sell at and what to craft; every click is yours.")}</p>
         <div class="row"><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button><a class="btn" href="#listas">${L("Crear una lista", "Make a list")}</a></div>
-        <div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}
-      </div><div id="heroWnd">${wnd(ALL.find((s) => s.id === heroSkin))}</div></section>
-      <section class="band feat reel-band"><h2>${L("Qué hace Agio dentro del juego", "What Agio does in the game")}</h2>
-        ${reelHTML()}
-        <div class="extras"><p>${L("Además: Farm, precios en los tooltips y todos los idiomas de WoW.", "Also: Farm, prices in tooltips and every WoW language.")}</p><div class="compat"><h3>${L("Se lleva bien con tus otros addons", "Plays well with your other addons")}</h3><p><b>TradeSkillMaster</b> ${L("Si usas TSM y su app de escritorio, Agio usa sus precios cuando Agio Sync no tiene uno.", "If you use TSM and its desktop app, Agio uses their prices when Agio Sync has none for an item.")}</p><p><b>Auctionator</b> ${L("Si no tienes Auctionator, los addons que le piden precios pueden usar los de Agio.", "Without Auctionator installed, addons that ask it for prices can use Agio's.")}</p></div></div></section>
+      </div>
+        <div class="hero-set"><div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}</div>
+        <div class="hero-reel">${reelHTML()}</div></section>
+      <section class="band extras-band"><p class="extras">${L("Además: Farm, precios en los tooltips y todos los idiomas de WoW.", "Also: Farm, prices in tooltips and every WoW language.")}</p>
+        <div class="compat"><h3>${L("Se lleva bien con tus otros addons", "Plays well with your other addons")}</h3>
+          <p><b>TradeSkillMaster</b> ${L("Si usas TSM y su app de escritorio, Agio usa sus precios cuando Agio Sync no tiene uno.", "If you use TSM and its desktop app, Agio uses their prices when Agio Sync has none for an item.")}</p>
+          <p><b>Auctionator</b> ${L("Si no tienes Auctionator, los addons que le piden precios pueden usar los de Agio.", "Without Auctionator installed, addons that ask it for prices can use Agio's.")}</p></div></section>
       <section class="band split"><div><h2>Agio Sync</h2><p>${L("Agio funciona solo. La app opcional Agio Sync añade historial de precios y precios de otras casas de subastas.", "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.")}</p></div>
         <div><h2>${L("Preguntas", "Questions")}</h2>${[
           [L("¿Agio compra o vende solo?", "Does Agio buy or sell by itself?"), L("No. Cada compra y cada publicación necesita tu clic.", "No. Every purchase and every posting needs your click.")],
@@ -739,7 +750,7 @@
     if (!b) return;
     const d = b.dataset;
     if (d.lang) { lang = d.lang; store.set("lang", lang); draw(); }
-    else if (d.skin) { heroSkin = d.skin; $("#heroWnd").innerHTML = wnd(ALL.find((s) => s.id === heroSkin)); reelGo = false; $("#reel").outerHTML = reelHTML(); reelBind(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
+    else if (d.skin) { heroSkin = d.skin; reelGo = false; $("#reel").outerHTML = reelHTML(); reelBind(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
     else if (d.reel) reelPick(+d.reel);
     else if (d.reelCtl !== undefined) reelToggle();
     else if (d.list) { cur = +d.list; query = ""; draw(); }
