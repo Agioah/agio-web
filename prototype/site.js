@@ -403,6 +403,26 @@
     "fin.bank": ["Banco", "Bank"],
     "fin.mail": ["Correo", "Mail"],
     "fin.auction": ["Subasta", "Auction"],
+    "ex.find.t": ["Escribe como te salga", "Type it your way"],
+    "ex.find.in": ["Parte del nombre; varias con ;", "Part of the name; several with ;"],
+    "ex.none": ["Ningún objeto coincide.", "No item matches."],
+    "ex.farm.t": ["Cuenta el oro por hora", "Count the gold per hour"],
+    "ex.gold": ["Oro por hora", "Gold per hour"],
+    "ex.tip.t": ["Tus precios en el tooltip", "Your prices in the tooltip"],
+    "ex.tip.mkt": ["Precio de mercado", "Market price"],
+    "ex.tip.min": ["Mínimo hoy en subasta", "Today's AH low"],
+    "ex.tip.stock": ["Stock en cuenta", "Account stock"],
+    "ex.tip.npc": ["Venta a NPC", "Sell to vendor"],
+    "ex.lang.t": ["Textos en español e inglés", "Texts in Spanish and English"],
+    "ex.lang.note": ["Otros idiomas del juego ven los textos en inglés. Los nombres de objetos siguen su idioma.", "Other game languages see the texts in English. Item names follow the game language."],
+    "ex.sample": ["Ejemplo con precios inventados", "Example with made-up prices"],
+    "flow.h": ["Se lleva bien con tus otros addons", "Plays well with your other addons"],
+    "flow.tsm": ["TradeSkillMaster", "TradeSkillMaster"],
+    "flow.test": ["En pruebas", "In testing"],
+    "flow.origin": ["Precio de subasta · hace 40 min", "Auction price · 40 min ago"],
+    "flow.other": ["Otros addons", "Other addons"],
+    "flow.l1": ["Usa los precios de su app cuando Agio Sync no tiene uno.", "Uses its app's prices when Agio Sync has none."],
+    "flow.l2": ["Si no tienes Auctionator, Agio responde por él.", "Without Auctionator, Agio answers for it."],
     "fin.keys": ["Arriba/Abajo moverse · Tab autocompletar · Derecha expandir · Esc cerrar", "Up/Down move · Tab autocomplete · Right expand · Esc close"],
     "reel.play": ["Reproducir", "Play"],
     "tab.mats": ["Materiales", "Materials"],
@@ -691,6 +711,102 @@
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) reelPick((reel.at + (dx < 0 ? 1 : REEL.length - 1)) % REEL.length);
   });
 
+  // ---- Extras and the addons flow: miniatures of the addon's own windows, painted with the hero's skin ----
+  // Inline styles are not written into the markup: data-css holds them and hydrate() sets them with CSSOM after each render.
+  const hydrate = (root = document) => {
+    const els = [...root.querySelectorAll("[data-css]")];
+    if (root.matches?.("[data-css]")) els.unshift(root);
+    for (const el of els) {
+      for (const decl of el.dataset.css.split(";")) {
+        const i = decl.indexOf(":");
+        if (i > 0) el.style.setProperty(decl.slice(0, i).trim(), decl.slice(i + 1).trim());
+      }
+    }
+  };
+  // The skin the hero shows: its variables and shape paint every [data-frame] block, so a new colour shows at once.
+  const frameSkin = () => ALL.find((x) => x.id === heroSkin) || ALL[0];
+  const frameCss = () => vars(frameSkin());
+  // Smart search as the addon does it: ";" splits the parts, case and accents are ignored, any part that matches shows the item.
+  const foldOne = (c) => c.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const foldAll = (s) => [...s].map(foldOne).join("");
+  const exParts = (q) => q.split(";").map((p) => foldAll(p.trim())).filter(Boolean);
+  const EX_IDS = [14047, 14227, 10620, 11370, 3860, 13468, 9187, 13510, 7068, 16204, 8170, 90001];
+  // Marks the matched letters of a name. Each letter folds to one character, so the match indexes line up with the letters.
+  const markName = (name, parts) => {
+    const chars = [...name], joined = chars.map(foldOne).join(""), mask = chars.map(() => false);
+    for (const p of parts) {
+      let i = joined.indexOf(p);
+      while (i >= 0) { for (let k = i; k < i + p.length; k++) mask[k] = true; i = joined.indexOf(p, i + 1); }
+    }
+    let out = "", on = false;
+    chars.forEach((c, k) => {
+      if (mask[k] !== on) { out += on ? "</mark>" : "<mark>"; on = mask[k]; }
+      out += esc(c);
+    });
+    return out + (on ? "</mark>" : "");
+  };
+  const exRows = (q) => {
+    const parts = exParts(q);
+    const hits = EX_IDS.map(itemOf).filter((i) => !parts.length || parts.some((p) => foldAll(i[lang]).includes(p)));
+    if (!hits.length) return `<li class="ex-none">${tx("ex.none")}</li>`;
+    return hits.map((i) => `<li>${icon(i)}<span>${markName(i[lang], parts)}</span></li>`).join("");
+  };
+  // Digits of the farm counter: the home windows' roll (CSS only), resting on the final value.
+  const rollEx = (digits) => [...digits].map((d) => `<span class="ill-col"><span class="ill-strip" data-css="--to:${d}">${"0123456789".split("").map((n) => `<i>${n}</i>`).join("")}</span></span>`).join("");
+  // A window with the addon's chrome (logo, title, body); the skin variables come from the enclosing [data-frame] block.
+  const winFr = (title, body) => `<div class="wnd" data-shape="${frameSkin().shape}" data-menu="${navPos}"><b><i class="lg">A</i>${title}</b><div class="wbody"><div class="wmain"><div class="in">${body}</div></div></div></div>`;
+  const frame = (cls, body) => `<section class="band ${cls}" data-frame data-css="${frameCss()}">${body}</section>`;
+  const ROW = 14047, LOW = 9800, MKT = 11500, NPC = 1200;
+  const extrasHTML = () => {
+    const q = lang === "en" ? "rune; linen" : "runi; lino";
+    return frame("extras-band", `<div class="ex-grid">
+      <figure class="ex ex-find">${winFr(tx("win.finder"), `<input id="ex-find" type="search" value="${esc(q)}" autocomplete="off" aria-label="${esc(tx("win.finder"))}" placeholder="${esc(tx("ex.find.in"))}"><ul class="ex-res" id="ex-res" aria-live="polite">${exRows(q)}</ul>`)}<figcaption>${tx("ex.find.t")}</figcaption></figure>
+      <figure class="ex ex-farm" id="farm">${winFr("Farm", `<div class="fm"><small class="note">${tx("ex.gold")}</small><b class="fm-v">${rollEx("2")}<i>${L("o", "g")}</i>${rollEx("35")}<i>${L("p", "s")}</i></b></div>`)}<figcaption>${tx("ex.farm.t")}</figcaption></figure>
+      <figure class="ex ex-tip"><div class="tt"><div class="tt-name"><span class="it">${item(itemOf(ROW))}</span></div>
+        <div class="tt-l"><span>${tx("ex.tip.mkt")}</span><b>${money(MKT)}</b></div>
+        <div class="tt-l"><span>${tx("ex.tip.min")}</span><b>${money(LOW)}</b></div>
+        <div class="tt-l"><span>${tx("ex.tip.stock")}</span><b>68 ${tx("fin.units")}</b></div>
+        <div class="tt-l"><span>${tx("ex.tip.npc")}</span><b>${money(NPC)}</b></div></div>
+        <figcaption>${tx("ex.tip.t")}</figcaption></figure>
+      <figure class="ex ex-lang"><div class="wnd" data-shape="${frameSkin().shape}" data-menu="tabs"><b><i class="lg">A</i>${tx("win.ah")}</b><div class="wbody"><div class="wmain">${illNav("tabs", TABS.ah, 0)}<div class="in"><div class="lg-chips"><span class="${lang === "es" ? "on" : ""}">Español</span><span class="${lang === "en" ? "on" : ""}">English</span></div></div></div></div></div><figcaption>${tx("ex.lang.t")}</figcaption><p class="note">${tx("ex.lang.note")}</p></figure>
+    </div>
+    <p class="note ex-sample">${tx("ex.sample")}</p>`);
+  };
+  const flowHTML = () => frame("flow-band", `<h2>${tx("flow.h")}</h2>
+    <div class="flow" id="flow">
+      <div class="fl-node fl-tsm"><p class="fl-name">${tx("flow.tsm")}<span class="fl-tag">${tx("flow.test")}</span></p>
+        <div class="fl-panel"><div class="fl-row"><span class="it">${item(itemOf(ROW))}</span><span>${money(LOW)}</span></div></div></div>
+      <div class="fl-link l1"><span class="fl-chip">${money(LOW)}</span><p class="fl-cap">${tx("flow.l1")}</p></div>
+      <div class="fl-node fl-agio">${winFr(tx("win.ah"), `<div class="fl-row"><span class="it">${item(itemOf(ROW))}</span><span>${money(LOW)}</span></div><p class="note">${tx("flow.origin")}</p>`)}</div>
+      <div class="fl-link l2"><span class="fl-chip">${money(LOW)}</span><p class="fl-cap">${tx("flow.l2")}</p></div>
+      <div class="fl-node fl-other"><p class="fl-name">${tx("flow.other")}</p>
+        <div class="tt"><div class="tt-name"><span class="it">${item(itemOf(ROW))}</span></div><div class="tt-l"><span>${tx("ex.tip.min")}</span><b>${money(LOW)}</b></div></div></div>
+    </div>
+    <p class="note ex-sample">${tx("ex.sample")}</p>`);
+  // Once, when a block enters the screen: the chips travel and the farm counts. Reduced motion, or no observer: the final state stays.
+  let homeIO = null;
+  const homeLeave = () => { homeIO?.disconnect(); homeIO = null; };
+  const homeBind = () => {
+    homeLeave();
+    if (still.matches || !("IntersectionObserver" in window)) return;
+    const enter = { flow: "in", farm: "go" };
+    homeIO = new IntersectionObserver((entries) => entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      homeIO.unobserve(en.target);
+      en.target.classList.add(enter[en.target.id]);
+    }), { threshold: 0.5 });
+    for (const id of Object.keys(enter)) { const el = document.getElementById(id); if (el) homeIO.observe(el); }
+  };
+  // A skin change repaints the frames in place (variables and shape), without redrawing the page.
+  const frameSkins = () => document.querySelectorAll("[data-frame]").forEach((el) => {
+    el.dataset.css = frameCss();
+    el.querySelectorAll("[data-shape]").forEach((w) => { w.dataset.shape = frameSkin().shape; });
+    hydrate(el);
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "ex-find") document.getElementById("ex-res").innerHTML = exRows(e.target.value);
+  });
+
   const PAGES = {
     inicio: () => `
       <section class="band hero"><div class="hero-copy">
@@ -700,10 +816,8 @@
       </div>
         <div class="hero-set"><div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}</div>
         <div class="hero-reel">${reelHTML()}</div></section>
-      <section class="band extras-band"><p class="extras">${L("Además: búsqueda inteligente en todas las ventanas (parte del nombre, sin tildes y varias a la vez con ;), Farm, precios en los tooltips y todos los idiomas de WoW.", "Also: smart search in every window (part of the name, no accents needed, several at once with ;), Farm, prices in tooltips and every WoW language.")}</p>
-        <div class="compat"><h3>${L("Se lleva bien con tus otros addons", "Plays well with your other addons")}</h3>
-          <p><b>TradeSkillMaster</b> ${L("Si usas TSM y su app de escritorio, Agio usa sus precios cuando Agio Sync no tiene uno.", "If you use TSM and its desktop app, Agio uses their prices when Agio Sync has none for an item.")}</p>
-          <p><b>Auctionator</b> ${L("Si no tienes Auctionator, los addons que le piden precios pueden usar los de Agio.", "Without Auctionator installed, addons that ask it for prices can use Agio's.")}</p></div></section>
+      ${extrasHTML()}
+      ${flowHTML()}
       <section class="band split"><div><h2>Agio Sync</h2><p>${L("Agio funciona solo. La app opcional Agio Sync añade historial de precios y precios de otras casas de subastas.", "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.")}</p></div>
         <div><h2>${L("Preguntas", "Questions")}</h2>${[
           [L("¿Agio compra o vende solo?", "Does Agio buy or sell by itself?"), L("No. Cada compra y cada publicación necesita tu clic.", "No. Every purchase and every posting needs your click.")],
@@ -784,9 +898,12 @@
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
     if (fresh && view === "inicio") { reel.at = 0; reel.manual = false; reel.paused = false; }
     reelGo = fresh && !still.matches;
+    homeLeave();
     $("#view").innerHTML = PAGES[view]();
+    hydrate();
     paintMark();
     reelBind();
+    if (view === "inicio") homeBind();
     if (view === "skins") paintPicker();
     const cup = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1.500a2.500 2.500 0 010 5H17M8 3v2.500M12.500 3v2.500"/></svg>`;
     $("#coffee").innerHTML = `${cup}<span>${L("Invítame un café", "Buy me a coffee")}</span>`;
@@ -807,7 +924,7 @@
     if (!b) return;
     const d = b.dataset;
     if (d.lang) { lang = d.lang; store.set("lang", lang); draw(); }
-    else if (d.skin) { heroSkin = d.skin; reelGo = false; $("#reel").outerHTML = reelHTML(); reelBind(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
+    else if (d.skin) { heroSkin = d.skin; reelGo = false; $("#reel").outerHTML = reelHTML(); reelBind(); frameSkins(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
     else if (d.reel) reelPick(+d.reel);
     else if (d.reelCtl !== undefined) reelToggle();
     else if (d.list) { cur = +d.list; query = ""; draw(); }
