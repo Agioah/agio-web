@@ -37,7 +37,6 @@
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", m.title);
     document.querySelector('meta[property="og:description"]')?.setAttribute("content", m.description);
   };
-  const footerHTML = () => `<p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("TradeSkillMaster, TSM y Auctionator son de sus autores; Agio no está afiliado con ellos.", "TradeSkillMaster, TSM and Auctionator belong to their owners; Agio is not affiliated with them.")}</p><p><a href="/">${L("Volver al inicio", "Back to the home page")}</a> · © ${new Date().getFullYear()} Agio</p>`;
 
   // The language of the public page: the choice of the header's list; "auto" is Spanish for Spanish browsers and English for the rest.
   const setLang = (choice) => {
@@ -48,9 +47,6 @@
     $("#lang").value = pick;
     $("#lang").options[0].text = L("Automático", "Automatic");
     setMeta();
-    $("#foot").innerHTML = footerHTML();
-    // The public report page repeats the header's menu in its footer (the static copy of the menu, without its id).
-    if (__LIVE__) { const menu = document.querySelector("#nav").cloneNode(true); menu.removeAttribute("id"); $("#foot").prepend(menu); }
     render();
   };
 

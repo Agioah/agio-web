@@ -1297,9 +1297,6 @@
     if (view === "skins") paintPicker();
     const cup = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1.500a2.500 2.500 0 010 5H17M8 3v2.500M12.500 3v2.500"/></svg>`;
     if (!LIVE) $("#coffee").innerHTML = `${cup}<span>${L("Invítame un café", "Buy me a coffee")}</span>`;
-    $("#foot").innerHTML = `${!LIVE ? `<div class="give"><p>${L("Agio es gratis. Si te sirve, puedes apoyarlo con lo que quieras en Ko-fi; no desbloquea nada.", "Agio is free. If it helps you, you can support it with any amount on Ko-fi; it unlocks nothing.")}</p><button class="main" type="button" data-do="coffee">${cup}${L("Invítame un café", "Buy me a coffee")}</button></div>` : ""}<p class="rp-foot"><a href="${LIVE ? "/report" : "#report"}">${L("Reportar un error", "Report an error")}</a></p><p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("TradeSkillMaster, TSM y Auctionator son de sus autores; Agio no está afiliado con ellos.", "TradeSkillMaster, TSM and Auctionator belong to their owners; Agio is not affiliated with them.")}</p><p>${LIVE ? "" : L("Prototipo: precios y ofertas inventados", "Prototype: invented prices and offers") + " · "}© ${new Date().getFullYear()} Agio</p>`;
-    // The public site's footer repeats the header's menu (a copy of the static nav, without its id).
-    if (LIVE) { const menu = $("#nav").cloneNode(true); menu.removeAttribute("id"); $("#foot").prepend(menu); }
     for (const [k, y] of tops) { const x = $(`[data-keep="${k}"]`); if (x) x.scrollTop = y; }
     const back = f && document.getElementById(f);
     if (back) { back.focus({ preventScroll: true }); try { if (at !== null) back.setSelectionRange(at, at); } catch { /* same */ } }

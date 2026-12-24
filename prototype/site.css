@@ -25,7 +25,6 @@ nav a:hover { color: var(--text); }
 nav a[aria-current] { color: var(--text); background: var(--raised); }
 /* The menu labels follow the page language (html lang); the footer repeats the header's menu. */
 html:not([lang="en"]) .l-en, html[lang="en"] .l-es { display: none; }
-footer nav { margin-right: 0; flex-wrap: wrap; }
 /* The house bar of Lists and Auction: region, server type and house, one row that wraps on a narrow screen. */
 .hbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
 .hbar .seg { flex-wrap: wrap; max-width: 100%; }
@@ -548,7 +547,16 @@ dd { margin: 0; text-align: right; }
 .shapes .mini span:nth-of-type(2) { margin-right: 4px; }
 .shapes .mini span i.a { height: 10px; width: 70%; }
 
-footer { background: var(--shell); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; font-size: 14px; }
+/* The footer closes the page: the page is a column at least as tall as the screen, so a short page keeps it at the bottom
+   and a long one pushes it down. It never follows the scroll. */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+main { flex: 1 0 auto; }
+.foot { display: grid; justify-items: center; gap: 18px; padding-block: 32px 26px; background: var(--shell); border-top: 1px solid var(--line); }
+.foot nav { flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; width: auto; order: 0; }
+.foot nav a { display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 88px; padding: 10px 8px; font-size: 13px; line-height: 1.25; text-align: center; }
+.foot nav svg { width: 22px; height: 22px; color: var(--acc); }
+.foot nav a:hover { background: var(--panel); }
+.foot p { max-width: none; font-size: 12.5px; text-align: center; opacity: .8; text-wrap: balance; }
 .give { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .give p { font-size: 16px; color: var(--text); }
 #coffee { color: var(--acc); }
