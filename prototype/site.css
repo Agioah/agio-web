@@ -196,6 +196,12 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .reel-figs > *, .reel-caps > * { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transition: opacity .4s ease, visibility .4s; }
 .reel-figs > .on, .reel-caps > .on { visibility: visible; opacity: 1; }
 .reel-figs > .on { animation: reel-in .5s ease both; }
+/* Every window fills the stage's common height: the frame grows, its body grows, the tab bar stays at the foot. */
+.reel-figs > * { display: flex; flex-direction: column; }
+.reel-figs > * > .ill { flex: 1; display: flex; flex-direction: column; }
+.reel-figs .ill .wnd { flex: 1; display: flex; flex-direction: column; }
+.reel-figs .ill .wbody { flex: 1; min-height: 0; }
+.reel-figs .ill .wmain > .in { flex: 1; }
 @keyframes reel-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 .reel-cap { display: grid; gap: 4px; align-content: start; }
 .reel-cap h3 { font-size: 18px; }
