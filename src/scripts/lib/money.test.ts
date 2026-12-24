@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { G, S, money } from "./money";
 import { setLangPick } from "./i18n";
 
-// The expected HTML is the output of the prototype's money() (prototype/site.js), for the same amounts in each language.
+// The expected HTML is the output of the prototype's money() (site.js before the Astro move, git commit 0d1c65a), for the same amounts in each language.
 const SPAN = (inner: string) => `<span class="money">${inner}</span>`;
 
 describe("money", () => {

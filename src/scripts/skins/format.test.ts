@@ -20,7 +20,7 @@ import {
   wrap,
 } from "./format";
 
-// Expected values were produced by running the original prototype/site.js formulas on the same input.
+// Expected values were produced by running the original site.js formulas (git commit 0d1c65a) on the same input.
 const VALID = {
   format: "agio-skin",
   version: 1,

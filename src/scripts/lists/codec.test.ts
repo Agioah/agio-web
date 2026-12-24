@@ -16,7 +16,7 @@ import {
   tidy,
 } from "./codec";
 
-// Expected values were produced by running the original prototype/site.js formulas on the same input.
+// Expected values were produced by running the original site.js formulas (git commit 0d1c65a) on the same input.
 const SAMPLE: List = {
   name: "Gemas ñandú",
   groups: [
@@ -32,7 +32,7 @@ const SHARE_HASH =
 const never: IsKnown = (id): id is number => typeof id === "number" && id > 0;
 
 describe("exportList", () => {
-  it("produces the same text as the original prototype", () => {
+  it("produces the same text as the original site.js", () => {
     expect(exportList(SAMPLE)).toBe(EXPORT_TEXT);
   });
 

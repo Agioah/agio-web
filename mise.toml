@@ -37,9 +37,13 @@ run = "pnpm exec wrangler deploy --dry-run"
 description = "Scan the working tree for secrets"
 run = "gitleaks dir . --no-banner --redact"
 
+[tasks."check:samples"]
+description = "The sample icon map in src/data/ is the one the generator makes from the sample data"
+run = "node scripts/sample-icons.mjs --check"
+
 [tasks.check]
-description = "Every check: types, unit tests, build, policy, Cloudflare configuration, secret scan"
-depends = ["check:types", "test", "check:csp", "check:wrangler", "check:secrets"]
+description = "Every check: types, unit tests, sample icons, build, policy, Cloudflare configuration, secret scan"
+depends = ["check:types", "test", "check:samples", "check:csp", "check:wrangler", "check:secrets"]
 
 [tasks.deploy]
 description = "Publish agioah.com to Cloudflare (owner approval first)"
