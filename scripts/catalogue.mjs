@@ -1,4 +1,5 @@
 // Builds scripts/catalogue.json (item id, names, quality, required level, class) from the Forever item tables of a Wago export.
+// The Forever tables carry no name for part of the old items: those names come from the WoW Classic Era tables, by the same id.
 // `mise run catalogue`. The folder comes from AGIO_WAGO_DIR or the key wagoDir of scripts/local.json (git-ignored).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -7,13 +8,15 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCAL = join(ROOT, "scripts", "local.json");
 const OUT = join(ROOT, "scripts", "catalogue.json");
-const MAX_BYTES = 1_500_000;
+const MAX_BYTES = 2_500_000; // a build input, never served: only the priced items reach public/data
 
-// The three inputs, relative to the Wago folder. Columns are looked up by name in each header row.
+// The inputs, relative to the Wago folder. Columns are looked up by name in each header row.
 const TABLES = {
   item: { path: ["wago-forever-enUS", "Item.csv"], columns: ["ID", "ClassID", "SubclassID"] },
   enSparse: { path: ["wago-forever-enUS", "ItemSparse.csv"], columns: ["ID", "Display_lang", "OverallQualityID", "RequiredLevel"] },
   esSparse: { path: ["wago-forever-esMX", "ItemSparse_esES.csv"], columns: ["ID", "Display_lang", "OverallQualityID", "RequiredLevel"] },
+  enEra: { path: ["wago-era-enUS", "ItemSparse.csv"], columns: ["ID", "Display_lang", "OverallQualityID", "RequiredLevel"] },
+  esEra: { path: ["wago-era-esES", "ItemSparse.csv"], columns: ["ID", "Display_lang", "OverallQualityID", "RequiredLevel"] },
 };
 
 /** Error for a failed build step: its message is printed as is, without a stack. */
@@ -121,6 +124,23 @@ function readSparse(table) {
 }
 
 /**
+ * Adds the items of a second table that the first one does not name.
+ * @param {Map<number, { name: string, quality: number, level: number }>} main
+ * @param {Map<number, { name: string, quality: number, level: number }>} fallback
+ * @returns {number} how many were added
+ */
+function addUnnamed(main, fallback) {
+  let added = 0;
+  for (const [id, value] of fallback) {
+    if (value.name && !main.get(id)?.name) {
+      main.set(id, value);
+      added += 1;
+    }
+  }
+  return added;
+}
+
+/**
  * Builds the catalogue rows, sorted by id: items with at least one name, and the other language as fallback.
  * @param {{ rows: string[][], col: Record<string, number> }} item
  * @param {Map<number, { name: string, quality: number, level: number }>} en
@@ -165,6 +185,9 @@ async function main() {
   const item = readTable("item", wagoDir);
   const en = readSparse(readTable("enSparse", wagoDir));
   const es = readSparse(readTable("esSparse", wagoDir));
+  const forever = new Set([...en.keys(), ...es.keys()]);
+  addUnnamed(en, readSparse(readTable("enEra", wagoDir)));
+  addUnnamed(es, readSparse(readTable("esEra", wagoDir)));
   const { items, skipped, sparseOnly } = buildCatalogue(item, en, es);
 
   const text = JSON.stringify({ v: 1, items });
@@ -174,6 +197,7 @@ async function main() {
   }
   writeFileSync(OUT, text, "utf8");
   console.log(`catalogue: ${items.length} items, ${bytes} bytes`);
+  console.log(`named by the Classic Era tables: ${items.filter((row) => !forever.has(row[0])).length}`);
   console.log(`skipped without any name: ${skipped}; named in the sparse tables but missing from Item.csv: ${sparseOnly}`);
 }
 
