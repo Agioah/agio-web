@@ -123,6 +123,15 @@ function onClick(e: MouseEvent): void {
   }
 }
 
+// A hex field that is left shows the colour the skin keeps, and loses its "invalid" mark (the original change listener).
+function onChange(e: Event): void {
+  const t = e.target;
+  if (!(t instanceof HTMLInputElement) || !isKey(t.dataset.hex)) return;
+  t.value = mine()[t.dataset.hex];
+  t.removeAttribute("aria-invalid");
+  t.classList.remove("bad");
+}
+
 // The inputs: the name, the lightness slider and the hex fields.
 function onInput(e: Event): void {
   const t = e.target;
@@ -208,6 +217,7 @@ function onPointerOver(e: PointerEvent): void {
 export function initSkins(): void {
   document.addEventListener("click", onClick);
   document.addEventListener("input", onInput);
+  document.addEventListener("change", onChange);
   document.addEventListener("pointerdown", onWheelDown);
   document.addEventListener("pointermove", onWheelMove);
   document.addEventListener("pointerup", wheelUp);
