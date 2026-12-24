@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a problem on the site / Informar de un problema en la web
+    url: https://agioah.com/report
+    about: Opens the report page of agioah.com. / Abre la página de informes de agioah.com.
+  - name: Security vulnerability / Vulnerabilidad de seguridad
+    url: https://github.com/Agioah/agio-web/security/advisories/new
+    about: Report it privately, never in a public issue. / Repórtala en privado, nunca en un issue público. See SECURITY.md.

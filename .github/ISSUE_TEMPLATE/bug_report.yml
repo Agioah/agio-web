@@ -1,0 +1,45 @@
+name: Bug report / Informe de error
+description: Something does not work. / Algo no funciona.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste keys, tokens, passwords, e-mails, account ids, server addresses or personal paths, not even by mistake.**
+        **No pegues claves, tokens, contraseñas, correos, ids de cuenta, direcciones de servidor ni rutas personales, ni por error.**
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened? / ¿Qué ha pasado?
+      description: Describe the problem and what you expected. / Describe el problema y lo que esperabas.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Pasos para reproducirlo
+      placeholder: "1. ...\n2. ..."
+
+  - type: input
+    id: page
+    attributes:
+      label: Page or address / Página o dirección
+      description: For example, the page of the site where it happens. / Por ejemplo, la página de la web donde ocurre.
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system / Navegador y sistema
+      placeholder: "Firefox 150 on Windows 11 / Firefox 150 en Windows 11"
+
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before you submit / Antes de enviar
+      options:
+        - label: I removed keys, tokens and personal data from this report. / He quitado claves, tokens y datos personales de este informe.
+          required: true
+        - label: I searched the existing issues. / He buscado entre los issues existentes.
+          required: true

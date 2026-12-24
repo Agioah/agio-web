@@ -1,0 +1,33 @@
+name: Idea / Idea
+description: A change or a feature you would like. / Un cambio o una función que te gustaría.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste keys, tokens, passwords, e-mails, account ids, server addresses or personal paths, not even by mistake.**
+        **No pegues claves, tokens, contraseñas, correos, ids de cuenta, direcciones de servidor ni rutas personales, ni por error.**
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like? / ¿Qué te gustaría?
+      description: Describe the change or the feature. / Describe el cambio o la función.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why? / ¿Por qué?
+      description: What problem it solves, or who it helps. / Qué problema resuelve o a quién ayuda.
+
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before you submit / Antes de enviar
+      options:
+        - label: I removed keys, tokens and personal data from this idea. / He quitado claves, tokens y datos personales de esta idea.
+          required: true
+        - label: I searched the existing issues. / He buscado entre los issues existentes.
+          required: true

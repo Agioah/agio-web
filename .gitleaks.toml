@@ -1,27 +1,15 @@
-# gitleaks configuration. Used by `mise run secrets` (directory scan) and by the pre-commit hook in lefthook.yml.
-title = "Agio"
+# gitleaks configuration for agio-web. Read by `mise run check:secrets` (working tree), `mise run check:history`
+# (every commit) and the pre-commit hook of lefthook.yml (staged files).
+title = "agio-web"
 
 [extend]
 useDefault = true
 
-# Known test fakes: the synthetic keys of the offline tests, the test keys MH-1234 and AG-1234, and the Lua
-# `local api =` assignments of the addon. None of them is a credential. A real secret on a line that carries one
-# of these words is still a risk: keep test keys obviously fake.
+# Installed packages, the local wrangler state and git's own folder are not ours to scan. The lock file holds
+# integrity hashes, not credentials. Nothing else is allowlisted: a finding is fixed, or the value is removed.
 [[allowlists]]
-description = "Known test fakes and Lua local api assignments"
-regexTarget = "line"
-regexes = [
-  '''(?i)synthetic''',
-  '''MH-1234''',
-  '''AG-1234''',
-  '''local api =''',
-]
-
-# Generated, cached and owner-only folders are not scanned. .me/ holds session transcripts that agents never read.
-# Lock files hold integrity hashes, not credentials.
-[[allowlists]]
-description = "Generated, local-only and lock files"
+description = "Installed, local-only and lock files"
 paths = [
-  '''(^|/)(node_modules|target|\.venv|dist|build|\.git|\.me|\.import)(/|$)''',
-  '''(^|/)(pnpm-lock\.yaml|uv\.lock|Cargo\.lock|package-lock\.json)$''',
+  '''(^|/)(node_modules|\.wrangler|\.git)(/|$)''',
+  '''(^|/)pnpm-lock\.yaml$''',
 ]

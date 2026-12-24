@@ -7,3 +7,4 @@ node_modules/
 public/data/
 public/icons/
 scripts/local.json
+.claude/settings.local.json
