@@ -16,6 +16,9 @@ the addon. The page is in Spanish and English.
 
 The site is made with [Astro](https://astro.build). It builds static files into `dist/`, which Cloudflare serves.
 
+This repository is part of [Agio on GitHub](https://github.com/Agioah), the organization that holds the projects of Agio.
+Only its owner approves and publishes changes.
+
 Agio is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and Blizzard are trademarks of
 Blizzard Entertainment, Inc.
 
