@@ -7,7 +7,7 @@ const READY_LISTS = [
   "key": "raid_consumes",
   "kind": "raid",
   "name": {
-   "es": "Consumibles de banda",
+   "es": "Consumibles de raid",
    "en": "Raid consumables"
   },
   "groups": [
@@ -467,8 +467,8 @@ const READY_LISTS = [
   "key": "craft_mats",
   "kind": "prof",
   "name": {
-   "es": "Materiales de fabricación",
-   "en": "Crafting materials"
+   "es": "Telas, menas y hierbas",
+   "en": "Cloths, ores and herbs"
   },
   "groups": [
    {
@@ -757,7 +757,7 @@ const READY_LISTS = [
   "key": "pvp_consumes",
   "kind": "pvp",
   "name": {
-   "es": "Consumibles de JcJ",
+   "es": "Consumibles PvP",
    "en": "PvP consumables"
   },
   "groups": [
