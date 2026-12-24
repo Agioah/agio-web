@@ -422,7 +422,7 @@
     "flow.h": ["Se lleva bien con tus otros addons", "Plays well with your other addons"],
     "flow.tsm": ["TradeSkillMaster", "TradeSkillMaster"],
     "flow.test": ["En pruebas", "In testing"],
-    "flow.origin": ["Precio de subasta · hace 40 min", "Auction price · 40 min ago"],
+    "flow.origin": ["Subasta · hace 40 min", "Auction · 40 min ago"],
     "flow.other": ["Otros addons", "Other addons"],
     "flow.l1": ["Usa los precios de su app cuando Agio Sync no tiene uno.", "Uses its app's prices when Agio Sync has none."],
     "flow.l2": ["Si no tienes Auctionator, Agio responde por él.", "Without Auctionator, Agio answers for it."],

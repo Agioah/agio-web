@@ -272,7 +272,7 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 .fl-side .fl-name { position: absolute; left: 0; bottom: 100%; margin-bottom: 10px; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
 .fl-tag { padding: 2px 8px; border-radius: 999px; background: var(--a); color: var(--o); font: 700 11px Inter, sans-serif; }
 .fl-panel { padding: 10px 12px; border: 1px solid #ffffff1f; border-radius: var(--r); background: var(--p); }
-.fl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fl-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 .fl-main .wnd .in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
 .fl-main .lg { width: 28px; height: 28px; font-size: 15px; }
 .fl-src { margin: 0; font-size: 13px; color: var(--d); white-space: nowrap; }
@@ -291,6 +291,13 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
   .fl-main { grid-area: 1 / 3; align-self: center; }
   .l2 { grid-area: 1 / 4; }
   .fl-p2 { grid-area: 1 / 5; align-self: center; }
+}
+@media (min-width: 961px) and (max-width: 1180px) {
+  .flow { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.45fr) minmax(0, 1.6fr) minmax(0, 1.45fr) minmax(0, 1.25fr); }
+  .fl-cap { left: 0; right: 0; font-size: 13px; }
+}
+@media (min-width: 961px) and (max-width: 1000px) {
+  .flow { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 1.5fr) minmax(0, 1.6fr) minmax(0, 1.2fr); }
 }
 @media (max-width: 960px) {
   .flow { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
