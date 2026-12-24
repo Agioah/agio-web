@@ -628,8 +628,8 @@
   const PAGES = {
     inicio: () => `
       <section class="band hero"><div>
-        <h1>${L("Compra, vende y lleva tus cuentas en la subasta", "Buy, sell and keep your accounts at the auction house")}</h1>
-        <p>${L("Agio es un addon para World of Warcraft: Forever. Reúne precios, listas de compra, correo y contabilidad en una misma ventana.", "Agio is an addon for World of Warcraft: Forever. It brings prices, buy lists, mail and accounting into one window.")}</p>
+        <h1>${L("Todo tu oro, en un solo addon", "All your gold, in one addon")}</h1>
+        <p>${L("Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. Te muestra qué comprar, a cuánto vender y qué fabricar; tú decides cada clic.", "Agio brings together the auction house, mail, professions, farming and accounting of World of Warcraft: Forever. It shows you what to buy, what price to sell at and what to craft; every click is yours.")}</p>
         <div class="row"><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button><a class="btn" href="#listas">${L("Crear una lista", "Make a list")}</a></div>
         <div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}
       </div><div id="heroWnd">${wnd(ALL.find((s) => s.id === heroSkin))}</div></section>
@@ -639,7 +639,7 @@
       <section class="band split"><div><h2>Agio Sync</h2><p>${L("Agio funciona solo. La app opcional Agio Sync añade historial de precios y precios de otras casas de subastas.", "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.")}</p></div>
         <div><h2>${L("Preguntas", "Questions")}</h2>${[
           [L("¿Agio compra o vende solo?", "Does Agio buy or sell by itself?"), L("No. Cada compra y cada publicación necesita tu clic.", "No. Every purchase and every posting needs your click.")],
-          [L("¿Cómo paso una lista de la página al juego?", "How do I take a list into the game?"), L("Copias su texto aquí y lo pegas en Agio, en la opción de importar listas.", "Copy its text here and paste it into Agio, in the import option of the lists.")],
+          [L("¿Cómo paso una lista de la página al juego?", "How do I take a list into the game?"), L("Copia su texto aquí. En Agio, abre la lista con «Editar como texto» y elige «Importar como nueva».", "Copy its text here. In Agio, open the list with “Edit as text” and choose “Import as new”.")],
           [L("¿Los precios de la página son en vivo?", "Are the prices on this site live?"), L("No. Son los últimos conocidos, y siempre verás de cuándo son.", "No. They are the last known ones, and you always see how old they are.")],
         ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></section>
       <section class="band copper split"><div><h2>${L("Prepara tus listas fuera del juego", "Prepare your lists outside the game")}</h2><p>${L("Ármalas aquí con precios a la vista, copia el texto y pégalo en Agio. No necesitas una cuenta.", "Build them here with prices in view, copy the text and paste it into Agio. No account needed.")}</p><a class="btn" href="#subasta">${L("Ver la subasta", "Browse the auction house")}</a></div>
