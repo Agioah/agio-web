@@ -1,10 +1,10 @@
 name: Publish
 
-# Publishes agioah.com. A merge into main starts it, and it waits for the owner's approval in the `production`
+# Publishes agioah.com. A merge into prod starts it, and it waits for the owner's approval in the `production`
 # environment before anything runs. The variable PUBLISH_ENABLED of the repository is the switch.
 on:
   push:
-    branches: [main]
+    branches: [prod]
   workflow_dispatch:
 
 permissions:

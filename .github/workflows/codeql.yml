@@ -2,9 +2,9 @@ name: CodeQL
 
 on:
   push:
-    branches: [main]
+    branches: [dev, prod]
   pull_request:
-    branches: [main]
+    branches: [dev, prod]
   schedule:
     # Weekly, Monday 06:17 UTC. Scheduled runs use the default branch.
     - cron: "17 6 * * 1"
