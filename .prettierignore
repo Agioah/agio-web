@@ -1,0 +1,10 @@
+# Prettier covers only the files whose format passes today. Each file joins this list until it is formatted
+# in a change of its own: no big reformat.
+public/
+dist/
+.astro/
+src/
+scripts/*
+!scripts/sample-icons.mjs
+wrangler.jsonc
+pnpm-lock.yaml

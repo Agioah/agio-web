@@ -2,10 +2,11 @@
 node = "26.6.0"
 pnpm = "11.20.0"
 gitleaks = "8.30.1"
+lefthook = "2.3.3"
 
 [tasks.install]
-description = "Install the locked dependencies"
-run = "pnpm install --frozen-lockfile"
+description = "Install the locked dependencies and the git hooks"
+run = ["pnpm install --frozen-lockfile", "lefthook install"]
 
 [tasks.dev]
 description = "Preview the website locally (Astro dev server)"
@@ -33,17 +34,29 @@ description = "Validate the Cloudflare configuration without publishing"
 depends = ["build"]
 run = "pnpm exec wrangler deploy --dry-run"
 
+[tasks."check:format"]
+description = "The files that prettier covers (see .prettierignore) are formatted"
+run = "pnpm exec prettier --check ."
+
+[tasks.format]
+description = "Format the files that prettier covers (see .prettierignore)"
+run = "pnpm exec prettier --write ."
+
 [tasks."check:secrets"]
 description = "Scan the working tree for secrets"
 run = "gitleaks dir . --no-banner --redact"
+
+[tasks."check:history"]
+description = "Scan the whole git history for secrets (CI checks out every commit)"
+run = "gitleaks git . --no-banner --redact"
 
 [tasks."check:samples"]
 description = "The sample icon map in src/data/ is the one the generator makes from the sample data"
 run = "node scripts/sample-icons.mjs --check"
 
 [tasks.check]
-description = "Every check: types, unit tests, sample icons, build, policy, Cloudflare configuration, secret scan"
-depends = ["check:types", "test", "check:samples", "check:csp", "check:wrangler", "check:secrets"]
+description = "Every check: types, unit tests, sample icons, build, policy, Cloudflare configuration, format, secret scan"
+depends = ["check:types", "test", "check:samples", "check:csp", "check:wrangler", "check:format", "check:secrets"]
 
 [tasks.deploy]
 description = "Publish agioah.com to Cloudflare (owner approval first)"

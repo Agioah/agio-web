@@ -1,12 +1,16 @@
 {
   "name": "agio-web",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@fontsource/inter": "5.3.2",
     "@fontsource/manrope": "5.3.2",
     "astro": "7.5.3",
+    "prettier": "3.10.3",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
     "wrangler": "^4.172.0"
