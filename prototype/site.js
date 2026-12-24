@@ -376,7 +376,7 @@
   const QUALITY = [["0", "Gris", "Poor"], ["1", "Común", "Common"], ["2", "Poco común", "Uncommon"], ["3", "Raro", "Rare"], ["4", "Épico", "Epic"]];
   const PAGE_SIZE = 120;
   // The state of the page's data (cache: the downloads by file key; catalogue and rows: built once from them).
-  const live = { cache: new Map(), catalogue: null, rows: new Map(), warned: new Set(), state: "loading", opt: null, house: null };
+  const live = { cache: new Map(), catalogue: null, rows: new Map(), warned: new Set(), state: "loading", opt: null, house: null, shown: null };
   let quality = "", more = PAGE_SIZE, compareOn = false;
   const hoursAgo = (hour) => Math.max(0, Math.floor(Date.now() / 36e5 - hour));
   const num = (x, d = 1) => (x == null ? "—" : Number(x).toLocaleString(lang === "en" ? "en-GB" : "es", { maximumFractionDigits: d }));
@@ -441,11 +441,13 @@
     return { state, opt };
   };
   // Before a public page is drawn: starts the downloads it needs and keeps the chosen house and the state.
+  // `shown` keeps the last house drawn: while another one loads, the page keeps its rows and only the numbers wait.
   const wantLive = () => {
     const d = dataState();
     live.state = d.state;
     live.opt = d.opt;
     live.house = d.opt?.house ?? null;
+    if (d.state === "ok") live.shown = live.house;
   };
   // The catalogue by id: names in both languages, quality, class and subclass, and the icon of its kind.
   const TRADE_GLYPH = { 5: "cloth", 6: "leather", 7: "metal", 9: "herb", 10: "element", 11: "gem", 12: "enchant" };
@@ -486,6 +488,10 @@
     const v = pctPrice(p);
     return v === null ? "—" : `<span class="${v <= 100 ? "good" : "bad"}">${v}%</span>`;
   };
+  // A number of the chosen house: a placeholder while its prices load and a dash when they could not be loaded, so a number
+  // of the previous house is never read as one of the new house.
+  const WAIT = '<span class="wait" aria-hidden="true"></span>';
+  const settled = (html) => (!LIVE || live.state === "ok" ? html : live.state === "error" ? "—" : WAIT);
   // The line under a title: how old the prices are, or the loading and error states with a retry (the lists work without them).
   const priceNote = () => {
     if (live.state === "error") return `<div class="row"><p class="bad" role="alert">${L("No se pudieron cargar los precios.", "The prices could not be loaded.")}</p><button type="button" data-do="retry">${L("Reintentar", "Retry")}</button></div>`;
@@ -528,10 +534,11 @@
     return n;
   };
   const liveTree = (n) => {
-    const row = (key, name, sub, count) => `<div class="tr${sub ? " sub" : ""}">${sub ? "" : `<button type="button" class="pm" data-open="${key}" aria-expanded="${opened.has(+key)}" aria-label="${L("Abrir o cerrar", "Open or close")}: ${esc(name)}">${opened.has(+key) ? "−" : "+"}</button>`}<button type="button" data-cat="${key}" aria-pressed="${key === cat}"><span>${esc(name)}</span><small>${count}</small></button></div>`;
+    const row = (key, name, sub) => `<div class="tr${sub ? " sub" : ""}">${sub ? "" : `<button type="button" class="pm" data-open="${key}" aria-expanded="${opened.has(+key)}" aria-label="${L("Abrir o cerrar", "Open or close")}: ${esc(name)}">${opened.has(+key) ? "−" : "+"}</button>`}<button type="button" data-cat="${key}" aria-pressed="${key === cat}"><span>${esc(name)}</span><small>${settled(n.get(key))}</small></button></div>`;
     return `<div class="tree" data-keep="tree">${CATS.map(([es, en, subs], g) => {
-      if (!n.get(String(g))) return "";
-      return row(String(g), L(es, en), false, n.get(String(g))) + (opened.has(g) ? subs.map(([se, sen], s) => (n.get(`${g}/${s}`) ? row(`${g}/${s}`, L(se, sen), true, n.get(`${g}/${s}`)) : "")).join("") : "");
+      // Before the first house arrives every group shows, with its count waiting.
+      if (n.size && !n.get(String(g))) return "";
+      return row(String(g), L(es, en), false) + (opened.has(g) ? subs.map(([se, sen], s) => (!n.size || n.get(`${g}/${s}`) ? row(`${g}/${s}`, L(se, sen), true) : "")).join("") : "");
     }).join("")}</div>`;
   };
   // Every item of the house the page lists: a search (any ";" part of either name), else a category or the best sellers;
@@ -549,35 +556,40 @@
     return rows;
   };
   const liveBrowse = (rows) => {
+    if (!rows.length && live.state === "loading" && !live.shown && (listMode === "top" || cat || find.trim())) return `<div class="li"><span class="wait line"></span></div>`.repeat(6);
     if (!rows.length) return `<p class="none">${find.trim() ? L("Ningún objeto coincide.", "No item matches.") : listMode === "cats" ? L("Elige una categoría para ver sus objetos.", "Choose a category to see its items.") : L("No hay objetos.", "No items.")}</p>`;
     const shown = rows.slice(0, more), rest = Math.min(rows.length - shown.length, PAGE_SIZE);
-    return shown.map(({ id, i, p }) => `<div class="li"><button type="button" data-pick="${id}" aria-pressed="${id === picked}">${item(i)}<span class="p">${cash(p.min)}</span><span>${pctCell(p)}</span></button></div>`).join("") + (rest > 0 ? `<div class="li"><button type="button" data-do="more">${L(`Mostrar ${rest} más`, `Show ${rest} more`)}</button></div>` : "");
+    return shown.map(({ id, i, p }) => `<div class="li"><button type="button" data-pick="${id}" aria-pressed="${id === picked}">${item(i)}<span class="p">${settled(cash(p.min))}</span><span>${settled(pctCell(p))}</span></button></div>`).join("") + (rest > 0 ? `<div class="li"><button type="button" data-do="more">${L(`Mostrar ${rest} más`, `Show ${rest} more`)}</button></div>` : "");
   };
   // The same item in every house of its region. Each other house is downloaded here, when the visitor asks for the comparison.
   const compareTable = (id) => {
     const ix = indexEntry().value;
-    const rows = [live.house, ...ix.houses.filter((x) => x.region === live.house.region && x.key !== live.house.key)].map((x) => {
+    if (!ix || !live.house) return "";
+    // Always in the order of the house bar, so choosing another house moves no row; the chosen one is marked.
+    const at = (x) => TYPES.findIndex(([k]) => k === x.type) * 10 + FACTIONS.findIndex(([k]) => k === x.faction);
+    const rows = ix.houses.filter((x) => x.region === live.house.region).sort((a, b) => at(a) - at(b)).map((x) => {
       const e = houseEntry(x), m = e.state === "ok" ? rowsOf(x) : null;
-      let cells = `<td colspan="3" class="note">${L("Cargando…", "Loading…")}</td>`;
+      let cells = `<td>${WAIT}</td>`.repeat(3);
       if (e.state === "error") cells = `<td colspan="3" class="bad">${L("No se pudo cargar", "Could not load")}</td>`;
       else if (m) { const p = m.get(id) ?? null; cells = `<td>${cash(p?.min)}</td><td>${cash(p?.mkt)}</td><td>${pctCell(p)}</td>`; }
-      return `<tr><th>${esc(houseName(x))}</th>${cells}</tr>`;
+      return `<tr${x.key === live.house.key ? ' class="now" aria-current="true"' : ""}><th>${esc(houseName(x))}</th>${cells}</tr>`;
     }).join("");
-    return `<table><thead><tr><th>${L("Casa", "House")}</th><th>${L("Mínimo", "Lowest")}</th><th>${L("Mercado", "Market")}</th><th>${L("% mercado", "% market")}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    return `<table class="cmp"><thead><tr><th>${L("Casa", "House")}</th><th>${L("Mínimo", "Lowest")}</th><th>${L("Mercado", "Market")}</th><th>${L("% mercado", "% market")}</th></tr></thead><tbody>${rows}</tbody></table>`;
   };
   const livePanel = (id) => {
     if (id === null) return `<p class="none">${L("Elige un objeto para ver sus precios.", "Choose an item to see its prices.")}</p>`;
     const i = liveItem(id), p = priceOf(id), l = lists[cur], inList = Boolean(l && has(l, id));
     const add = inList ? L(`En «${esc(l.name)}»`, `In “${esc(l.name)}”`) : l ? L(`Agregar a «${esc(l.name)}»`, `Add to “${esc(l.name)}”`) : L("Agregar a una lista", "Add to a list");
-    const facts = p ? `<dl class="box">${[[L("Mínimo actual", "Current lowest"), cash(p.min)], [L("Mercado", "Market"), cash(p.mkt)], [L("% del mercado", "% of market"), pctCell(p)], [L("Ofertas", "Offers"), num(p.listings, 0)], [L("Ventas por día", "Sales per day"), num(p.sales)], [L("Dato", "Data"), L(`hace ${hoursAgo(p.asOf)} h`, `${hoursAgo(p.asOf)} h ago`)]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>` : `<p class="note">${L("Esta casa no tiene precio para este objeto.", "This house has no price for this item.")}</p>`;
+    // The box keeps its lines in every state: waiting, with prices, or without a price in this house.
+    const facts = `<dl class="box">${[[L("Mínimo actual", "Current lowest"), settled(cash(p?.min))], [L("Mercado", "Market"), settled(cash(p?.mkt))], [L("% del mercado", "% of market"), settled(pctCell(p))], [L("Ofertas", "Offers"), settled(num(p?.listings, 0))], [L("Ventas por día", "Sales per day"), settled(num(p?.sales))], [L("Dato", "Data"), settled(p ? L(`hace ${hoursAgo(p.asOf)} h`, `${hoursAgo(p.asOf)} h ago`) : L("sin precio en esta casa", "no price in this house"))]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`;
     const other = compareOn ? compareTable(id) : `<div class="row"><button type="button" data-do="compare">${L("Comparar con las otras casas de la región", "Compare with the other houses of the region")}</button></div>`;
     return `<div class="phead"><div class="it">${icon(i)}<h2 class="q${i.q}n">${esc(i[lang])}</h2></div><button class="main" type="button" data-tolist="${id}"${inList ? " disabled" : ""}>${add}</button></div>${facts}<h3>${L("Otras casas de la región", "Other houses of the region")}</h3>${other}`;
   };
   // The Auction page: the house's items on the left with the categories, the item's prices on the right.
   const liveSubasta = () => {
     const head = `<div class="head"><div><h1>${L("Ver subasta", "Browse auctions")}</h1>${priceNote()}</div>${houseBar(live.opt)}</div>`;
-    const m = live.state === "ok" ? rowsOf(live.house) : null;
-    if (!m) return `<section class="band tool">${head}</section>`;
+    // Another house still loading: the rows of the last one stay, with their numbers waiting (settled).
+    const m = (live.shown && rowsOf(live.shown)) || new Map();
     const rows = liveRows(m);
     return `<section class="band tool">${head}<div class="browse"><div class="side">
           <input id="find" type="search" value="${esc(find)}" autocomplete="off" placeholder="${L("Buscar un objeto", "Search for an item")}" aria-label="${L("Buscar un objeto", "Search for an item")}">
@@ -1121,9 +1133,10 @@
   // The sum of groups (an item without a price counts nothing) and how many items have none.
   const rSum = (groups) => groups.reduce((a, g) => a + g.items.reduce((b, i) => b + (unitOf(i) ?? 0) * (i.qty || 1), 0), 0);
   const rMissing = (groups) => groups.reduce((a, g) => a + g.items.filter((i) => unitOf(i) === null).length, 0);
-  const readyTotal = (groups) => `${money(rSum(groups))}${rMissing(groups) ? ` · ${L(`faltan ${rMissing(groups)} precios`, `${rMissing(groups)} prices missing`)}` : ""}`;
+  const readyTotal = (groups) => settled(`${money(rSum(groups))}${rMissing(groups) ? ` · ${L(`faltan ${rMissing(groups)} precios`, `${rMissing(groups)} prices missing`)}` : ""}`);
   // The approximate cost on a row: a dungeon list is all of its groups; the DPS list is a range, Physical or Casters with Emergency.
   const readyCost = (l) => {
+    if (LIVE && live.state !== "ok") return settled("");
     if (l.role !== "dps") return money(rSum(l.groups));
     const a = rSum(readyGroups(l, "phys")), b = rSum(readyGroups(l, "magic"));
     return `${money(Math.min(a, b))}–${money(Math.max(a, b))}`;
@@ -1139,7 +1152,7 @@
     return `<button type="button" data-ready="${l.key}" aria-pressed="${on}"><span class="rl-name"><span>${esc(nm(l.name))}</span>${sub}</span><small>${uniqueIds(l.groups).length}</small></button>`;
   };
   const readyGroupBox = (g) => `<div class="rl-group"><div class="rl-gh"><h3>${esc(nm(g.name))}</h3><small>${L("Total", "Total")} ${money(rSum([g]))}</small></div>${g.items.map((i) =>
-    `<div class="rl-row"><span class="it">${item(i)}</span><span class="rl-meta">${i.qty ? `<span>×${i.qty}</span>` : ""}<span>${cash(unitOf(i))}</span><b>${cash(unitOf(i) === null ? null : unitOf(i) * (i.qty || 1))}</b></span></div>`).join("")}</div>`;
+    `<div class="rl-row"><span class="it">${item(i)}</span><span class="rl-meta">${i.qty ? `<span>×${i.qty}</span>` : ""}<span>${settled(cash(unitOf(i)))}</span><b>${settled(cash(unitOf(i) === null ? null : unitOf(i) * (i.qty || 1)))}</b></span></div>`).join("")}</div>`;
   // The opened ready-made list: read-only, in the place of an own list. Its prices follow the house chosen here.
   const readyBox = (l) => {
     const groups = readyGroups(l, readyVariant), n = uniqueIds(groups).length;
@@ -1194,7 +1207,7 @@
       const l = rl ? null : lists[cur];
       const line = (id, at) => {
         const i = itemOf(id), p = priceOf(id);
-        return `<tr data-item="${id}" data-at="${at}"><td><span class="it">${item(i)}</span></td><td>${cash(p?.min)}</td><td>${pctCell(p)}</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>`;
+        return `<tr data-item="${id}" data-at="${at}"><td><span class="it">${item(i)}</span></td><td>${settled(cash(p?.min))}</td><td>${settled(pctCell(p))}</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>`;
       };
       const hits = query ? (LIVE ? searchCatalogue(query) : [...ITEMS, ...readyItemList].filter((i) => i[lang].toLowerCase().includes(query.toLowerCase()))).slice(0, 6) : [];
       return `<section class="band tool"><div class="head"><div><h1>${L("Listas de compra", "Buy lists")}</h1><p>${LIVE ? L("Se guardan en este navegador. Precios de la casa que elijas.", "Saved in this browser. Prices of the house you choose.") : L("Se guardan en este navegador. Precios de ejemplo.", "Saved in this browser. Sample prices.")}</p>${LIVE ? priceNote() : ""}</div>
