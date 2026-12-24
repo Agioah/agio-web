@@ -39,11 +39,14 @@
   };
   const footerHTML = () => `<p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("TradeSkillMaster, TSM y Auctionator son de sus autores; Agio no está afiliado con ellos.", "TradeSkillMaster, TSM and Auctionator belong to their owners; Agio is not affiliated with them.")}</p><p><a href="/">${L("Volver al inicio", "Back to the home page")}</a> · © ${new Date().getFullYear()} Agio</p>`;
 
-  // The language of the public page: the saved choice, else Spanish for Spanish browsers and English for the rest.
-  const setLang = (l) => {
+  // The language of the public page: the choice of the header's list; "auto" is Spanish for Spanish browsers and English for the rest.
+  const setLang = (choice) => {
+    const pick = ["es", "en"].includes(choice) ? choice : "auto";
+    const l = pick !== "auto" ? pick : (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en";
     document.documentElement.lang = l;
-    try { localStorage.setItem("agio-web.lang", JSON.stringify(l)); } catch { /* private mode: not kept */ }
-    document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
+    try { localStorage.setItem("agio-web.lang", JSON.stringify(pick)); } catch { /* private mode: not kept */ }
+    $("#lang").value = pick;
+    $("#lang").options[0].text = L("Automático", "Automatic");
     setMeta();
     $("#foot").innerHTML = footerHTML();
     // The public report page repeats the header's menu in its footer (the static copy of the menu, without its id).
@@ -179,14 +182,8 @@
   };
 
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("button, [data-lang]");
+    const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.lang) {
-      if (__LIVE__) setLang(b.dataset.lang);
-      // site.js has already redrawn the prototype for the change; this file puts the report back.
-      else if (onReport()) render();
-      return;
-    }
     if (!onReport()) return;
     if (b.dataset.rep === "again") { rep.text = rep.desc = rep.contact = ""; rep.status = "idle"; rep.err = {}; render(); $("#rp-text").focus(); }
   });
@@ -200,6 +197,12 @@
   });
   // The prototype control picks the next result; after a limit or no connection it also gets the page back to rest.
   document.addEventListener("change", (e) => {
+    if (e.target.id === "lang") {
+      if (__LIVE__) setLang(e.target.value);
+      // site.js has already redrawn the prototype for the change; this file puts the report back.
+      else if (onReport()) render();
+      return;
+    }
     if (__LIVE__ || e.target.id !== "rp-sim") return;
     rep.sim = e.target.value;
     if (rep.status === "limit" || rep.status === "offline") { rep.status = "idle"; render(); $("#rp-sim").focus(); }
@@ -214,7 +217,7 @@
   if (__LIVE__) {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem("agio-web.lang")); } catch { /* none */ }
-    setLang(saved === "en" || saved === "es" ? saved : (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en");
+    setLang(saved);
   } else if (onReport()) {
     render();
     $("#rp-title")?.focus({ preventScroll: true });

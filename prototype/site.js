@@ -13,7 +13,12 @@
     set(k, v) { try { localStorage.setItem("agio-web." + k, JSON.stringify(v)); } catch { /* private mode: not kept */ } },
   };
   // The public page starts in Spanish for Spanish browsers and in English for the rest; the prototype starts in Spanish.
-  let lang = store.get("lang", !LIVE || (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en") === "en" ? "en" : "es";
+  // The visitor may choose another one in the header's list; "auto" (the default) goes back to this rule.
+  const LANGS = ["es", "en"];
+  const autoLang = () => (!LIVE || (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en");
+  let langPick = store.get("lang", "auto");
+  if (!LANGS.includes(langPick)) langPick = "auto";
+  let lang = langPick === "auto" ? autoLang() : langPick;
   const L = (es, en) => (lang === "en" ? en : es);
   const VIEWS = FULL ? ["inicio", "listas", ...(AUCTION ? ["subasta"] : []), "skins"] : ["inicio"];
   let view = "inicio";
@@ -1265,7 +1270,8 @@
     if (LIVE) setMeta();
     const tops = [...document.querySelectorAll("[data-keep]")].map((x) => [x.dataset.keep, x.scrollTop]);
     if (!LIVE) $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
-    document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+    $("#lang").value = langPick;
+    $("#lang").options[0].text = L("Automático", "Automatic");
     if (fresh && view === "inicio") { reel.at = 0; reel.manual = false; reel.paused = false; }
     reelGo = fresh && !still.matches;
     homeLeave();
@@ -1301,8 +1307,7 @@
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;
-    if (d.lang) { lang = d.lang; store.set("lang", lang); draw(); }
-    else if (d.skin) { heroSkin = d.skin; reelGo = false; $("#reel").outerHTML = reelHTML(); reelBind(); hydrate(); frameSkins(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
+    if (d.skin) { heroSkin = d.skin; reelGo = false; $("#reel").outerHTML = reelHTML(); reelBind(); hydrate(); frameSkins(); store.set("heroSkin", heroSkin); paintMark(); document.querySelectorAll("[data-skin]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
     else if (d.reel) reelPick(+d.reel);
     else if (d.reelCtl !== undefined) reelToggle();
     else if (d.ready) { readySel = d.ready; readyVariant = "phys"; draw(); $(`[data-ready="${d.ready}"]`)?.focus({ preventScroll: true }); if (innerWidth <= 820) $(".rl-box")?.scrollIntoView({ block: "start" }); }
@@ -1374,6 +1379,13 @@
   // The colour window stays open while it is dragged: the readability line is redrawn when the choice ends.
   document.addEventListener("change", (e) => {
     const d = e.target.dataset;
+    if (e.target.id === "lang") {
+      langPick = LANGS.includes(e.target.value) ? e.target.value : "auto";
+      lang = langPick === "auto" ? autoLang() : langPick;
+      store.set("lang", langPick);
+      draw();
+      return;
+    }
     // A group's name needs no new drawing: one here would swallow the click that ended the typing.
     if (e.target.id === "skL") saveSkin();
     if (d.hex) { e.target.value = mine[d.hex]; e.target.removeAttribute("aria-invalid"); e.target.classList.remove("bad"); }

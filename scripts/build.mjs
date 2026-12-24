@@ -56,13 +56,14 @@ ${preload.map((f) => `<link rel="preload" href="/assets/${f}" as="font" type="fo
 // The menu of the public pages: the same in the header and in the footer. Its labels follow the page language (CSS, by html lang).
 const MENU = [["inicio", "/", "Inicio", "Home"], ["listas", "/listas", "Listas", "Lists"], ...(AUCTION ? [["subasta", "/subasta", "Subasta", "Auctions"]] : []), ["skins", "/skins", "Skins", "Skins"]];
 const menu = (current) => MENU.map(([key, href, es, en]) => `<a href="${href}"${key === current ? ' aria-current="page"' : ""}><span class="l-es">${es}</span><span class="l-en">${en}</span></a>`).join("");
-const header = (current) => `<header class="band top">
+// The language list of the header. A new language is one more entry here (and its texts); "auto" follows the browser.
+const LANGUAGES = [["auto", "Automático"], ["es", "Español"], ["en", "English"]];
+// The 404 page has no script, so it shows no language list.
+const header = (current, withLanguage = true) => `<header class="band top">
   <a class="brand" href="/">${MARK}Agio</a>
   <nav id="nav" aria-label="Agio">${menu(current)}</nav>
-  <div class="seg" id="lang" role="group" aria-label="Idioma / Language">
-    <button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button>
-  </div>
-</header>
+${withLanguage ? `  <select id="lang" aria-label="Idioma / Language" autocomplete="off">${LANGUAGES.map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select>
+` : ""}</header>
 `;
 
 // Outputs: the generated files, by their path under public/.
@@ -165,7 +166,7 @@ ${header("")}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesi
     title: "Agio: página no encontrada",
     description: "Esta página no existe. / This page does not exist.",
   }) + `<body>
-${header("")}<main class="band">
+${header("", false)}<main class="band">
   <h1>Página no encontrada</h1>
   <p>Esta dirección no existe. <a href="/">Volver al inicio</a></p>
   <h1>Page not found</h1>
