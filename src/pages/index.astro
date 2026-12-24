@@ -1,4 +1,5 @@
 ---
+import AppScript from "../components/AppScript.astro";
 import Base from "../layouts/Base.astro";
 import "../styles/index.css";
 ---
@@ -9,7 +10,4 @@ import "../styles/index.css";
   path="/"
   current="inicio"
 />
-<script>
-  import { start } from "../scripts/app/start";
-  start();
-</script>
+<AppScript />
