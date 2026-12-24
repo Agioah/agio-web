@@ -1,6 +1,6 @@
-// Ready-made lists of the prototype (issue #260): the lists the site offers to copy into Agio. Prototype only: this file is
-// not part of the public build. Ids and names come from the game client; the reference prices are approximate, copper, of
-// 2026-12-24. Quantities (qty) exist only in the dungeon lists.
+// Ready-made lists (issue #260): the lists the site offers to copy into Agio. The public site prices them with the real
+// lowest price of the chosen house; the reference prices (approximate, copper, of 2026-12-24) are the prototype's sample.
+// Ids and names come from the game client. Quantities (qty) exist only in the dungeon lists.
 const READY_PRICES_DATE = "2026-12-24";
 const READY_LISTS = [
  {

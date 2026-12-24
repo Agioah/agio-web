@@ -46,6 +46,8 @@
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
     setMeta();
     $("#foot").innerHTML = footerHTML();
+    // The public report page repeats the header's menu in its footer (the static copy of the menu, without its id).
+    if (__LIVE__) { const menu = document.querySelector("#nav").cloneNode(true); menu.removeAttribute("id"); $("#foot").prepend(menu); }
     render();
   };
 

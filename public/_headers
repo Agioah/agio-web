@@ -19,7 +19,26 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The price files: their names carry a hash of their content, so they never change and may be cached for a year.
+/data/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The index is the one file whose name never changes: it is revalidated, with a short cache. A header from the rule above is
+# removed first, so the index does not keep the one-year cache.
+/data/index.json
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+
 /
+  Cache-Control: public, max-age=0, must-revalidate
+
+/listas
+  Cache-Control: public, max-age=0, must-revalidate
+
+/subasta
+  Cache-Control: public, max-age=0, must-revalidate
+
+/skins
   Cache-Control: public, max-age=0, must-revalidate
 
 /404.html

@@ -64,6 +64,10 @@ else {
   }
 }
 
+// The price files: hashed ones are cached for a year; the index, whose name never changes, must drop that cache.
+const indexLines = rules.filter((r) => r.pattern === "/data/index.json").flatMap((r) => r.lines);
+if (!indexLines.includes("! Cache-Control")) problems.push("/data/index.json must detach the one-year cache with '! Cache-Control'");
+
 if (problems.length) {
   console.error(problems.map((p) => `FAIL ${p}`).join("\n"));
   process.exit(1);

@@ -1,6 +1,10 @@
 {
-  // The public page is built with __FULL__ set to false (scripts/build.mjs); the prototype runs the whole site.
+  // The whole site: every page. The prototype runs it with its sample data; the public build (scripts/build.mjs) with real data.
   const FULL = typeof __FULL__ === "undefined" || __FULL__;
+  // LIVE is the public site: the Lists and Auction pages read the price files in /data/, and the pages are real addresses.
+  const LIVE = typeof __LIVE__ !== "undefined" && __LIVE__;
+  // AUCTION is the switch of the Auction page: scripts/build.mjs sets it for the public site; the prototype always has it.
+  const AUCTION = typeof __AUCTION__ === "undefined" || __AUCTION__;
   // Agio website prototype: home, lists, skins and auction house on the hash. Sample data in data.js. Texts are L(es, en).
   const $ = (s, root = document) => root.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -9,23 +13,26 @@
     set(k, v) { try { localStorage.setItem("agio-web." + k, JSON.stringify(v)); } catch { /* private mode: not kept */ } },
   };
   // The public page starts in Spanish for Spanish browsers and in English for the rest; the prototype starts in Spanish.
-  let lang = store.get("lang", FULL || (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en") === "en" ? "en" : "es";
+  let lang = store.get("lang", !LIVE || (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en") === "en" ? "en" : "es";
   const L = (es, en) => (lang === "en" ? en : es);
-  const VIEWS = FULL ? ["inicio", "listas", "subasta", "skins"] : ["inicio"];
+  const VIEWS = FULL ? ["inicio", "listas", ...(AUCTION ? ["subasta"] : []), "skins"] : ["inicio"];
   let view = "inicio";
 
   const money = (c) => {
     const g = Math.floor(c / G), s = Math.floor((c % G) / S);
     return `<span class="money">${g ? `${g.toLocaleString(lang)}<i>${L("o", "g")}</i> ` : ""}${s || !g ? `${s}<i class="s">${L("p", "s")}</i>` : ""}</span>`;
   };
-  const itemOf = (id) => ITEMS.find((i) => i.id === id) || (FULL && typeof READY_ITEMS !== "undefined" ? READY_ITEMS.get(id) : undefined);
+  // The sample item of the prototype and of the home's example windows. The Lists and Auction pages use itemOf, which reads the catalogue.
+  const sampleOf = (id) => ITEMS.find((i) => i.id === id) || (typeof READY_ITEMS !== "undefined" ? READY_ITEMS.get(id) : undefined);
+  const itemOf = (id) => (LIVE ? liveItem(id) : sampleOf(id));
   const GLYPH = {
     cloth: "M4 7l8-3 8 3v10l-8 3-8-3zM4 7l8 3 8-3M12 10v10", metal: "M3 17l3-8h12l3 8zM6 9l2 8M18 9l-2 8",
     herb: "M12 21V9M12 13C5 13 4 8 4 5c5 0 8 3 8 8zM12 10c0-4 3-7 8-7 0 4-2 8-8 8", potion: "M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M7 15h10",
     element: "M12 3c1 5 6 6 6 12a6 6 0 01-12 0c0-3 2-4 2-7 2 1 3 2 4 4 1-3 1-6 0-9z", enchant: "M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z",
     gem: "M7 4h10l4 6-9 10L3 10zM3 10h18M9 10l3 10 3-10", leather: "M8 3l4 3 4-3 1 5 4 3-4 3v6l-5-2-5 2v-6l-4-3 4-3z",
+    generic: "M5 5h14v14H5z",
   };
-  const icon = (i) => `<svg class="ic q${i.q}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="${GLYPH[i.cat]}"/></svg>`;
+  const icon = (i) => `<svg class="ic q${i.q}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="${GLYPH[i.cat] || GLYPH.generic}"/></svg>`;
   const item = (i) => `${icon(i)}<span class="q${i.q}n">${esc(i[lang])}</span>`;
 
   let toastTimer;
@@ -50,8 +57,11 @@
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const hex = (c) => "#" + c.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("");
   const mix = (a, b, p) => hex(rgb(a).map((x, i) => x + (rgb(b)[i] - x) * p));
-  const lum = (h) => { const [r, g, b] = rgb(h).map((x) => (x / 255 <= 0.03928 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const lum = (h) => { const [r, g, b] = rgb(h).map((x) => (x / 255 <= 0.04045 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  // The addon's rule for an imported skin (SkinFormat.Validate): a name of 1 to 30 characters without control characters, and a
+  // text that reads on its back (contrast 4.5 or more). A skin that fails it is not offered for copy on the public site.
+  const importable = (s) => { const name = String(s.name ?? ""), n = [...name.trim()].length; return n >= 1 && n <= 30 && !/[\u0000-\u001f]/.test(name) && contrast(s.text, s.back) >= 4.5; };
   // The player chooses four colours; the others are calculated from them.
   const build = (m) => ({ id: "own", name: m.name, shape: m.shape, b: m.back, t: m.text, a: m.accent, p: mix(m.back, m.text, 0.05), p2: mix(m.back, m.text, 0.12), d: mix(m.text, m.back, 0.25), o: contrast(m.accent, "#101010") > contrast(m.accent, "#ffffff") ? "#101010" : "#ffffff", g: lum(m.back) > 0.3 ? "#176b3a" : "#6cd49a" });
   const code = (m) => JSON.stringify({ format: "agio-skin", version: 1, name: m.name, shape: m.shape, back: m.back, text: m.text, accent: m.accent });
@@ -59,8 +69,13 @@
   const readSkin = (text) => {
     let o;
     try { o = JSON.parse(text); } catch { return null; }
-    const ok = o && o.format === "agio-skin" && o.version === 1 && typeof o.name === "string" && o.name.trim() && o.name.length <= 30 && Object.hasOwn(RADIUS, o.shape) && ["back", "text", "accent"].every((k) => /^#[0-9a-f]{6}$/i.test(o[k]));
-    return ok ? { name: o.name.trim(), shape: o.shape, back: o.back, text: o.text, accent: o.accent } : null;
+    // The addon's reader (Theme.SkinFormat): exactly the seven fields, the size, the shape, valid colours and a readable text.
+    const keys = o && typeof o === "object" ? Object.keys(o).sort().join() : "";
+    if (keys !== "accent,back,format,name,shape,text,version" || o.format !== "agio-skin" || o.version !== 1 || typeof o.name !== "string") return null;
+    if (!Object.hasOwn(RADIUS, o.shape) || !["back", "text", "accent"].every((k) => /^#[0-9a-f]{6}$/i.test(o[k]))) return null;
+    if (new TextEncoder().encode(text.trim()).length > 400) return null;
+    const s = { name: o.name.trim(), shape: o.shape, back: o.back.toLowerCase(), text: o.text.toLowerCase(), accent: o.accent.toLowerCase() };
+    return importable(s) ? s : null;
   };
 
   // The menu position of the sample window: the addon's three choices, in its order (welcome.js NAVS). It is one choice for
@@ -185,6 +200,8 @@
     if (lum2 && document.activeElement !== lum2) lum2.value = pct;
     if (out) out.textContent = `${pct} %`;
     document.querySelectorAll("[data-colmode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.colmode === colMode)));
+    const copyBtn = $('[data-do="skcopy"]');
+    if (copyBtn && LIVE) copyBtn.disabled = !importable({ ...mine, name: mine.name.trim() || "Agio" });
     const good = okPair(), msg = $("#skOk");
     if (msg) {
       msg.className = good ? "good" : "bad";
@@ -249,17 +266,19 @@
   const newGroup = (items = []) => ({ name: L("Grupo", "Group"), items });
   // Any stored or pasted list in the page's own shape: nested groups become groups of the list, items without a group get
   // one, and unknown items are counted.
+  // A known item: the sample's on the prototype; on the public site any positive id, since the catalogue may not have it.
+  const known = (id) => (LIVE ? Number.isInteger(id) && id > 0 : Boolean(sampleOf(id)));
   const tidy = (l, miss = { n: 0 }) => {
     const seen = new Set();
-    const ids = (a) => (Array.isArray(a) ? a : []).map((i) => i?.id ?? i).filter((id) => (itemOf(id) ? !seen.has(id) && seen.add(id) : (miss.n++, false)));
+    const ids = (a) => (Array.isArray(a) ? a : []).map((i) => i?.id ?? i).filter((id) => (known(id) ? !seen.has(id) && seen.add(id) : (miss.n++, false)));
     const walk = (a, deep = 0) => (Array.isArray(a) && deep < 8 ? a.flatMap((g) => [{ name: text(g?.name, L("Grupo", "Group")), items: ids(g?.items) }, ...walk(g?.groups, deep + 1)]) : []);
     const loose = ids(l?.items), groups = walk(l?.groups);
     return { name: text(l?.name, L("Lista", "List")), groups: loose.length || !groups.length ? [newGroup(loose), ...groups] : groups };
   };
-  let lists = store.get("lists", SAMPLE), cur = 0, gone = null, query = "", pasting = false;
+  let lists = store.get("lists", LIVE ? [] : SAMPLE), cur = 0, gone = null, query = "", pasting = false;
   // The ready-made list shown instead of an own list (prototype only), its DPS choice and the listing search.
   let readySel = null, readyVariant = "phys", listFind = "";
-  lists = (Array.isArray(lists) ? lists : SAMPLE).map((l) => tidy(l));
+  lists = (Array.isArray(lists) ? lists : LIVE ? [] : SAMPLE).map((l) => tidy(l));
   const save = () => store.set("lists", lists);
   const count = (l) => l.groups.reduce((n, g) => n + g.items.length, 0);
   const has = (l, id) => l.groups.some((g) => g.items.includes(id));
@@ -288,8 +307,8 @@
   const RANGES = [7, 14, 30, 60, 90];
   const SORTS = [["", "Manual", "Manual"], ["name", "Nombre", "Name"], ["price", "Precio", "Price"], ["pct", "% del mercado", "% of market"]];
   const LINES = [["min", "Mínimo", "Lowest", "var(--good)"], ["mkt", "Mercado", "Market", "var(--acc)"], ["hist", "Histórico", "Historical", "var(--text)"]];
-  let house = "horde", cat = "", find = "", picked = 14047, listMode = "cats", order = "", range = 7;
-  const opened = new Set([5]), hiddenLines = new Set();
+  let house = "horde", cat = "", find = "", picked = LIVE ? null : 14047, listMode = "cats", order = "", range = 7;
+  const opened = new Set(LIVE ? [] : [5]), hiddenLines = new Set();
   const factor = (h = house) => HOUSES.find((x) => x[0] === h)[3];
   const price = (i, k, h) => Math.round((i[k] * factor(h)) / S) * S;
   const pctOf = (i) => Math.round((i.min / i.mkt) * 100);
@@ -342,6 +361,279 @@
         ${dl([[L(`Neto tras ${cut}%`, `Net after ${cut}%`), money(price(i, "mkt") * (1 - cut / 100))], [L("Equilibrio", "Break-even"), money(med14 * (1 - cut / 100))]])}</div>`;
   };
 
+  // ---- Public pages (LIVE): the price files in /data/, read when Lists or Auction opens ----
+  // A file is downloaded once per page: its promise is kept, so a house changed back, a comparison or a second visit to the same
+  // house reuses it. The hashed names and the HTTP cache do the rest; nothing is stored in the browser. A failure is logged and
+  // shown with a retry. The home reads none of these files.
+  const REGIONS = ["us", "eu", "kr", "tw"];
+  const TYPES = [["normal", "Normal", "Normal"], ["pvp", "PvP", "PvP"], ["roleplay", "RP", "RP"], ["roleplay_pvp", "RP-PvP", "RP-PvP"]];
+  const FACTIONS = [["alliance", "Alianza", "Alliance"], ["horde", "Horda", "Horde"], ["neutral", "Blackwater", "Blackwater"]];
+  const QUALITY = [["0", "Gris", "Poor"], ["1", "Común", "Common"], ["2", "Poco común", "Uncommon"], ["3", "Raro", "Rare"], ["4", "Épico", "Epic"]];
+  const PAGE_SIZE = 120;
+  // The state of the page's data (cache: the downloads by file key; catalogue and rows: built once from them).
+  const live = { cache: new Map(), catalogue: null, rows: new Map(), warned: new Set(), state: "loading", opt: null, house: null };
+  let quality = "", more = PAGE_SIZE, compareOn = false;
+  const hoursAgo = (hour) => Math.max(0, Math.floor(Date.now() / 36e5 - hour));
+  const num = (x, d = 1) => (x == null ? "—" : Number(x).toLocaleString(lang === "en" ? "en-GB" : "es", { maximumFractionDigits: d }));
+  const cash = (c) => (c == null ? "—" : money(c));
+  const typeName = (t) => { const x = TYPES.find(([k]) => k === t); return x ? L(x[1], x[2]) : t; };
+  const factionName = (f) => { const x = FACTIONS.find(([k]) => k === f); return x ? L(x[1], x[2]) : f; };
+  const houseName = (h) => `${h.region.toUpperCase()} · ${typeName(h.type)} · ${factionName(h.faction)}`;
+  const ageText = (h) => {
+    const when = new Date(h.hour * 36e5).toLocaleString(lang === "en" ? "en-GB" : "es", { dateStyle: "medium", timeStyle: "short" });
+    return L(`Precios de hace ${hoursAgo(h.hour)} h (${when}).`, `Prices from ${hoursAgo(h.hour)} h ago (${when}).`);
+  };
+  // The download of one file under /data/. The entry is "loading", "ok" (with its value) or "error" (with its error).
+  const fetched = (name, key) => {
+    const known = live.cache.get(key);
+    if (known) return known;
+    const e = { state: "loading", value: null, error: null };
+    live.cache.set(key, e);
+    fetch(`/data/${name}`)
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((value) => { e.value = value; e.state = "ok"; }, (error) => {
+        e.error = error;
+        e.state = "error";
+        console.error("agio: price data failed", { file: name, message: error?.message });
+      })
+      .then(() => { if (view === "listas" || view === "subasta") draw(true); });
+    return e;
+  };
+  const indexEntry = () => fetched("index.json", "index");
+  // The catalogue and the houses are named by the index, so they are asked for once it has arrived.
+  const itemsEntry = () => {
+    const ix = indexEntry();
+    return ix.state === "ok" ? fetched(ix.value.items.file, "items") : { state: ix.state };
+  };
+  const houseEntry = (h) => fetched(h.file, `house:${h.key}`);
+  // The choice of region, server type and house, as the index offers them. A choice the index does not have falls back to the
+  // first one of its level, so the bars only ever offer houses that exist.
+  const houseOptions = (ix, want) => {
+    const regions = REGIONS.filter((r) => ix.houses.some((h) => h.region === r));
+    const region = regions.includes(want.region) ? want.region : regions[0];
+    const types = TYPES.filter(([t]) => ix.houses.some((h) => h.region === region && h.type === t));
+    const type = types.some(([t]) => t === want.type) ? want.type : types[0]?.[0];
+    const factions = FACTIONS.filter(([f]) => ix.houses.some((h) => h.region === region && h.type === type && h.faction === f));
+    const faction = factions.some(([f]) => f === want.faction) ? want.faction : factions[0]?.[0];
+    const house = ix.houses.find((h) => h.region === region && h.type === type && h.faction === faction) ?? null;
+    return { regions, types, factions, region, type, faction, house };
+  };
+  const hpref = () => store.get("house", { region: "us", type: "normal", faction: "alliance" });
+  // The house choice of Lists and Auction, remembered in this browser.
+  const setHouse = (key, value) => {
+    const e = indexEntry();
+    if (e.state !== "ok") return;
+    const o = houseOptions(e.value, { ...hpref(), [key]: value });
+    store.set("house", { region: o.region, type: o.type, faction: o.faction });
+  };
+  // What a public page needs (the index, the catalogue and the chosen house) and how far it has got.
+  const dataState = () => {
+    const ix = indexEntry();
+    const opt = ix.state === "ok" ? houseOptions(ix.value, hpref()) : null;
+    const parts = [ix, itemsEntry(), opt?.house ? houseEntry(opt.house) : null].filter(Boolean);
+    const state = parts.some((e) => e.state === "error") ? "error" : opt && parts.every((e) => e.state === "ok") ? "ok" : "loading";
+    if (state === "ok") warnMissing(opt.house);
+    return { state, opt };
+  };
+  // Before a public page is drawn: starts the downloads it needs and keeps the chosen house and the state.
+  const wantLive = () => {
+    const d = dataState();
+    live.state = d.state;
+    live.opt = d.opt;
+    live.house = d.opt?.house ?? null;
+  };
+  // The catalogue by id: names in both languages, quality, class and subclass, and the icon of its kind.
+  const TRADE_GLYPH = { 5: "cloth", 6: "leather", 7: "metal", 9: "herb", 10: "element", 11: "gem", 12: "enchant" };
+  const catalogue = () => {
+    if (live.catalogue) return live.catalogue;
+    const e = itemsEntry();
+    if (e.state !== "ok") return null;
+    live.catalogue = new Map(e.value.items.map(([id, es, en, q, lvl, cls, sub]) => [id, { id, es, en, q, lvl, cls, sub, cat: cls === 0 ? "potion" : cls === 7 ? TRADE_GLYPH[sub] : undefined }]));
+    return live.catalogue;
+  };
+  // An item of the public pages. An id with no entry shows its number and a generic icon.
+  const liveItem = (id) => catalogue()?.get(id) ?? READY_ITEMS.get(id) ?? { id, es: `Objeto ${id}`, en: `Item ${id}`, q: 1, cat: undefined, cls: undefined, sub: undefined };
+  // The prices of one house by item id, in copper: { min, mkt, listings, sales, asOf } (asOf: hours since 1970, UTC).
+  const rowsOf = (h) => {
+    if (live.rows.has(h.key)) return live.rows.get(h.key);
+    const e = houseEntry(h);
+    if (e.state !== "ok") return null;
+    const m = new Map(e.value.rows.map(([id, min, mkt, listings, sales, asOf]) => [id, { min, mkt, listings, sales, asOf }]));
+    live.rows.set(h.key, m);
+    return m;
+  };
+  // Ids of a house with no catalogue entry: counted and logged once per house (no names, no user data).
+  const warnMissing = (h) => {
+    const cat = catalogue(), rows = rowsOf(h);
+    if (!cat || !rows || live.warned.has(h.key)) return;
+    live.warned.add(h.key);
+    const count = [...rows.keys()].filter((id) => !cat.has(id) && !READY_ITEMS.has(id)).length;
+    if (count) console.warn("agio: items without a catalogue entry", { house: h.key, count });
+  };
+  // The price of an item in the chosen house, or null. On the prototype: the sample's price.
+  const priceOf = (id) => {
+    if (!LIVE) { const i = sampleOf(id); return i && i.min ? { min: i.min, mkt: i.mkt } : null; }
+    const m = live.house ? rowsOf(live.house) : null;
+    return m?.get(id) ?? null;
+  };
+  const pctPrice = (p) => (p && p.mkt > 0 ? Math.round((p.min / p.mkt) * 100) : null);
+  const pctCell = (p) => {
+    const v = pctPrice(p);
+    return v === null ? "—" : `<span class="${v <= 100 ? "good" : "bad"}">${v}%</span>`;
+  };
+  // The line under a title: how old the prices are, or the loading and error states with a retry (the lists work without them).
+  const priceNote = () => {
+    if (live.state === "error") return `<div class="row"><p class="bad" role="alert">${L("No se pudieron cargar los precios.", "The prices could not be loaded.")}</p><button type="button" data-do="retry">${L("Reintentar", "Retry")}</button></div>`;
+    if (live.state !== "ok") return `<p class="note" role="status">${L("Cargando precios…", "Loading prices…")}</p>`;
+    return `<p class="note">${ageText(live.house)}</p>`;
+  };
+  // The house choice of Lists and Auction: region, server type and house, only the ones the index has.
+  const houseBar = (opt) => {
+    if (!opt) return "";
+    const group = (name, key, list) => `<div class="seg" role="group" aria-label="${esc(name)}">${list.map(([k, es, en]) => `<button type="button" data-hpick="${key}:${k}" aria-pressed="${k === opt[key]}">${L(es, en)}</button>`).join("")}</div>`;
+    return `<div class="hbar">${group(L("Región", "Region"), "region", opt.regions.map((r) => [r, r.toUpperCase(), r.toUpperCase()]))}${group(L("Tipo de servidor", "Server type"), "type", opt.types)}${group(L("Casa", "House"), "faction", opt.factions)}</div>`;
+  };
+  // The auction categories of the public page: the game's item class and subclass numbers (Item.csv), checked against the item
+  // names. Each subcategory is [es, en, class, subclasses]; an item belongs to the first one that lists its class and subclass.
+  // Items of none of them are found by search, or under best sellers.
+  const CATS = [
+    ["Armas", "Weapons", [["Espadas", "Swords", 2, [7, 8]], ["Hachas", "Axes", 2, [0, 1]], ["Mazas", "Maces", 2, [4, 5]], ["Dagas", "Daggers", 2, [15]], ["Armas de asta y bastones", "Polearms and staves", 2, [6, 10]], ["Arcos y armas de fuego", "Bows and guns", 2, [2, 3, 18]], ["Varitas", "Wands", 2, [19]], ["Otras armas", "Other weapons", 2, [13, 14, 16, 20]], ["Munición", "Ammunition", 6, [2, 3]]]],
+    ["Armaduras", "Armor", [["Telas", "Cloth", 4, [1]], ["Cuero", "Leather", 4, [2]], ["Mallas", "Mail", 4, [3]], ["Placas", "Plate", 4, [4]], ["Escudos y reliquias", "Shields and relics", 4, [6, 7, 8, 9]], ["Otras armaduras", "Other armor", 4, [0, 5]]]],
+    ["Contenedores", "Containers", [["Bolsas", "Bags", 1, [0]], ["Bolsas especiales", "Special bags", 1, [1, 2, 3, 11]], ["Carcajes", "Quivers", 11, [2, 3]]]],
+    ["Consumibles", "Consumables", [["Pociones", "Potions", 0, [1]], ["Elixires", "Elixirs", 0, [2]], ["Frascos", "Flasks", 0, [3]], ["Pergaminos", "Scrolls", 0, [4]], ["Comida y bebida", "Food and drink", 0, [5]], ["Potenciadores", "Enhancements", 0, [6]], ["Vendas", "Bandages", 0, [7]], ["Otros consumibles", "Other consumables", 0, [0, 8, 14]]]],
+    ["Objetos de comercio", "Trade goods", [["Piezas y explosivos", "Parts and explosives", 7, [1]], ["Telas", "Cloth", 7, [5]], ["Cuero", "Leather", 7, [6]], ["Metal y piedra", "Metal and stone", 7, [7]], ["Carne", "Meat", 7, [8]], ["Hierbas", "Herbs", 7, [9]], ["Elementales", "Elemental", 7, [10]], ["Gemas", "Gems", 7, [11]], ["Encantamiento", "Enchanting", 7, [12]]]],
+    ["Recetas", "Recipes", [["Peletería", "Leatherworking", 9, [1]], ["Sastrería", "Tailoring", 9, [2]], ["Ingeniería", "Engineering", 9, [3]], ["Herrería", "Blacksmithing", 9, [4]], ["Cocina", "Cooking", 9, [5]], ["Alquimia", "Alchemy", 9, [6]], ["Primeros auxilios", "First aid", 9, [7]], ["Encantamiento", "Enchanting", 9, [8]], ["Pesca", "Fishing", 9, [9]], ["Libros y otras", "Books and others", 9, [0]]]],
+    ["Misceláneo", "Miscellaneous", [["Llaves", "Keys", 13, [0]], ["Objetos de misión", "Quest items", 12, [0]], ["Varios", "Miscellaneous", 15, [0, 1, 2, 3, 4, 5]], ["Reactivos", "Reagents", 5, [0]]]],
+  ];
+  const CAT_AT = new Map();
+  CATS.forEach(([, , subs], g) => subs.forEach(([, , cls, list], s) => list.forEach((sub) => { if (!CAT_AT.has(`${cls}/${sub}`)) CAT_AT.set(`${cls}/${sub}`, `${g}/${s}`); })));
+  const catOf = (i) => CAT_AT.get(`${i.cls}/${i.sub}`) ?? null;
+  // A category key is "group" or "group/sub".
+  const inLiveCat = (i, key) => { const k = catOf(i); return k !== null && (key.includes("/") ? k === key : k.startsWith(`${key}/`)); };
+  // Items on sale in the house per category: the groups and the subcategories.
+  const catCounts = (m) => {
+    const n = new Map();
+    for (const id of m.keys()) {
+      const k = catOf(liveItem(id));
+      if (k === null) continue;
+      const g = k.split("/")[0];
+      n.set(g, (n.get(g) ?? 0) + 1);
+      n.set(k, (n.get(k) ?? 0) + 1);
+    }
+    return n;
+  };
+  const liveTree = (n) => {
+    const row = (key, name, sub, count) => `<div class="tr${sub ? " sub" : ""}">${sub ? "" : `<button type="button" class="pm" data-open="${key}" aria-expanded="${opened.has(+key)}" aria-label="${L("Abrir o cerrar", "Open or close")}: ${esc(name)}">${opened.has(+key) ? "−" : "+"}</button>`}<button type="button" data-cat="${key}" aria-pressed="${key === cat}"><span>${esc(name)}</span><small>${count}</small></button></div>`;
+    return `<div class="tree" data-keep="tree">${CATS.map(([es, en, subs], g) => {
+      if (!n.get(String(g))) return "";
+      return row(String(g), L(es, en), false, n.get(String(g))) + (opened.has(g) ? subs.map(([se, sen], s) => (n.get(`${g}/${s}`) ? row(`${g}/${s}`, L(se, sen), true, n.get(`${g}/${s}`)) : "")).join("") : "");
+    }).join("")}</div>`;
+  };
+  // Every item of the house the page lists: a search (any ";" part of either name), else a category or the best sellers;
+  // then the quality and the order.
+  const liveRows = (m) => {
+    const parts = exParts(find);
+    let rows = [...m].map(([id, p]) => ({ id, p, i: liveItem(id) }));
+    if (parts.length) rows = rows.filter(({ i }) => parts.some((p) => foldAll(i.es).includes(p) || foldAll(i.en).includes(p)));
+    else if (listMode === "cats") rows = cat ? rows.filter(({ i }) => inLiveCat(i, cat)) : [];
+    if (quality !== "") rows = rows.filter(({ i }) => String(i.q) === quality);
+    if (order === "name") rows.sort((a, b) => a.i[lang].localeCompare(b.i[lang], lang));
+    else if (order === "price") rows.sort((a, b) => a.p.min - b.p.min);
+    else if (order === "pct") rows.sort((a, b) => (pctPrice(a.p) ?? Infinity) - (pctPrice(b.p) ?? Infinity));
+    else if (listMode === "top" && !parts.length) rows.sort((a, b) => b.p.sales - a.p.sales);
+    return rows;
+  };
+  const liveBrowse = (rows) => {
+    if (!rows.length) return `<p class="none">${find.trim() ? L("Ningún objeto coincide.", "No item matches.") : listMode === "cats" ? L("Elige una categoría para ver sus objetos.", "Choose a category to see its items.") : L("No hay objetos.", "No items.")}</p>`;
+    const shown = rows.slice(0, more), rest = Math.min(rows.length - shown.length, PAGE_SIZE);
+    return shown.map(({ id, i, p }) => `<div class="li"><button type="button" data-pick="${id}" aria-pressed="${id === picked}">${item(i)}<span class="p">${cash(p.min)}</span><span>${pctCell(p)}</span></button></div>`).join("") + (rest > 0 ? `<div class="li"><button type="button" data-do="more">${L(`Mostrar ${rest} más`, `Show ${rest} more`)}</button></div>` : "");
+  };
+  // The same item in every house of its region. Each other house is downloaded here, when the visitor asks for the comparison.
+  const compareTable = (id) => {
+    const ix = indexEntry().value;
+    const rows = [live.house, ...ix.houses.filter((x) => x.region === live.house.region && x.key !== live.house.key)].map((x) => {
+      const e = houseEntry(x), m = e.state === "ok" ? rowsOf(x) : null;
+      let cells = `<td colspan="3" class="note">${L("Cargando…", "Loading…")}</td>`;
+      if (e.state === "error") cells = `<td colspan="3" class="bad">${L("No se pudo cargar", "Could not load")}</td>`;
+      else if (m) { const p = m.get(id) ?? null; cells = `<td>${cash(p?.min)}</td><td>${cash(p?.mkt)}</td><td>${pctCell(p)}</td>`; }
+      return `<tr><th>${esc(houseName(x))}</th>${cells}</tr>`;
+    }).join("");
+    return `<table><thead><tr><th>${L("Casa", "House")}</th><th>${L("Mínimo", "Lowest")}</th><th>${L("Mercado", "Market")}</th><th>${L("% mercado", "% market")}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  };
+  const livePanel = (id) => {
+    if (id === null) return `<p class="none">${L("Elige un objeto para ver sus precios.", "Choose an item to see its prices.")}</p>`;
+    const i = liveItem(id), p = priceOf(id), l = lists[cur], inList = Boolean(l && has(l, id));
+    const add = inList ? L(`En «${esc(l.name)}»`, `In “${esc(l.name)}”`) : l ? L(`Agregar a «${esc(l.name)}»`, `Add to “${esc(l.name)}”`) : L("Agregar a una lista", "Add to a list");
+    const facts = p ? `<dl class="box">${[[L("Mínimo actual", "Current lowest"), cash(p.min)], [L("Mercado", "Market"), cash(p.mkt)], [L("% del mercado", "% of market"), pctCell(p)], [L("Ofertas", "Offers"), num(p.listings, 0)], [L("Ventas por día", "Sales per day"), num(p.sales)], [L("Dato", "Data"), L(`hace ${hoursAgo(p.asOf)} h`, `${hoursAgo(p.asOf)} h ago`)]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>` : `<p class="note">${L("Esta casa no tiene precio para este objeto.", "This house has no price for this item.")}</p>`;
+    const other = compareOn ? compareTable(id) : `<div class="row"><button type="button" data-do="compare">${L("Comparar con las otras casas de la región", "Compare with the other houses of the region")}</button></div>`;
+    return `<div class="phead"><div class="it">${icon(i)}<h2 class="q${i.q}n">${esc(i[lang])}</h2></div><button class="main" type="button" data-tolist="${id}"${inList ? " disabled" : ""}>${add}</button></div>${facts}<h3>${L("Otras casas de la región", "Other houses of the region")}</h3>${other}`;
+  };
+  // The Auction page: the house's items on the left with the categories, the item's prices on the right.
+  const liveSubasta = () => {
+    const head = `<div class="head"><div><h1>${L("Ver subasta", "Browse auctions")}</h1>${priceNote()}</div>${houseBar(live.opt)}</div>`;
+    const m = live.state === "ok" ? rowsOf(live.house) : null;
+    if (!m) return `<section class="band tool">${head}</section>`;
+    const rows = liveRows(m);
+    return `<section class="band tool">${head}<div class="browse"><div class="side">
+          <input id="find" type="search" value="${esc(find)}" autocomplete="off" placeholder="${L("Buscar un objeto", "Search for an item")}" aria-label="${L("Buscar un objeto", "Search for an item")}">
+          <div class="seg wide" role="group" aria-label="${L("Lista", "List")}">${[["cats", L("Categorías", "Categories")], ["top", L("Más vendidos", "Best sellers")]].map(([k, n]) => `<button type="button" data-mode="${k}" aria-pressed="${k === listMode}">${n}</button>`).join("")}</div>
+          ${listMode === "cats" && !find.trim() ? liveTree(catCounts(m)) : ""}
+          <label class="inl end" for="quality">${L("Calidad", "Quality")}<select id="quality">${[["", L("Todas", "All")], ...QUALITY.map(([k, es, en]) => [k, L(es, en)])].map(([k, t]) => `<option value="${k}"${k === quality ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+          <label class="inl end" for="order">${L("Orden", "Order")}<select id="order">${SORTS.map((x) => `<option value="${x[0]}"${x[0] === order ? " selected" : ""}>${L(x[1], x[2])}</option>`).join("")}</select></label>
+          <div class="list" data-keep="list">${liveBrowse(rows)}</div></div>
+          <div class="panel" id="detail">${livePanel(picked)}</div></div></section>`;
+  };
+  // The item search of the Lists page: every catalogue item whose names match (each ";" part must match one of the two names).
+  const searchCatalogue = (q) => {
+    const c = catalogue(), parts = exParts(q);
+    return c ? [...c.values()].filter((i) => fits([i.es, i.en], parts)) : [];
+  };
+  // Imports the text of an agio-lists export as new lists. Returns { count, skipped, first }, or null when it is not one.
+  const importLists = (raw) => {
+    const r = readLists(raw);
+    if (!r || !r.out.length) return null;
+    const first = lists.length;
+    lists.push(...r.out);
+    save();
+    return { count: r.out.length, skipped: r.skipped, first };
+  };
+  // A shared link (/listas#<base64 of an export>) adds its lists as new ones. The fragment is then removed, so a reload adds nothing.
+  const importFromHash = () => {
+    const hash = location.hash.slice(1);
+    if (!hash) return;
+    let text = "";
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(hash), (c) => c.charCodeAt(0)));
+    } catch (error) {
+      console.warn("agio: shared link is not a list", { name: error?.name });
+      history.replaceState(null, "", location.pathname);
+      return toast(L("Ese enlace no es una lista de Agio.", "That link is not an Agio list."));
+    }
+    history.replaceState(null, "", location.pathname);
+    const r = importLists(text);
+    if (!r) return toast(L("Ese enlace no es una lista de Agio.", "That link is not an Agio list."));
+    cur = r.first;
+    readySel = null;
+    toast(L(`Lista importada desde el enlace: ${r.count}.`, `List imported from the link: ${r.count}.`));
+  };
+  // Retries the downloads that failed: their entries go, and the page asks for them again when it is drawn.
+  const retryData = () => {
+    for (const [key, e] of live.cache) if (e.state === "error") live.cache.delete(key);
+    draw();
+  };
+  // The public addresses. The prototype's are hash addresses.
+  const pageHref = (v) => (LIVE ? (v === "inicio" ? "/" : `/${v}`) : `#${v}`);
+  const pageOf = (path) => {
+    const p = path.replace(/\.html$/, "").replace(/\/+$/, "");
+    return VIEWS.find((v) => (v === "inicio" ? p === "" : p === `/${v}`)) ?? "inicio";
+  };
+  // The title and description of each page, by language (the built pages carry the Spanish ones; scripts/build.mjs).
+  const META = {
+    inicio: { es: ["Agio: todo tu oro, en un solo addon", "Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. El addon no envía nada."], en: ["Agio: all your gold, in one addon", "Agio brings together the auction house, mail, professions, farming and accounting of World of Warcraft: Forever. The addon sends nothing."] },
+    listas: { es: ["Listas de compra · Agio", "Arma tus listas de compra con los precios de la casa de subastas que elijas, y cópialas a Agio."], en: ["Buy lists · Agio", "Build your buy lists with the prices of the auction house you choose, and copy them into Agio."] },
+    subasta: { es: ["Subasta · Agio", "Busca objetos con los precios de la casa de subastas que elijas: mínimo, mercado y ventas por día."], en: ["Auction house · Agio", "Search items with the prices of the auction house you choose: lowest, market and sales per day."] },
+    skins: { es: ["Skins · Agio", "Elige tres colores y una forma para la ventana de Agio, y copia el texto para el addon."], en: ["Skins · Agio", "Choose three colours and a shape for the Agio window, and copy the text for the addon."] },
+  };
   let heroSkin = (() => { const v = store.get("heroSkin", "noche"); return ALL.some((s) => s.id === v) ? v : "noche"; })(), mine = store.get("skin", null), style = "all";
   mine = (mine && readSkin(code(mine))) || { name: "Mi skin", shape: "redondeada", back: "#1a1626", text: "#f4f0fa", accent: "#f2a65a" };
 
@@ -819,8 +1111,12 @@
   const readyOf = (key) => READY.find((x) => x.key === key) || null;
   const nm = (o) => o[lang];
   const uniqueIds = (groups) => [...new Set(groups.flatMap((g) => g.items.map((i) => i.id)))];
-  const rPrice = (ref) => Math.round((ref * factor()) / S) * S;
-  const rSum = (groups) => groups.reduce((a, g) => a + g.items.reduce((b, i) => b + rPrice(i.ref) * (i.qty || 1), 0), 0);
+  // The unit price of a ready-made item: the lowest price of the chosen house (public), or the sample's reference (prototype).
+  const unitOf = (i) => (LIVE ? (priceOf(i.id)?.min ?? null) : Math.round((i.ref * factor()) / S) * S);
+  // The sum of groups (an item without a price counts nothing) and how many items have none.
+  const rSum = (groups) => groups.reduce((a, g) => a + g.items.reduce((b, i) => b + (unitOf(i) ?? 0) * (i.qty || 1), 0), 0);
+  const rMissing = (groups) => groups.reduce((a, g) => a + g.items.filter((i) => unitOf(i) === null).length, 0);
+  const readyTotal = (groups) => `${money(rSum(groups))}${rMissing(groups) ? ` · ${L(`faltan ${rMissing(groups)} precios`, `${rMissing(groups)} prices missing`)}` : ""}`;
   // The approximate cost on a row: a dungeon list is all of its groups; the DPS list is a range, Physical or Casters with Emergency.
   const readyCost = (l) => {
     if (l.role !== "dps") return money(rSum(l.groups));
@@ -833,21 +1129,21 @@
   const itemNames = (ids) => ids.flatMap((id) => { const i = itemOf(id); return i ? [i.es, i.en] : []; });
   const readyNames = (l) => [l.name.es, l.name.en, ...l.groups.flatMap((g) => g.items.flatMap((i) => [i.es, i.en]))];
   const readyRow = (l, on) => {
-    const sub = l.cheap ? `<small class="rl-sub">${L("Aprox.", "Approx.")} ${readyCost(l)}</small>`
+    const sub = l.cheap ? `<small class="rl-sub">${LIVE ? L("Total", "Total") : L("Aprox.", "Approx.")} ${readyCost(l)}</small>`
       : l.key === "raid_consumes" ? `<small class="rl-sub">${L("Ya viene en Agio", "Comes with Agio")}</small>` : "";
     return `<button type="button" data-ready="${l.key}" aria-pressed="${on}"><span class="rl-name"><span>${esc(nm(l.name))}</span>${sub}</span><small>${uniqueIds(l.groups).length}</small></button>`;
   };
   const readyGroupBox = (g) => `<div class="rl-group"><div class="rl-gh"><h3>${esc(nm(g.name))}</h3><small>${L("Total", "Total")} ${money(rSum([g]))}</small></div>${g.items.map((i) =>
-    `<div class="rl-row"><span class="it">${item(i)}</span><span class="rl-meta">${i.qty ? `<span>×${i.qty}</span>` : ""}<span>${money(rPrice(i.ref))}</span><b>${money(rPrice(i.ref) * (i.qty || 1))}</b></span></div>`).join("")}</div>`;
+    `<div class="rl-row"><span class="it">${item(i)}</span><span class="rl-meta">${i.qty ? `<span>×${i.qty}</span>` : ""}<span>${cash(unitOf(i))}</span><b>${cash(unitOf(i) === null ? null : unitOf(i) * (i.qty || 1))}</b></span></div>`).join("")}</div>`;
   // The opened ready-made list: read-only, in the place of an own list. Its prices follow the house chosen here.
   const readyBox = (l) => {
     const groups = readyGroups(l, readyVariant), n = uniqueIds(groups).length;
-    const houses = `<div class="seg" role="group" aria-label="${L("Casa", "House")}">${HOUSES.map((h) => `<button type="button" data-house="${h[0]}" aria-pressed="${h[0] === house}">${L(h[1], h[2])}</button>`).join("")}</div>`;
+    const houses = LIVE ? "" : `<div class="seg" role="group" aria-label="${L("Casa", "House")}">${HOUSES.map((h) => `<button type="button" data-house="${h[0]}" aria-pressed="${h[0] === house}">${L(h[1], h[2])}</button>`).join("")}</div>`;
     const variants = l.role === "dps" ? `<div class="seg" role="group" aria-label="${L("Elige", "Choose")}">${[["phys", L("Físico", "Physical")], ["magic", L("Mágico", "Casters")]].map(([k, t]) => `<button type="button" data-rvariant="${k}" aria-pressed="${k === readyVariant}">${t}</button>`).join("")}</div>` : "";
     return `<div class="box rl-box"><div class="list-head"><h2 class="grow rl-title">${esc(nm(l.name))}</h2><div class="list-acts"><button class="main" type="button" data-do="rcopy">${L("Copiar para Agio", "Copy for Agio")}</button><button type="button" data-do="rsave">${L("Guardar en mis listas", "Save to my lists")}</button></div></div>
       <div class="rl-tools">${houses}${variants}</div>
       <p class="note">${L("En Agio: pestaña Comprar, icono Listas, «Importar como nueva».", "In Agio: Buy tab, Lists icon, «Import as new».")}</p>
-      <p class="note">${L(`${n} objetos · aprox. `, `${n} items · approx. `)}${money(rSum(groups))} · ${L("precios del", "prices of")} ${readyDate()}</p>
+      <p class="note">${LIVE ? `${L(`${n} objetos · total `, `${n} items · total `)}${readyTotal(groups)}` : `${L(`${n} objetos · aprox. `, `${n} items · approx. `)}${money(rSum(groups))} · ${L("precios del", "prices of")} ${readyDate()}`}</p>
       ${groups.map(readyGroupBox).join("")}
       <div class="rl-back-row"><button class="quiet rl-back" type="button" data-do="rback">← ${L("Listas", "Lists")}</button></div></div>`;
   };
@@ -868,7 +1164,7 @@
       <section class="band hero"><div class="hero-copy">
         <h1>${L("Todo tu oro, en un solo addon", "All your gold, in one addon")}</h1>
         <p>${L("Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. Te muestra qué comprar, a cuánto vender y qué fabricar; tú decides cada clic.", "Agio brings together the auction house, mail, professions, farming and accounting of World of Warcraft: Forever. It shows you what to buy, what price to sell at and what to craft; every click is yours.")}</p>
-        <div class="row"><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button>${FULL ? `<a class="btn" href="#listas">${L("Crear una lista", "Make a list")}</a>` : ""}</div>
+        <div class="row"><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button>${FULL ? `<a class="btn" href="${pageHref("listas")}">${L("Crear una lista", "Make a list")}</a>` : ""}</div>
       </div>
         <div class="hero-set"><div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => BUILT_IN.includes(s.id)), heroSkin)}</div>${menuRow()}</div>
         <div class="hero-reel">${reelHTML()}<p class="note ex-sample">${tx("ex.sample")}</p></div></section>
@@ -881,8 +1177,8 @@
           [L("¿Cómo paso una lista de la página al juego?", "How do I take a list into the game?"), L("Copia su texto aquí. En Agio, abre la lista con «Editar como texto» y elige «Importar como nueva».", "Copy its text here. In Agio, open the list with “Edit as text” and choose “Import as new”.")],
           [L("¿Los precios de la página son en vivo?", "Are the prices on this site live?"), L("No. Son los últimos conocidos, y siempre verás de cuándo son.", "No. They are the last known ones, and you always see how old they are.")],
         ].filter((_, k) => FULL || k < 2).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></section>
-      ${FULL ? `<section class="band copper split"><div><h2>${L("Prepara tus listas fuera del juego", "Prepare your lists outside the game")}</h2><p>${L("Ármalas aquí con precios a la vista, copia el texto y pégalo en Agio. No necesitas una cuenta.", "Build them here with prices in view, copy the text and paste it into Agio. No account needed.")}</p><a class="btn" href="#subasta">${L("Ver la subasta", "Browse the auction house")}</a></div>
-        <div><h2>${L("Haz tu propia skin", "Make your own skin")}</h2><p>${L("Elige una forma y tres colores. Agio calcula el resto y te avisa si algo se lee mal.", "Choose a shape and three colours. Agio works out the rest and warns you if something is hard to read.")}</p><a class="btn" href="#skins">${L("Abrir el editor", "Open the editor")}</a></div></section>
+      ${FULL ? `<section class="band copper split"><div><h2>${L("Prepara tus listas fuera del juego", "Prepare your lists outside the game")}</h2><p>${L("Ármalas aquí con precios a la vista, copia el texto y pégalo en Agio. No necesitas una cuenta.", "Build them here with prices in view, copy the text and paste it into Agio. No account needed.")}</p>${AUCTION ? `<a class="btn" href="${pageHref("subasta")}">${L("Ver la subasta", "Browse the auction house")}</a>` : ""}</div>
+        <div><h2>${L("Haz tu propia skin", "Make your own skin")}</h2><p>${L("Elige una forma y tres colores. Agio calcula el resto y te avisa si algo se lee mal.", "Choose a shape and three colours. Agio works out the rest and warns you if something is hard to read.")}</p><a class="btn" href="${pageHref("skins")}">${L("Abrir el editor", "Open the editor")}</a></div></section>
 ` : ""}
       <section class="band privacy"><p>${L("El addon no envía nada. Agio Sync puede compartir los precios de tus propios escaneos, y puedes desactivarlo.", "The addon sends nothing. Agio Sync can share the prices of your own scans, and you can turn it off.")}</p></section>`,
 
@@ -892,12 +1188,13 @@
       const rl = readyOf(readySel);
       const l = rl ? null : lists[cur];
       const line = (id, at) => {
-        const i = itemOf(id), pct = Math.round((i.min / i.mkt) * 100);
-        return `<tr data-item="${id}" data-at="${at}"><td><span class="it">${item(i)}</span></td><td>${money(i.min)}</td><td class="${pct <= 100 ? "good" : "bad"}">${pct}%</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>`;
+        const i = itemOf(id), p = priceOf(id);
+        return `<tr data-item="${id}" data-at="${at}"><td><span class="it">${item(i)}</span></td><td>${cash(p?.min)}</td><td>${pctCell(p)}</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>`;
       };
-      const hits = query ? [...ITEMS, ...readyItemList].filter((i) => i[lang].toLowerCase().includes(query.toLowerCase())).slice(0, 6) : [];
-      return `<section class="band tool"><div class="head"><div><h1>${L("Listas de compra", "Buy lists")}</h1><p>${L("Se guardan en este navegador. Precios de ejemplo.", "Saved in this browser. Sample prices.")}</p></div>
+      const hits = query ? (LIVE ? searchCatalogue(query) : [...ITEMS, ...readyItemList].filter((i) => i[lang].toLowerCase().includes(query.toLowerCase()))).slice(0, 6) : [];
+      return `<section class="band tool"><div class="head"><div><h1>${L("Listas de compra", "Buy lists")}</h1><p>${LIVE ? L("Se guardan en este navegador. Precios de la casa que elijas.", "Saved in this browser. Prices of the house you choose.") : L("Se guardan en este navegador. Precios de ejemplo.", "Saved in this browser. Sample prices.")}</p>${LIVE ? priceNote() : ""}</div>
         <div class="row"><button type="button" data-do="paste">${L("Importar", "Import")}</button><button type="button" data-do="new">${L("Lista nueva", "New list")}</button></div></div>
+        ${LIVE ? houseBar(live.opt) : ""}
         ${pasting ? `<div class="box"><label for="listText">${L("Pega el texto exportado desde Agio", "Paste the text exported from Agio")}<textarea id="listText" spellcheck="false" placeholder='{"format":"agio-lists","version":1,...}'></textarea></label><div class="row"><button class="main" type="button" data-do="import">${L("Importar", "Import")}</button><button class="quiet" type="button" data-do="paste">${L("Cancelar", "Cancel")}</button></div></div>` : ""}
         ${gone ? `<div class="row"><p>${L("Lista eliminada", "List deleted")}</p><button type="button" data-do="undo">${L("Deshacer", "Undo")}</button></div>` : ""}
         <div class="cols">${sideLists()}
@@ -920,8 +1217,8 @@
     skins: () => {
       ensure();
       const s = build(mine);
-      const shown = ALL.filter((x) => style === "all" || x.shape === style);
-      const card = (x) => `<div data-css="${vars(x)}"><div class="mini" data-shape="${x.shape}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i><i></i></span><span><i></i><i class="g"></i><i class="a"></i></span></div><div class="row"><h3 data-css="margin-right:auto">${esc(x.name)}</h3><button type="button" data-copyskin="${x.id}">${L("Copiar", "Copy")}</button><button class="quiet" type="button" data-edit="${x.id}">${L("Editar", "Edit")}</button></div></div>`;
+      const shown = (LIVE ? ALL.filter((x) => importable(fromSkin(x))) : ALL).filter((x) => style === "all" || x.shape === style);
+      const card = (x) => `<div data-css="${vars(x)}"><div class="mini" data-shape="${x.shape}" aria-hidden="true"><b><i class="lg">A</i>Agio</b><span><i></i><i></i><i></i></span><span><i></i><i class="g"></i><i class="a"></i></span></div><div class="row"><h3 data-css="margin-right:auto">${esc(x.name)}</h3>${LIVE && BUILT_IN.includes(x.id) ? `<span class="note">${L("Ya viene en Agio", "Comes with Agio")}</span>` : `<button type="button" data-copyskin="${x.id}">${L("Copiar", "Copy")}</button>`}<button class="quiet" type="button" data-edit="${x.id}">${L("Editar", "Edit")}</button></div></div>`;
       const inside = shown.filter((x) => BUILT_IN.includes(x.id)), more = shown.filter((x) => !BUILT_IN.includes(x.id));
       return `<section class="band tool"><div class="head"><div><h1>Skins</h1><p>${L("Elige tres colores y una forma. Copia el texto y pégalo en Configuración > Apariencia.", "Choose three colours and a shape. Copy the text and paste it in Settings > Appearance.")}</p></div></div>
         <div class="cols right"><div class="look"><div id="skinWnd">${wnd(s)}</div><div class="box">${menuRow()}</div></div><div class="box"><label for="skName">${L("Nombre", "Name")}<input id="skName" maxlength="30" value="${esc(mine.name)}"></label>
@@ -929,7 +1226,7 @@
 
           ${colourPicker()}
           <p id="skOk"></p>
-          <button class="main" type="button" data-do="skcopy">${L("Copiar para Agio", "Copy for Agio")}</button>
+          <button class="main" type="button" data-do="skcopy"${LIVE && !importable({ ...mine, name: mine.name.trim() || "Agio" }) ? " disabled" : ""}>${L("Copiar para Agio", "Copy for Agio")}</button>
           <details><summary>${L("Importar una skin", "Import a skin")}</summary><label for="skText">${L("Pega su texto", "Paste its text")}<textarea id="skText" spellcheck="false"></textarea></label><p><button type="button" data-do="skimport" data-css="margin-top:10px">${L("Importar", "Import")}</button></p></details></div></div></section>
         <section class="band feat"><div class="head"><h2>${L("Colección de Agio", "The Agio collection")}</h2><div class="seg" role="group" aria-label="${L("Forma", "Shape")}">${["all", ...Object.keys(RADIUS)].map((k) => `<button type="button" data-data-css="${k}" aria-pressed="${k === style}" data-css="padding-inline:10px">${k === "all" ? L("Todas", "All") : shapeName(k)}</button>`).join("")}</div></div>
           <h3>${L("Vienen con el addon", "Included in the addon")}</h3><div class="gal">${inside.map(card).join("")}</div>
@@ -938,6 +1235,8 @@
     } : {}),
   };
 
+  // The pages of the public site: the prototype's, with the Lists and Auction pages on real data.
+  const LIVE_PAGES = { inicio: PAGES.inicio, listas: PAGES.listas, skins: PAGES.skins, ...(AUCTION ? { subasta: liveSubasta } : {}) };
   // The Agio mark in the header takes the accent of the skin the visitor chose: the hero's dot, or the skin being edited in #skins.
   // Under 3:1 against the header it would not read, so the site's own accent is used instead.
   const paintMark = () => {
@@ -948,9 +1247,9 @@
     document.querySelectorAll(".brand-mark").forEach((m) => { m.style.color = colour; });
   };
   // The public page's title and description follow the language (the prototype keeps its own title).
+  // The title and description of the page, in the page's language (the public site; the prototype keeps its own title).
   const setMeta = () => {
-    const t = L("Agio: todo tu oro, en un solo addon", "Agio: all your gold, in one addon");
-    const d = L("Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. El addon no envía nada.", "Agio brings together the auction house, mail, professions, farming and accounting of World of Warcraft: Forever. The addon sends nothing.");
+    const [t, d] = META[view][lang];
     document.title = t;
     document.querySelector('meta[name="description"]')?.setAttribute("content", d);
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", t);
@@ -963,32 +1262,39 @@
     let at = null;
     try { at = el ? el.selectionStart : null; } catch { /* number fields have no selection */ }
     document.documentElement.lang = lang;
-    if (!FULL) setMeta();
+    if (LIVE) setMeta();
     const tops = [...document.querySelectorAll("[data-keep]")].map((x) => [x.dataset.keep, x.scrollTop]);
-    if (FULL) $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
+    if (!LIVE) $("#nav").innerHTML = VIEWS.map((v) => `<a href="#${v}"${v === view ? ' aria-current="page"' : ""}>${{ inicio: L("Inicio", "Home"), listas: L("Listas", "Lists"), subasta: L("Subasta", "Auctions"), skins: "Skins" }[v]}</a>`).join("");
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
     if (fresh && view === "inicio") { reel.at = 0; reel.manual = false; reel.paused = false; }
     reelGo = fresh && !still.matches;
     homeLeave();
-    $("#view").innerHTML = PAGES[view]();
+    if (LIVE && (view === "listas" || view === "subasta")) wantLive();
+    $("#view").innerHTML = (LIVE ? LIVE_PAGES : PAGES)[view]();
     hydrate();
     paintMark();
     reelBind();
     if (view === "inicio") homeBind();
     if (view === "skins") paintPicker();
     const cup = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1.500a2.500 2.500 0 010 5H17M8 3v2.500M12.500 3v2.500"/></svg>`;
-    if (FULL) $("#coffee").innerHTML = `${cup}<span>${L("Invítame un café", "Buy me a coffee")}</span>`;
-    $("#foot").innerHTML = `${FULL ? `<div class="give"><p>${L("Agio es gratis. Si te sirve, puedes apoyarlo con lo que quieras en Ko-fi; no desbloquea nada.", "Agio is free. If it helps you, you can support it with any amount on Ko-fi; it unlocks nothing.")}</p><button class="main" type="button" data-do="coffee">${cup}${L("Invítame un café", "Buy me a coffee")}</button></div>` : ""}<p class="rp-foot"><a href="${FULL ? "#report" : "/report"}">${L("Reportar un error", "Report an error")}</a></p><p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("TradeSkillMaster, TSM y Auctionator son de sus autores; Agio no está afiliado con ellos.", "TradeSkillMaster, TSM and Auctionator belong to their owners; Agio is not affiliated with them.")}</p><p>${FULL ? L("Prototipo: precios y ofertas inventados", "Prototype: invented prices and offers") : L("Precios y ofertas inventados", "Invented prices and offers")} · © ${new Date().getFullYear()} Agio</p>`;
+    if (!LIVE) $("#coffee").innerHTML = `${cup}<span>${L("Invítame un café", "Buy me a coffee")}</span>`;
+    $("#foot").innerHTML = `${!LIVE ? `<div class="give"><p>${L("Agio es gratis. Si te sirve, puedes apoyarlo con lo que quieras en Ko-fi; no desbloquea nada.", "Agio is free. If it helps you, you can support it with any amount on Ko-fi; it unlocks nothing.")}</p><button class="main" type="button" data-do="coffee">${cup}${L("Invítame un café", "Buy me a coffee")}</button></div>` : ""}<p class="rp-foot"><a href="${LIVE ? "/report" : "#report"}">${L("Reportar un error", "Report an error")}</a></p><p>${L("Agio no está afiliado con Blizzard Entertainment ni respaldado por ella.", "Agio is not affiliated with or endorsed by Blizzard Entertainment.")}</p><p>${L("TradeSkillMaster, TSM y Auctionator son de sus autores; Agio no está afiliado con ellos.", "TradeSkillMaster, TSM and Auctionator belong to their owners; Agio is not affiliated with them.")}</p><p>${LIVE ? "" : L("Prototipo: precios y ofertas inventados", "Prototype: invented prices and offers") + " · "}© ${new Date().getFullYear()} Agio</p>`;
+    // The public site's footer repeats the header's menu (a copy of the static nav, without its id).
+    if (LIVE) { const menu = $("#nav").cloneNode(true); menu.removeAttribute("id"); $("#foot").prepend(menu); }
     for (const [k, y] of tops) { const x = $(`[data-keep="${k}"]`); if (x) x.scrollTop = y; }
     const back = f && document.getElementById(f);
     if (back) { back.focus({ preventScroll: true }); try { if (at !== null) back.setSelectionRange(at, at); } catch { /* same */ } }
   };
   const route = () => {
+    if (LIVE) view = pageOf(location.pathname);
+    else routeHash();
+    draw();
+    scrollTo(0, 0);
+  };
+  const routeHash = () => {
     const [h, key] = location.hash.slice(1).split("/");
     if (FULL && h === "hechas") { view = "listas"; readySel = readyOf(key) ? key : null; readyVariant = "phys"; }
     else view = VIEWS.includes(h) ? h : "inicio";
-    draw();
-    scrollTo(0, 0);
   };
 
   document.addEventListener("click", (e) => {
@@ -1007,7 +1313,8 @@
     else if (d.ungroup) { const l = lists[cur], [g] = l.groups.splice(+d.ungroup, 1), to = l.groups[Math.max(0, d.ungroup - 1)]; to.items.push(...g.items); save(); draw(); if (g.items.length) toast(L(`Sus objetos pasaron a «${to.name}».`, `Its items moved to “${to.name}”.`)); }
     else if (d.do === "group") { const l = lists[cur]; l.groups.push(newGroup()); save(); draw(); $(`#grp${l.groups.length - 1}`).select(); }
     else if (d.tolist) { addTo(+d.tolist); draw(); }
-    else if (d.pick) { picked = +d.pick; draw(); $(`[data-pick="${picked}"]`)?.focus({ preventScroll: true }); if (innerWidth <= 820) $("#detail").scrollIntoView({ block: "start" }); }
+    else if (d.pick) { picked = +d.pick; compareOn = false; draw(); $(`[data-pick="${picked}"]`)?.focus({ preventScroll: true }); if (innerWidth <= 820) $("#detail").scrollIntoView({ block: "start" }); }
+    else if (d.hpick) { const [k, v] = d.hpick.split(":"); setHouse(k, v); draw(); $(`[data-hpick="${d.hpick}"]`)?.focus({ preventScroll: true }); }
     else if (d.house) { house = d.house; draw(); }
     else if (d.mode) { listMode = d.mode; draw(); }
     else if (d.open) { if (!opened.delete(+d.open)) opened.add(+d.open); draw(); $(`[data-open="${d.open}"]`).focus(); }
@@ -1021,6 +1328,9 @@
     else if (d.copyskin) { const s = ALL.find((x) => x.id === d.copyskin); copy(code(fromSkin(s)), L(`«${s.name}» copiada. Pégala en Agio.`, `“${s.name}” copied. Paste it into Agio.`)); }
     else if (d.edit) { mine = fromSkin(ALL.find((x) => x.id === d.edit)); store.set("skin", mine); draw(); scrollTo(0, 0); }
     else if (FULL && d.do === "coffee") toast(L("Aquí se abrirá la página de Ko-fi cuando exista la cuenta.", "This will open the Ko-fi page once the account exists."));
+    else if (d.do === "more") { more += PAGE_SIZE; draw(true); }
+    else if (d.do === "compare") { compareOn = true; draw(); }
+    else if (d.do === "retry") retryData();
     else if (d.do === "paste") { pasting = !pasting; draw(); $("#listText")?.focus(); }
     else if (d.do === "new") { lists.push({ name: L("Lista nueva", "New list"), groups: [newGroup()] }); cur = lists.length - 1; readySel = null; gone = null; save(); draw(); $("#listName").select(); }
     else if (d.do === "drop") { gone = { at: cur, list: lists[cur] }; lists.splice(cur, 1); cur = Math.max(0, cur - 1); save(); draw(); }
@@ -1037,12 +1347,12 @@
     }
     else if (d.do === "rback") $(".rl-side")?.scrollIntoView({ block: "start" });
     else if (d.do === "copy") copy(exportList(lists[cur]), L("Lista copiada. Pégala en Agio.", "List copied. Paste it into Agio."));
-    else if (d.do === "link") copy("https://agioah.com/listas#" + btoa(String.fromCharCode(...new TextEncoder().encode(exportList(lists[cur])))), L("Enlace de ejemplo copiado: funcionará cuando la página esté en línea.", "Sample link copied: it will work once the site is live."));
+    else if (d.do === "link") copy((LIVE ? location.origin : "https://agioah.com") + "/listas#" + btoa(String.fromCharCode(...new TextEncoder().encode(exportList(lists[cur])))), LIVE ? L("Enlace copiado.", "Link copied.") : L("Enlace de ejemplo copiado: funcionará cuando la página esté en línea.", "Sample link copied: it will work once the site is live."));
     else if (d.do === "import") {
-      const r = readLists($("#listText").value);
-      if (!r || !r.out.length) return toast(L("Ese texto no es una lista de Agio.", "That text is not an Agio list."));
-      cur = lists.length; readySel = null; lists.push(...r.out); pasting = false; save(); draw();
-      toast(r.skipped ? L(`Listas importadas: ${r.out.length}. Objetos fuera de los datos de ejemplo: ${r.skipped}.`, `Lists imported: ${r.out.length}. Items outside the sample data: ${r.skipped}.`) : L(`Listas importadas: ${r.out.length}.`, `Lists imported: ${r.out.length}.`));
+      const r = importLists($("#listText").value);
+      if (!r) return toast(L("Ese texto no es una lista de Agio.", "That text is not an Agio list."));
+      cur = r.first; readySel = null; pasting = false; draw();
+      toast(r.skipped ? L(`Listas importadas: ${r.count}. Objetos fuera de los datos de ejemplo: ${r.skipped}.`, `Lists imported: ${r.count}. Items outside the sample data: ${r.skipped}.`) : L(`Listas importadas: ${r.count}.`, `Lists imported: ${r.count}.`));
     }
     else if (d.do === "skcopy") copy(code({ ...mine, name: mine.name.trim() || "Agio" }), L("Skin copiada. Pégala en Agio.", "Skin copied. Paste it into Agio."));
     else if (d.do === "skimport") { const s = readSkin($("#skText").value); if (!s) return toast(L("Ese texto no es una skin de Agio.", "That text is not an Agio skin.")); mine = s; store.set("skin", mine); draw(); toast(L("Skin importada.", "Skin imported.")); }
@@ -1052,8 +1362,9 @@
     if (t.id === "listName") { lists[cur].name = t.value; save(); $(`[data-list="${cur}"] span`).textContent = t.value; }
     else if (t.id === "search") { query = t.value; draw(true); }
     else if (t.id === "listFind") { listFind = t.value; draw(true); }
-    else if (t.id === "find") { find = t.value; draw(true); }
-    else if (t.id === "order") { order = t.value; draw(true); }
+    else if (t.id === "find") { find = t.value; more = PAGE_SIZE; draw(true); }
+    else if (t.id === "quality") { quality = t.value; more = PAGE_SIZE; draw(true); }
+    else if (t.id === "order") { order = t.value; more = PAGE_SIZE; draw(true); }
     else if (t.id === "range") { range = +t.value; draw(true); }
     else if (d.group) { lists[cur].groups[d.group].name = t.value; save(); }
     else if (t.id === "skName") { mine.name = t.value; store.set("skin", mine); }
@@ -1165,6 +1476,12 @@
   const setTop = () => document.documentElement.style.setProperty("--top", `${$(".top").offsetHeight}px`);
   addEventListener("resize", setTop);
   setTop();
-  addEventListener("hashchange", route);
+  if (LIVE) {
+    // A shared link on the lists page: its lists come in once. A link pasted into the open page is read on the change of fragment.
+    const shared = (redraw) => { if (pageOf(location.pathname) === "listas" && location.hash.length > 1) { importFromHash(); if (redraw) draw(); } };
+    shared(false);
+    addEventListener("hashchange", () => shared(true));
+  }
+  else addEventListener("hashchange", route);
   route();
 }

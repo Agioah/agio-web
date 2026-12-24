@@ -1,4 +1,5 @@
-// Builds the public pages of agioah.com into public/: the home, the error report page (/report), their scripts and styles
+// Builds the public pages of agioah.com into public/: the home, the lists, auction and skins pages, the error report page (/report),
+// the sitemap, their scripts and styles
 // (bundled from prototype/ with the public switches), the fonts they use (self-hosted, Latin subset), the font licence and the 404 page.
 // `node scripts/build.mjs` writes public/; `--check` builds into a temporary folder and fails when public/ is out of date.
 import { build } from "esbuild";
@@ -16,6 +17,8 @@ const FONTS = [["inter", 400], ["inter", 500], ["inter", 600], ["inter", 700], [
 const PRELOAD = [["inter", 400], ["manrope", 800]];
 const FONT_NAME = { inter: "Inter", manrope: "Manrope" };
 const SITE = "https://agioah.com";
+// The one switch of the Auction page: false takes the page, its menu entry, its sitemap entry and its build out.
+const AUCTION = true;
 
 const toPosix = (p) => p.split("\\").join("/");
 const fontFile = (pkg, w) => join(ROOT, "node_modules", "@fontsource", pkg, "files", `${pkg}-latin-${w}-normal.woff2`);
@@ -50,8 +53,12 @@ ${preload.map((f) => `<link rel="preload" href="/assets/${f}" as="font" type="fo
 </head>
 `;
 
-const header = `<header class="band top">
+// The menu of the public pages: the same in the header and in the footer. Its labels follow the page language (CSS, by html lang).
+const MENU = [["inicio", "/", "Inicio", "Home"], ["listas", "/listas", "Listas", "Lists"], ...(AUCTION ? [["subasta", "/subasta", "Subasta", "Auctions"]] : []), ["skins", "/skins", "Skins", "Skins"]];
+const menu = (current) => MENU.map(([key, href, es, en]) => `<a href="${href}"${key === current ? ' aria-current="page"' : ""}><span class="l-es">${es}</span><span class="l-en">${en}</span></a>`).join("");
+const header = (current) => `<header class="band top">
   <a class="brand" href="/">${MARK}Agio</a>
+  <nav id="nav" aria-label="Agio">${menu(current)}</nav>
   <div class="seg" id="lang" role="group" aria-label="Idioma / Language">
     <button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button>
   </div>
@@ -65,8 +72,10 @@ async function produce() {
   const data = readFileSync(join(ROOT, "prototype", "data.js"), "utf8");
   const site = readFileSync(join(ROOT, "prototype", "site.js"), "utf8");
   const css = readFileSync(join(ROOT, "prototype", "site.css"), "utf8");
-  writeFileSync(join(WORK, "app.js"), `${data}\n${site}`);
-  writeFileSync(join(WORK, "app.css"), `${FONTS.map(fontFace).join("\n")}\n${css}`);
+  const readyData = readFileSync(join(ROOT, "prototype", "ready-data.js"), "utf8");
+  writeFileSync(join(WORK, "app.js"), `${data}\n${readyData}\n${site}`);
+  const readyCss = readFileSync(join(ROOT, "prototype", "ready-lists.css"), "utf8");
+  writeFileSync(join(WORK, "app.css"), `${FONTS.map(fontFace).join("\n")}\n${css}\n${readyCss}`);
   // The report page: the same fonts and header styles, plus its own rules.
   const reportCss = readFileSync(join(ROOT, "prototype", "report.css"), "utf8");
   writeFileSync(join(WORK, "report.css"), `${FONTS.map(fontFace).join("\n")}\n${css}\n${reportCss}`);
@@ -81,7 +90,7 @@ async function produce() {
     minify: true,
     format: "iife",
     target: ["es2020"],
-    define: { __FULL__: "false" },
+    define: { __FULL__: "true", __LIVE__: "true", __AUCTION__: String(AUCTION) },
     loader: { ".woff2": "file" },
     legalComments: "none",
     charset: "utf8",
@@ -121,19 +130,31 @@ async function produce() {
     title: "Agio: todo tu oro, en un solo addon",
     description: "Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. El addon no envía nada.",
   }) + `<body>
-${header}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita JavaScript para mostrar esta página. / Agio needs JavaScript to show this page.</p></noscript></main>
+${header("inicio")}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita JavaScript para mostrar esta página. / Agio needs JavaScript to show this page.</p></noscript></main>
 <footer class="band" id="foot"></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script defer src="/assets/${js}"></script>
 </body>
 </html>
 `);
+  // The pages of the public site: the same script, which reads the address and draws its page.
+  const appPage = (current, path, title, description) => head({ ...common, lang: "es", path, title, description }) + `<body>
+${header(current)}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita JavaScript para mostrar esta página. / Agio needs JavaScript to show this page.</p></noscript></main>
+<footer class="band" id="foot"></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script defer src="/assets/${js}"></script>
+</body>
+</html>
+`;
+  files.set("listas.html", appPage("listas", "/listas", "Listas de compra · Agio", "Arma tus listas de compra con los precios de la casa de subastas que elijas, y cópialas a Agio."));
+  if (AUCTION) files.set("subasta.html", appPage("subasta", "/subasta", "Subasta · Agio", "Busca objetos con los precios de la casa de subastas que elijas: mínimo, mercado y ventas por día."));
+  files.set("skins.html", appPage("skins", "/skins", "Skins · Agio", "Elige tres colores y una forma para la ventana de Agio, y copia el texto para el addon."));
   files.set("report.html", head({
     ...common, css: reportCss2, js: reportJs, lang: "es", path: "/report",
     title: "Reportar un error · Agio",
     description: "Envía a Agio el reporte de un error que copiaste del juego. Solo lo lee el autor de Agio.",
   }) + `<body>
-${header}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita JavaScript para enviar el reporte. / Agio needs JavaScript to send the report.</p></noscript></main>
+${header("")}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita JavaScript para enviar el reporte. / Agio needs JavaScript to send the report.</p></noscript></main>
 <footer class="band" id="foot"></footer>
 <script defer src="/assets/${reportJs}"></script>
 </body>
@@ -144,22 +165,26 @@ ${header}<main id="view" tabindex="-1"><noscript><p class="band">Agio necesita J
     title: "Agio: página no encontrada",
     description: "Esta página no existe. / This page does not exist.",
   }) + `<body>
-${header}<main class="band">
+${header("")}<main class="band">
   <h1>Página no encontrada</h1>
   <p>Esta dirección no existe. <a href="/">Volver al inicio</a></p>
   <h1>Page not found</h1>
   <p>This address does not exist. <a href="/">Back to the home page</a></p>
 </main>
+<footer class="band"><nav aria-label="Agio">${menu("")}</nav><p>Agio no está afiliado con Blizzard Entertainment ni respaldado por ella. / Agio is not affiliated with or endorsed by Blizzard Entertainment.</p></footer>
 </body>
 </html>
 `);
+  // The sitemap: the public addresses (the Auction page only when it is on).
+  const urls = ["/", "/listas", ...(AUCTION ? ["/subasta"] : []), "/skins", "/report"];
+  files.set("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url>\n    <loc>${SITE}${u}</loc>\n  </url>`).join("\n")}\n</urlset>\n`);
   const licences = ["inter", "manrope"].map((pkg) => `${FONT_NAME[pkg]}\n${readFileSync(join(ROOT, "node_modules", "@fontsource", pkg, "LICENSE"), "utf8")}`);
   files.set("licenses/OFL.txt", `The fonts on agioah.com are Inter and Manrope, licensed under the SIL Open Font License 1.1.\n\n${licences.join("\n----\n\n")}`);
   return files;
 }
 
 // Only the files this build owns: the bundle, the fonts and the licence. Everything else in public/ is maintained by hand.
-const OWNED = (p) => /^assets\/(app|report)-[0-9A-Za-z_-]+\.(js|css)$/.test(p) || /^assets\/[a-z]+-latin-[0-9]+-normal-[0-9A-Za-z_-]+\.woff2$/.test(p) || p === "licenses/OFL.txt" || p === "index.html" || p === "report.html" || p === "404.html";
+const OWNED = (p) => /^assets\/(app|report)-[0-9A-Za-z_-]+\.(js|css)$/.test(p) || /^assets\/[a-z]+-latin-[0-9]+-normal-[0-9A-Za-z_-]+\.woff2$/.test(p) || p === "licenses/OFL.txt" || p === "index.html" || p === "report.html" || p === "404.html" || /^(listas|subasta|skins)\.html$/.test(p) || p === "sitemap.xml";
 
 function ownedOnDisk() {
   const found = [];
