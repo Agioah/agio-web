@@ -105,6 +105,7 @@ tr.sel td { background: var(--raised); }
 .money i { font-style: normal; color: var(--gold); }
 .money i.s { color: #c3cad6; }
 .grp td { padding-top: 14px; }
+.add button { width: 100%; text-align: left; }
 .grp input { width: 220px; font-weight: 700; padding-inline: 0; background: none; border-color: transparent; color: var(--acc); }
 .grp input:hover, .grp input:focus { border-color: var(--line); background: var(--field); padding-inline: 8px; }
 .grp small { margin-right: auto; color: var(--dim); }
