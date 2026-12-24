@@ -197,6 +197,10 @@ label { display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
 @media (max-width: 820px) {
 }
 .extras { padding-top: 20px; border-top: 1px solid var(--line); color: var(--text); }
+.compat { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 6px 28px; align-items: baseline; margin-top: 14px; }
+.compat h3 { font-size: 15px; }
+.compat p { font-size: 14px; }
+@media (max-width: 820px) { .compat { grid-template-columns: minmax(0, 1fr); } }
 .privacy { background: var(--shell); border-top: 1px solid var(--line); }
 .privacy p { color: var(--text); }
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 4vw, 56px); align-items: start; }
