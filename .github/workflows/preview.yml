@@ -1,0 +1,104 @@
+name: Preview
+
+# Puts each pull request online at an address of its own and comments that address on the pull request.
+# The previews live in the Worker `agio-site-preview`, which has no domain: the token of the `preview` environment
+# reaches only that Worker and cannot publish agioah.com. The repository variable PREVIEWS_ENABLED is the switch.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+env:
+  PREVIEW_WORKER: agio-site-preview
+  PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
+
+jobs:
+  # A fork and dependabot get no secrets, so they get no preview.
+  preview:
+    name: Preview
+    if: >-
+      vars.PREVIEWS_ENABLED == 'true' && github.event.action != 'closed' && github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: preview
+      url: ${{ steps.preview.outputs.url }}
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up mise
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+
+      - name: Install dependencies
+        run: mise run install
+
+      # Neither is in git: the prices come from the live website, the icon sheets from the public icon address.
+      - name: Bring the prices and the icon sheets
+        run: mise run data:live && mise run check:ready
+
+      - name: Build
+        run: mise run build
+
+      # The only step that sees the Cloudflare token.
+      - name: Publish the preview
+        id: preview
+        run: |
+          pnpm exec wrangler preview --worker-name "$PREVIEW_WORKER" --name "$PREVIEW_NAME" --json > preview.json
+          echo "url=$(jq -er '.preview.urls[0]' preview.json)" >> "$GITHUB_OUTPUT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # One comment per pull request, rewritten on each push.
+      - name: Comment the address
+        run: |
+          gh pr comment "$NUMBER" --edit-last --create-if-none \
+            --body "**Preview:** $URL"$'\n\n'"Commit \`${SHA:0:7}\`. Sign in and price downloads work only on agioah.com."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ steps.preview.outputs.url }}
+
+  cleanup:
+    name: Delete the preview
+    if: >-
+      vars.PREVIEWS_ENABLED == 'true' && github.event.action == 'closed' && github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: preview
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up mise
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+
+      - name: Install dependencies
+        run: mise run install
+
+      # A pull request that never had a preview has nothing to delete.
+      - name: Delete the preview
+        run: |
+          pnpm exec wrangler preview delete --worker-name "$PREVIEW_WORKER" --name "$PREVIEW_NAME" --skip-confirmation ||
+            echo "::warning::The preview $PREVIEW_NAME was not deleted"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -49,6 +49,20 @@ It is off until the owner sets it up:
 The workflow does not make new prices: it keeps the ones already online. New prices are published by the owner
 (`mise run data`, then `mise run deploy`) until the website reads them from Cloudflare.
 
+## The previews of the pull requests
+
+`.github/workflows/preview.yml` puts each pull request of a branch of this repository online and comments its address on
+the pull request; each push updates the same address, and closing the pull request deletes it. Forks and dependabot get
+no preview, because they get no secrets.
+
+The previews live in the Worker `agio-site-preview`, which has no domain. Its token reaches only that Worker, so a pull
+request can never publish agioah.com. Agio Vault accepts only agioah.com, so sign in and price downloads do not work in a
+preview.
+
+It is off until the owner sets it up: the secrets `CLOUDFLARE_API_TOKEN` (role `Editor`, limited to the Worker
+`agio-site-preview`) and `CLOUDFLARE_ACCOUNT_ID` in the environment `preview`, and the repository variable
+`PREVIEWS_ENABLED` with the value `true`.
+
 ## Who can change what
 
 - `dev` is the default branch: every change arrives there by pull request, squashed into one commit.
