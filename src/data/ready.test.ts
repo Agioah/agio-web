@@ -11,6 +11,7 @@ import {
   type Resolve,
 } from "@/scripts/lists/codec";
 import {
+  READY_ITEMS,
   READY_LISTS,
   readyDocument,
   type ReadyGroup,
@@ -92,7 +93,6 @@ const sample: ReadyList = {
     },
     {
       name: { es: "Mágico", en: "Casters" },
-      variant: "magic",
       items: [
         { id: 9155, es: "Elixir Arcano", en: "Arcane Elixir", q: 1, cat: "potion", ref: 4846, qty: 2 },
       ],
@@ -111,7 +111,7 @@ const loaded = () => true;
 
 describe("readyDocument (the Copy for Agio text)", () => {
   it("carries the list and group names in both languages, right after name, on a Spanish page", () => {
-    expect(readyDocument(sample, "es", "phys")).toBe(
+    expect(readyDocument(sample, "es")).toBe(
       [
         "{",
         '  "format": "agio-lists",',
@@ -138,6 +138,18 @@ describe("readyDocument (the Copy for Agio text)", () => {
         "          ]",
         "        },",
         "        {",
+        '          "name": "Mágico",',
+        '          "names": {',
+        '            "es": "Mágico",',
+        '            "en": "Casters"',
+        "          },",
+        '          "items": [',
+        "            {",
+        '              "id": 9155',
+        "            }",
+        "          ]",
+        "        },",
+        "        {",
         '          "name": "Emergencia",',
         '          "names": {',
         '            "es": "Emergencia",',
@@ -157,8 +169,8 @@ describe("readyDocument (the Copy for Agio text)", () => {
     );
   });
 
-  it("on an English page, name is the English name, names still has both, and the groups without a variant come with the chosen one", () => {
-    const text = readyDocument(sample, "en", "magic");
+  it("on an English page, name is the English name, names still has both, and every group comes", () => {
+    const text = readyDocument(sample, "en");
     expect(text).toContain(
       '      "name": "Consumables",\n      "names": {\n        "es": "Consumibles",\n        "en": "Consumables"\n      },\n',
     );
@@ -170,7 +182,7 @@ describe("readyDocument (the Copy for Agio text)", () => {
   });
 
   it("reads back through readLists with the names ignored", () => {
-    const r = readLists(readyDocument(sample, "es", "phys"), knownOnLive, nothing, loaded);
+    const r = readLists(readyDocument(sample, "es"), knownOnLive, nothing, loaded);
     expect(r).toEqual({
       ok: true,
       out: [
@@ -178,6 +190,7 @@ describe("readyDocument (the Copy for Agio text)", () => {
           name: "Consumibles",
           groups: [
             { name: "Frascos", items: [13510] },
+            { name: "Mágico", items: [9155] },
             { name: "Emergencia", items: [13446] },
           ],
         },
@@ -185,5 +198,47 @@ describe("readyDocument (the Copy for Agio text)", () => {
       skipped: [],
       shortened: 0,
     });
+  });
+});
+
+describe("dungeon lists (one per role, the addon's items)", () => {
+  const dungeon = READY_LISTS.filter((l) => l.kind === "dungeon");
+  const ids = (l: ReadyList): number[] =>
+    l.groups.flatMap((g) => g.items.map((i) => i.id)).sort((a, b) => a - b);
+
+  it("are five, one per role, with the addon's items, the emergency group last", () => {
+    expect(dungeon.map((l) => [l.key, ids(l)])).toEqual([
+      ["dungeon_healer", [3928, 6149, 9179, 13443, 13931, 14530, 20747]],
+      ["dungeon_tank", [3928, 12404, 12643, 13445, 13927, 14530, 250334]],
+      ["dungeon_caster", [3928, 9155, 13443, 13931, 14530, 20746]],
+      ["dungeon_ranged", [3928, 6149, 9187, 13928, 14530, 15997, 18042]],
+      ["dungeon_melee", [3928, 9187, 9206, 12404, 12643, 14530, 20452]],
+    ]);
+    for (const l of dungeon) {
+      expect(l.groups.at(-1)?.name.en, l.key).toBe("Emergency");
+      expect(l.groups.at(-1)?.items.map((i) => i.id), l.key).toEqual([3928, 14530]);
+    }
+  });
+
+  it("copy and read back with every item, in both languages", () => {
+    for (const l of READY_LISTS)
+      for (const lang of ["es", "en"] as const) {
+        const r = readLists(readyDocument(l, lang), knownOnLive, nothing, loaded);
+        expect(r.ok, `${l.key} ${lang}`).toBe(true);
+        if (r.ok) {
+          expect(r.skipped, `${l.key} ${lang}`).toEqual([]);
+          expect(r.out[0].groups.flatMap((g) => g.items).length, `${l.key} ${lang}`).toBe(
+            l.groups.reduce((n, g) => n + g.items.length, 0),
+          );
+        }
+      }
+  });
+
+  it("an item the repo has no reference for has its names and no price", () => {
+    const item = READY_ITEMS.get(9206);
+    expect(item).toMatchObject({ es: "Elixir de fuerza superior", en: "Elixir of Greater Strength", q: 1, cat: "potion" });
+    expect(item).not.toHaveProperty("mkt");
+    expect(item).not.toHaveProperty("min");
+    expect(READY_ITEMS.get(18042)?.cat).toBeUndefined();
   });
 });

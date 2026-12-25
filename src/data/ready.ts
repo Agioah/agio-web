@@ -10,22 +10,23 @@ export interface ReadyListItem {
   es: string;
   en: string;
   q: number;
-  cat: string;
-  ref: number;
+  /** The item category that picks its drawing; absent when the catalogue gives none (ammunition). */
+  cat?: string;
+  /** The approximate reference price (copper). Absent when the repo has none: the page then shows only the chosen house's price. */
+  ref?: number;
   qty?: number;
 }
 
 export interface ReadyGroup {
   name: Bilingual;
   items: ReadyListItem[];
-  variant?: string;
 }
 
 export interface ReadyList {
   key: string;
   kind: "raid" | "prof" | "pvp" | "bags" | "dungeon";
   name: Bilingual;
-  role?: "tank" | "healer" | "dps";
+  role?: "healer" | "tank" | "caster" | "ranged" | "melee";
   cheap?: boolean;
   groups: ReadyGroup[];
 }
@@ -1006,8 +1007,8 @@ export const READY_LISTS: readonly ReadyList[] = [
   "key": "dungeon_healer",
   "kind": "dungeon",
   "name": {
-   "es": "Mazmorra barata: sanador",
-   "en": "Cheap dungeon: healer"
+   "es": "Mazmorra: sanador",
+   "en": "Dungeon: healer"
   },
   "groups": [
    {
@@ -1078,12 +1079,11 @@ export const READY_LISTS: readonly ReadyList[] = [
     },
     "items": [
      {
-      "id": 13446,
-      "es": "Poción de curación sublime",
-      "en": "Major Healing Potion",
+      "id": 3928,
+      "es": "Poción de curación excelente",
+      "en": "Superior Healing Potion",
       "q": 1,
       "cat": "potion",
-      "ref": 2943,
       "qty": 5
      },
      {
@@ -1105,8 +1105,8 @@ export const READY_LISTS: readonly ReadyList[] = [
   "key": "dungeon_tank",
   "kind": "dungeon",
   "name": {
-   "es": "Mazmorra barata: tanque",
-   "en": "Cheap dungeon: tank"
+   "es": "Mazmorra: tanque",
+   "en": "Dungeon: tank"
   },
   "groups": [
    {
@@ -1132,15 +1132,6 @@ export const READY_LISTS: readonly ReadyList[] = [
       "cat": "potion",
       "ref": 2865,
       "qty": 2
-     },
-     {
-      "id": 13455,
-      "es": "Poción de escudo de piedra superior",
-      "en": "Greater Stoneshield Potion",
-      "q": 1,
-      "cat": "metal",
-      "ref": 3116,
-      "qty": 3
      }
     ]
    },
@@ -1186,12 +1177,11 @@ export const READY_LISTS: readonly ReadyList[] = [
     },
     "items": [
      {
-      "id": 13446,
-      "es": "Poción de curación sublime",
-      "en": "Major Healing Potion",
+      "id": 3928,
+      "es": "Poción de curación excelente",
+      "en": "Superior Healing Potion",
       "q": 1,
       "cat": "potion",
-      "ref": 2943,
       "qty": 5
      },
      {
@@ -1210,67 +1200,13 @@ export const READY_LISTS: readonly ReadyList[] = [
   "cheap": true
  },
  {
-  "key": "dungeon_dps",
+  "key": "dungeon_caster",
   "kind": "dungeon",
   "name": {
-   "es": "Mazmorra barata: DPS",
-   "en": "Cheap dungeon: DPS"
+   "es": "Mazmorra: DPS mágico",
+   "en": "Dungeon: caster DPS"
   },
   "groups": [
-   {
-    "name": {
-     "es": "Físico",
-     "en": "Physical"
-    },
-    "items": [
-     {
-      "id": 13452,
-      "es": "Elixir de la mangosta",
-      "en": "Elixir of the Mongoose",
-      "q": 1,
-      "cat": "potion",
-      "ref": 6232,
-      "qty": 2
-     },
-     {
-      "id": 13928,
-      "es": "Calamar a la parrilla",
-      "en": "Grilled Squid",
-      "q": 1,
-      "cat": "potion",
-      "ref": 285,
-      "qty": 10
-     },
-     {
-      "id": 20452,
-      "es": "Bolas de masa del desierto ahumadas",
-      "en": "Smoked Desert Dumplings",
-      "q": 1,
-      "cat": "potion",
-      "ref": 2615,
-      "qty": 10
-     },
-     {
-      "id": 12404,
-      "es": "Piedra de afilar densa",
-      "en": "Dense Sharpening Stone",
-      "q": 1,
-      "cat": "metal",
-      "ref": 979,
-      "qty": 3
-     },
-     {
-      "id": 12643,
-      "es": "Piedrafuerte densa",
-      "en": "Dense Weightstone",
-      "q": 1,
-      "cat": "potion",
-      "ref": 999,
-      "qty": 3
-     }
-    ],
-    "variant": "phys"
-   },
    {
     "name": {
      "es": "Mágico",
@@ -1313,8 +1249,7 @@ export const READY_LISTS: readonly ReadyList[] = [
       "ref": 133,
       "qty": 10
      }
-    ],
-    "variant": "magic"
+    ]
    },
    {
     "name": {
@@ -1323,12 +1258,11 @@ export const READY_LISTS: readonly ReadyList[] = [
     },
     "items": [
      {
-      "id": 13446,
-      "es": "Poción de curación sublime",
-      "en": "Major Healing Potion",
+      "id": 3928,
+      "es": "Poción de curación excelente",
+      "en": "Superior Healing Potion",
       "q": 1,
       "cat": "potion",
-      "ref": 2943,
       "qty": 5
      },
      {
@@ -1343,34 +1277,221 @@ export const READY_LISTS: readonly ReadyList[] = [
     ]
    }
   ],
-  "role": "dps",
+  "role": "caster",
+  "cheap": true
+ },
+ {
+  "key": "dungeon_ranged",
+  "kind": "dungeon",
+  "name": {
+   "es": "Mazmorra: DPS a distancia",
+   "en": "Dungeon: ranged DPS"
+  },
+  "groups": [
+   {
+    "name": {
+     "es": "Físico",
+     "en": "Physical"
+    },
+    "items": [
+     {
+      "id": 9187,
+      "es": "Elixir de agilidad superior",
+      "en": "Elixir of Greater Agility",
+      "q": 1,
+      "cat": "potion",
+      "qty": 2
+     },
+     {
+      "id": 13928,
+      "es": "Calamar a la parrilla",
+      "en": "Grilled Squid",
+      "q": 1,
+      "cat": "potion",
+      "ref": 285,
+      "qty": 10
+     },
+     {
+      "id": 18042,
+      "es": "Espada con punta de torio",
+      "en": "Thorium Headed Arrow",
+      "q": 2,
+      "qty": 200
+     },
+     {
+      "id": 15997,
+      "es": "Proyectiles de torio",
+      "en": "Thorium Shells",
+      "q": 2,
+      "qty": 200
+     }
+    ]
+   },
+   {
+    "name": {
+     "es": "Maná",
+     "en": "Mana"
+    },
+    "items": [
+     {
+      "id": 6149,
+      "es": "Poción de maná superior",
+      "en": "Greater Mana Potion",
+      "q": 1,
+      "cat": "potion",
+      "ref": 569,
+      "qty": 5
+     }
+    ]
+   },
+   {
+    "name": {
+     "es": "Emergencia",
+     "en": "Emergency"
+    },
+    "items": [
+     {
+      "id": 3928,
+      "es": "Poción de curación excelente",
+      "en": "Superior Healing Potion",
+      "q": 1,
+      "cat": "potion",
+      "qty": 5
+     },
+     {
+      "id": 14530,
+      "es": "Venda de paño rúnico pesada",
+      "en": "Heavy Runecloth Bandage",
+      "q": 1,
+      "cat": "cloth",
+      "ref": 1159,
+      "qty": 10
+     }
+    ]
+   }
+  ],
+  "role": "ranged",
+  "cheap": true
+ },
+ {
+  "key": "dungeon_melee",
+  "kind": "dungeon",
+  "name": {
+   "es": "Mazmorra: DPS cuerpo a cuerpo",
+   "en": "Dungeon: melee DPS"
+  },
+  "groups": [
+   {
+    "name": {
+     "es": "Físico",
+     "en": "Physical"
+    },
+    "items": [
+     {
+      "id": 9187,
+      "es": "Elixir de agilidad superior",
+      "en": "Elixir of Greater Agility",
+      "q": 1,
+      "cat": "potion",
+      "qty": 2
+     },
+     {
+      "id": 9206,
+      "es": "Elixir de fuerza superior",
+      "en": "Elixir of Greater Strength",
+      "q": 1,
+      "cat": "potion",
+      "qty": 2
+     },
+     {
+      "id": 20452,
+      "es": "Bolas de masa del desierto ahumadas",
+      "en": "Smoked Desert Dumplings",
+      "q": 1,
+      "cat": "potion",
+      "ref": 2615,
+      "qty": 10
+     },
+     {
+      "id": 12404,
+      "es": "Piedra de afilar densa",
+      "en": "Dense Sharpening Stone",
+      "q": 1,
+      "cat": "metal",
+      "ref": 979,
+      "qty": 3
+     },
+     {
+      "id": 12643,
+      "es": "Piedrafuerte densa",
+      "en": "Dense Weightstone",
+      "q": 1,
+      "cat": "potion",
+      "ref": 999,
+      "qty": 3
+     }
+    ]
+   },
+   {
+    "name": {
+     "es": "Emergencia",
+     "en": "Emergency"
+    },
+    "items": [
+     {
+      "id": 3928,
+      "es": "Poción de curación excelente",
+      "en": "Superior Healing Potion",
+      "q": 1,
+      "cat": "potion",
+      "qty": 5
+     },
+     {
+      "id": 14530,
+      "es": "Venda de paño rúnico pesada",
+      "en": "Heavy Runecloth Bandage",
+      "q": 1,
+      "cat": "cloth",
+      "ref": 1159,
+      "qty": 10
+     }
+    ]
+   }
+  ],
+  "role": "melee",
   "cheap": true
  }
 ];
 
 // The items of the ready-made lists that the sample does not have. They are kept apart from ITEMS, so the auction page
-// (the sample) does not show them; the Lists page finds them by id (the catalogue lookup of the lists). Their reference price is
-// both the market and the lowest price here: the reference has no lowest price.
+// (the sample) does not show them; the Lists page finds them by id (the catalogue lookup of the lists). Their reference price, when
+// the repo has one, is both the market and the lowest price here: the reference has no lowest price. Without one, the entry has
+// no price at all (the lists price only with the chosen house, see ../scripts/lists/ready.ts).
 export const READY_ITEMS = new Map<number, Item>();
 for (const list of READY_LISTS) {
   for (const group of list.groups) {
     for (const it of group.items) {
       if (!ITEMS.some((x) => x.id === it.id) && !READY_ITEMS.has(it.id))
-        READY_ITEMS.set(it.id, { id: it.id, es: it.es, en: it.en, q: it.q, cat: it.cat, mkt: it.ref, min: it.ref, vol: 0 });
+        READY_ITEMS.set(it.id, {
+          id: it.id,
+          es: it.es,
+          en: it.en,
+          q: it.q,
+          cat: it.cat,
+          ...(it.ref === undefined ? {} : { mkt: it.ref, min: it.ref }),
+          vol: 0,
+        });
     }
   }
 }
 
-// The text the "Copy for Agio" button copies: agio-lists version 1, the format the addon imports as a new list. Only the
-// groups of the chosen variant (physical or magic in the DPS list; the groups without a variant always). Only the ids go in:
-// an agio-lists list holds items, so the quantities (qty, shown as ×N on the page) stay on the page and are not copied.
+// The text the "Copy for Agio" button copies: agio-lists version 1, the format the addon imports as a new list. Every group
+// goes in. Only the ids go in: an agio-lists list holds items, so the quantities (qty, shown as ×N on the page) stay on the
+// page and are not copied.
 // The list and each group also carry `names`, their name in both languages, right after `name` (which is the page's
 // language). Only this copy has them: a list the visitor creates, or a ready-made list saved to their own lists, keeps
 // only `name` (see saveReady in ../scripts/lists/page.ts).
-export const readyGroups = (list: ReadyList, variant: string | undefined): ReadyGroup[] =>
-  list.groups.filter((g) => !g.variant || g.variant === variant);
-
-export const readyDocument = (list: ReadyList, lang: Lang, variant: string | undefined): string =>
+export const readyDocument = (list: ReadyList, lang: Lang): string =>
   JSON.stringify(
     {
       format: "agio-lists",
@@ -1380,7 +1501,7 @@ export const readyDocument = (list: ReadyList, lang: Lang, variant: string | und
           name: list.name[lang],
           names: { es: list.name.es, en: list.name.en },
           items: [],
-          groups: readyGroups(list, variant).map((g) => ({
+          groups: list.groups.map((g) => ({
             name: g.name[lang],
             names: { es: g.name.es, en: g.name.en },
             items: g.items.map((i) => ({ id: i.id })),
