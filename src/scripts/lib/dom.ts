@@ -21,7 +21,9 @@ export function toast(text: string): void {
   t.textContent = text;
   t.classList.add("on");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("on"), 3200);
+  // A long message stays longer, so there is time to read it (60 ms a letter, 12 s at most).
+  const ms = Math.min(12000, Math.max(3200, text.length * 60));
+  toastTimer = setTimeout(() => t.classList.remove("on"), ms);
 }
 
 /** Copies the text to the clipboard and shows `done`; when the browser refuses, shows how to copy by hand. */

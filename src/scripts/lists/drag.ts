@@ -5,7 +5,7 @@
 import { redraw } from "@/scripts/app/redraw";
 import { item } from "@/scripts/lib/icons";
 import { liveItem } from "@/scripts/data/catalogue";
-import { cur, drop, lists, save } from "./store";
+import { cur, drop, lists, saveOrWarn } from "./store";
 
 interface Drag {
   id: number;
@@ -65,7 +65,7 @@ const letGo = (put: boolean): void => {
   const l = lists[cur];
   drop(l, id);
   l.groups[Number(at)].items.push(id);
-  save();
+  saveOrWarn();
   redraw();
 };
 

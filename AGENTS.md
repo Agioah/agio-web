@@ -24,6 +24,8 @@ contribute, security, conduct) go in `.github/`. `.claude/CLAUDE.md` only import
   and `public/icons/` (icon sheets) are generated and git-ignored.
 - `scripts/`: Node tools, by job: `catalogue/` (item names), `prices/` (make or copy the price files), `icons/` (icon sheets), `checks/`.
 - `docs/`: the README, `deploy.md`, `issue-triage.md`, `trademarks.md`.
+- `tests/fixtures/`: shared test cases read by both the site and the addon (`agio-lists.json`, the format of the lists text),
+  used by `src/scripts/lists/codec.test.ts`; the addon's own tests are meant to read the same file (not wired yet: the addon lives in another repository).
 
 Import a module of another folder with the `@/` alias (`@/scripts/lib/money`), and one of the same folder with `./`. A unit
 test sits beside the file it tests (`money.test.ts`).

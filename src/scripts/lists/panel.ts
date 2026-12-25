@@ -16,7 +16,16 @@ import { cash, type LiveItem, type Price } from "@/scripts/data/live";
 import { liveItem } from "@/scripts/data/catalogue";
 import { priceOf, pctCell, settled } from "@/scripts/data/prices";
 import { NAME_MAX, newGroup, text, type List } from "./codec";
-import { count, cur, drop, has, lists, save, setCur } from "./store";
+import {
+  count,
+  cur,
+  drop,
+  has,
+  lists,
+  refuseIfFull,
+  saveOrWarn,
+  setCur,
+} from "./store";
 
 type PanelSide = "left" | "right";
 export interface PanelState {
@@ -52,11 +61,12 @@ export function panelState(): PanelState {
 export const lpShut = (): boolean =>
   panelState().hidden ??
   (typeof window !== "undefined" && window.innerWidth < 1100);
-const lpSave = (): void =>
+const lpSave = (): void => {
   store.set("listsPanel", {
     side: panelState().side,
     hidden: panelState().hidden,
   });
+};
 const lpIcon = (d: string, cls = "lp-i"): string =>
   `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const listDefault = (): string =>
@@ -106,11 +116,11 @@ export function toggleList(id: number, from: "ladd" | "tolist"): void {
   }
   if (has(l, id)) {
     drop(l, id);
-    save();
+    saveOrWarn();
     redraw();
   } else {
     l.groups[0].items.push(id);
-    save();
+    saveOrWarn();
     marked(id, l.name);
     redraw();
     if (!lpShut()) reveal(id);
@@ -248,7 +258,7 @@ export function initPanel(): void {
       ];
       const k = all().indexOf(b);
       drop(lists[cur], Number(d.lpdel));
-      save();
+      saveOrWarn();
       redraw();
       const left = all();
       (left[k] ?? left[k - 1] ?? $<HTMLElement>("#lpSelect"))?.focus({
@@ -294,6 +304,7 @@ export function initPanel(): void {
     const t = e.target;
     if (!(t instanceof HTMLFormElement) || t.id !== "lpForm") return;
     e.preventDefault();
+    if (refuseIfFull()) return;
     const ps = panelState();
     const name = text(ps.name, listDefault());
     const id = ps.pending;
@@ -304,10 +315,10 @@ export function initPanel(): void {
     ps.pending = null;
     if (id !== null) {
       lists[cur].groups[0].items.push(id);
-      save();
+      saveOrWarn();
       marked(id, name);
     } else {
-      save();
+      saveOrWarn();
     }
     redraw();
     if (id !== null && !lpShut()) reveal(id);

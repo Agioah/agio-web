@@ -3,7 +3,7 @@
 // windows, painted with the hero's skin. Inline styles are never written into the markup: data-css holds them and
 // hydrate() sets them with CSSOM after each render.
 // Exports: exParts, exRows(q), markName, EX_IDS, hydrate(root), frameSkins(), extrasHTML(), flowHTML(), homeBind(),
-// homeLeave().
+// homeLeave(). The flow and the farm replay on a hover or a tap; homeLeave removes those listeners.
 import { esc } from "@/scripts/lib/dom";
 import { currentLang } from "@/scripts/lib/i18n";
 import { item, icon } from "@/scripts/lib/icons";
@@ -112,33 +112,68 @@ export function flowHTML(): string {
   );
 }
 
-// Once, when a block enters the screen: the chips travel and the farm counts. Reduced motion, or no observer: the final state stays.
+// The demos of the flow and the farm: each plays once when its block enters the screen, and again on a hover (mouse) or a
+// tap (touch, pen). Reduced motion: no demo and no listener, the final state stays.
+const DEMOS: Readonly<Record<string, string>> = { flow: "in", farm: "go" };
 let homeIO: IntersectionObserver | null = null;
+let homeAbort: AbortController | null = null;
 
-/** Stops watching the blocks of the home page. */
+/** Stops watching the blocks and drops their listeners (the page is left or drawn again). */
 export function homeLeave(): void {
   homeIO?.disconnect();
   homeIO = null;
+  homeAbort?.abort();
+  homeAbort = null;
 }
 
-/** Watches the flow and the farm of the home page, once each. */
+// Plays a demo again: the class goes and comes back in one frame, so its CSS animations restart (as the reel does). Not
+// while the demo is still running.
+function replay(el: HTMLElement, cls: string): void {
+  if (reducedMotion()) return;
+  if (el.getAnimations({ subtree: true }).some((a) => a.playState === "running")) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+/** Watches the flow and the farm of the home page: once on entering the screen, then again on hover or tap. */
 export function homeBind(): void {
   homeLeave();
-  if (reducedMotion() || !("IntersectionObserver" in window)) return;
-  const enter: Readonly<Record<string, string>> = { flow: "in", farm: "go" };
-  const io = new IntersectionObserver(
-    (entries) =>
-      entries.forEach((en) => {
-        if (!en.isIntersecting) return;
-        io.unobserve(en.target);
-        en.target.classList.add(enter[en.target.id]);
-      }),
-    { threshold: 0.5 },
-  );
+  if (reducedMotion()) return;
+  const abort = new AbortController();
+  homeAbort = abort;
+  const signal = abort.signal;
+  const io: IntersectionObserver | null =
+    "IntersectionObserver" in window
+      ? new IntersectionObserver(
+          (entries) =>
+            entries.forEach((en) => {
+              if (!en.isIntersecting) return;
+              io?.unobserve(en.target);
+              en.target.classList.add(DEMOS[en.target.id]);
+            }),
+          { threshold: 0.5 },
+        )
+      : null;
   homeIO = io;
-  for (const id of Object.keys(enter)) {
+  for (const [id, cls] of Object.entries(DEMOS)) {
     const el = document.getElementById(id);
-    if (el) io.observe(el);
+    if (!el) continue;
+    io?.observe(el);
+    el.addEventListener(
+      "pointerenter",
+      (e) => {
+        if (e.pointerType === "mouse") replay(el, cls);
+      },
+      { signal },
+    );
+    el.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (e.pointerType !== "mouse") replay(el, cls);
+      },
+      { signal },
+    );
   }
 }
 

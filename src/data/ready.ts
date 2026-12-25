@@ -48,7 +48,7 @@ export const READY_LISTS: readonly ReadyList[] = [
     "items": [
      {
       "id": 13510,
-      "es": "Frasco de los titanes",
+      "es": "Frasco de los Titanes",
       "en": "Flask of the Titans",
       "q": 1,
       "cat": "potion",
@@ -88,7 +88,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 13454,
-      "es": "Elixir Arcano superior",
+      "es": "Elixir superior arcano",
       "en": "Greater Arcane Elixir",
       "q": 1,
       "cat": "potion",
@@ -112,7 +112,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 21546,
-      "es": "Elixir de poder sagrado",
+      "es": "Elixir de poder Sagrado",
       "en": "Elixir of Holy Power",
       "q": 1,
       "cat": "potion",
@@ -160,7 +160,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 13446,
-      "es": "Poción de sanación sublime",
+      "es": "Poción de curación sublime",
       "en": "Major Healing Potion",
       "q": 1,
       "cat": "potion",
@@ -176,7 +176,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 13457,
-      "es": "Poción de Protección contra el Fuego superior",
+      "es": "Poción de protección de Fuego superior",
       "en": "Greater Fire Protection Potion",
       "q": 1,
       "cat": "potion",
@@ -184,7 +184,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 13456,
-      "es": "Poción de Protección contra la Escarcha superior",
+      "es": "Poción de protección de Escarcha superior",
       "en": "Greater Frost Protection Potion",
       "q": 1,
       "cat": "potion",
@@ -192,7 +192,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 13458,
-      "es": "Poción de Protección contra la Naturaleza superior",
+      "es": "Poción de protección de Naturaleza superior",
       "en": "Greater Nature Protection Potion",
       "q": 1,
       "cat": "potion",
@@ -200,7 +200,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 13459,
-      "es": "Poción de Protección contra las Sombras superior",
+      "es": "Poción de protección de las Sombras superior",
       "en": "Greater Shadow Protection Potion",
       "q": 1,
       "cat": "potion",
@@ -232,7 +232,7 @@ export const READY_LISTS: readonly ReadyList[] = [
     "items": [
      {
       "id": 20452,
-      "es": "Albóndigas del desierto ahumadas",
+      "es": "Bolas de masa del desierto ahumadas",
       "en": "Smoked Desert Dumplings",
       "q": 1,
       "cat": "potion",
@@ -256,7 +256,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 12820,
-      "es": "Aguardiente Nevada",
+      "es": "Piroagua de los Nevada",
       "en": "Winterfall Firewater",
       "q": 1,
       "cat": "potion",
@@ -482,7 +482,7 @@ export const READY_LISTS: readonly ReadyList[] = [
     "items": [
      {
       "id": 20725,
-      "es": "Cristal nexo",
+      "es": "Cristal Nexus",
       "en": "Nexus Crystal",
       "q": 4,
       "cat": "gem",
@@ -532,7 +532,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 4338,
-      "es": "Paño de tejido mágico",
+      "es": "Tela de paño mágico",
       "en": "Mageweave Cloth",
       "q": 1,
       "cat": "cloth",
@@ -548,7 +548,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 14256,
-      "es": "Tela vil",
+      "es": "Tela de inferi",
       "en": "Felcloth",
       "q": 1,
       "cat": "cloth",
@@ -572,7 +572,7 @@ export const READY_LISTS: readonly ReadyList[] = [
     "items": [
      {
       "id": 2772,
-      "es": "Mena de hierro",
+      "es": "Hierro",
       "en": "Iron Ore",
       "q": 1,
       "cat": "metal",
@@ -580,7 +580,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 3858,
-      "es": "Mena de mitril",
+      "es": "Mineral de mitril",
       "en": "Mithril Ore",
       "q": 1,
       "cat": "metal",
@@ -588,7 +588,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 10620,
-      "es": "Mena de torio",
+      "es": "Torio",
       "en": "Thorium Ore",
       "q": 1,
       "cat": "metal",
@@ -596,7 +596,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 12359,
-      "es": "Barra de torio",
+      "es": "Lingote de torio",
       "en": "Thorium Bar",
       "q": 1,
       "cat": "metal",
@@ -604,7 +604,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 12360,
-      "es": "Barra de arcanita",
+      "es": "Lingote de arcanita",
       "en": "Arcanite Bar",
       "q": 2,
       "cat": "metal",
@@ -620,7 +620,7 @@ export const READY_LISTS: readonly ReadyList[] = [
     "items": [
      {
       "id": 8831,
-      "es": "Loto cárdeno",
+      "es": "Loto morado",
       "en": "Purple Lotus",
       "q": 1,
       "cat": "herb",
@@ -668,7 +668,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 13466,
-      "es": "Flor de plaga",
+      "es": "Flor de peste",
       "en": "Plaguebloom",
       "q": 1,
       "cat": "herb",
@@ -716,7 +716,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 15407,
-      "es": "Pellejo basto curtido",
+      "es": "Pellejo basto curado",
       "en": "Cured Rugged Hide",
       "q": 1,
       "cat": "leather",
@@ -740,7 +740,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 7078,
-      "es": "Esencia de fuego",
+      "es": "Esencia de Fuego",
       "en": "Essence of Fire",
       "q": 2,
       "cat": "enchant",
@@ -814,7 +814,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 2459,
-      "es": "Poción de presteza",
+      "es": "Poción de velocidad",
       "en": "Swiftness Potion",
       "q": 1,
       "cat": "potion",
@@ -830,7 +830,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 13446,
-      "es": "Poción de sanación sublime",
+      "es": "Poción de curación sublime",
       "en": "Major Healing Potion",
       "q": 1,
       "cat": "potion",
@@ -886,7 +886,7 @@ export const READY_LISTS: readonly ReadyList[] = [
     "items": [
      {
       "id": 14530,
-      "es": "Venda de paño rúnico gruesa",
+      "es": "Venda de paño rúnico pesada",
       "en": "Heavy Runecloth Bandage",
       "q": 1,
       "cat": "cloth",
@@ -910,7 +910,7 @@ export const READY_LISTS: readonly ReadyList[] = [
     "items": [
      {
       "id": 12820,
-      "es": "Aguardiente Nevada",
+      "es": "Piroagua de los Nevada",
       "en": "Winterfall Firewater",
       "q": 1,
       "cat": "element",
@@ -960,7 +960,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 4500,
-      "es": "Mochila de viajero",
+      "es": "Mochila de trampero",
       "en": "Traveler's Backpack",
       "q": 2,
       "cat": "cloth",
@@ -968,7 +968,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 21341,
-      "es": "Bolsa de tela vil",
+      "es": "Bolsa de tela de inferi",
       "en": "Felcloth Bag",
       "q": 3,
       "cat": "cloth",
@@ -1079,7 +1079,7 @@ export const READY_LISTS: readonly ReadyList[] = [
     "items": [
      {
       "id": 13446,
-      "es": "Poción de sanación sublime",
+      "es": "Poción de curación sublime",
       "en": "Major Healing Potion",
       "q": 1,
       "cat": "potion",
@@ -1088,7 +1088,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 14530,
-      "es": "Venda de paño rúnico gruesa",
+      "es": "Venda de paño rúnico pesada",
       "en": "Heavy Runecloth Bandage",
       "q": 1,
       "cat": "cloth",
@@ -1170,7 +1170,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 12643,
-      "es": "Contrapeso denso",
+      "es": "Piedrafuerte densa",
       "en": "Dense Weightstone",
       "q": 1,
       "cat": "potion",
@@ -1187,7 +1187,7 @@ export const READY_LISTS: readonly ReadyList[] = [
     "items": [
      {
       "id": 13446,
-      "es": "Poción de sanación sublime",
+      "es": "Poción de curación sublime",
       "en": "Major Healing Potion",
       "q": 1,
       "cat": "potion",
@@ -1196,7 +1196,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 14530,
-      "es": "Venda de paño rúnico gruesa",
+      "es": "Venda de paño rúnico pesada",
       "en": "Heavy Runecloth Bandage",
       "q": 1,
       "cat": "cloth",
@@ -1243,7 +1243,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 20452,
-      "es": "Albóndigas del desierto ahumadas",
+      "es": "Bolas de masa del desierto ahumadas",
       "en": "Smoked Desert Dumplings",
       "q": 1,
       "cat": "potion",
@@ -1261,7 +1261,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 12643,
-      "es": "Contrapeso denso",
+      "es": "Piedrafuerte densa",
       "en": "Dense Weightstone",
       "q": 1,
       "cat": "potion",
@@ -1324,7 +1324,7 @@ export const READY_LISTS: readonly ReadyList[] = [
     "items": [
      {
       "id": 13446,
-      "es": "Poción de sanación sublime",
+      "es": "Poción de curación sublime",
       "en": "Major Healing Potion",
       "q": 1,
       "cat": "potion",
@@ -1333,7 +1333,7 @@ export const READY_LISTS: readonly ReadyList[] = [
      },
      {
       "id": 14530,
-      "es": "Venda de paño rúnico gruesa",
+      "es": "Venda de paño rúnico pesada",
       "en": "Heavy Runecloth Bandage",
       "q": 1,
       "cat": "cloth",
@@ -1362,9 +1362,10 @@ for (const list of READY_LISTS) {
 }
 
 // The text the "Copy for Agio" button copies: agio-lists version 1, the format the addon imports as a new list. Only the
-// groups of the chosen variant (physical or magic in the DPS list; the groups without a variant always), quantities as "want".
+// groups of the chosen variant (physical or magic in the DPS list; the groups without a variant always). Only the ids go in:
+// an agio-lists list holds items, so the quantities (qty, shown as ×N on the page) stay on the page and are not copied.
 export const readyGroups = (list: ReadyList, variant: string | undefined): ReadyGroup[] =>
   list.groups.filter((g) => !g.variant || g.variant === variant);
 
 export const readyDocument = (list: ReadyList, lang: Lang, variant: string | undefined): string =>
-  JSON.stringify({ format: "agio-lists", version: 1, lists: [{ name: list.name[lang], items: [], groups: readyGroups(list, variant).map((g) => ({ name: g.name[lang], items: g.items.map((i) => (i.qty ? { id: i.id, want: i.qty } : { id: i.id })) })) }] }, null, 2);
+  JSON.stringify({ format: "agio-lists", version: 1, lists: [{ name: list.name[lang], items: [], groups: readyGroups(list, variant).map((g) => ({ name: g.name[lang], items: g.items.map((i) => ({ id: i.id })) })) }] }, null, 2);
