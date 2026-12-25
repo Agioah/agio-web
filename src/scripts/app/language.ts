@@ -74,8 +74,8 @@ export function alignTarget(
 }
 
 /**
- * The address the header's choice opens for the same page, with the query and the hash kept. "auto" opens the Spanish
- * address (the Worker redirects it by the browser's language). Returns null when the page is already that address.
+ * The address the header's choice opens for the same page, with the query and the hash kept. "auto" opens the English
+ * root address (the Worker redirects it to /es/... by the browser's language). Returns null when the page is already that address.
  */
 export function targetOf(
   choice: Choice,
@@ -83,7 +83,7 @@ export function targetOf(
   here: { pathname: string; search: string; hash: string },
 ): string | null {
   const to =
-    pathOf(page, choice === "en" ? "en" : "es") + here.search + here.hash;
+    pathOf(page, choice === "es" ? "es" : "en") + here.search + here.hash;
   return to === here.pathname + here.search + here.hash ? null : to;
 }
 
@@ -117,7 +117,7 @@ export function chooseLanguage(value: string, page: PageKey): void {
   }
   const to = targetOf(choice, page, location);
   if (to !== null) location.assign(to);
-  // "auto" on a Spanish address: only a new request lets the Worker decide by the browser's language.
+  // "auto" on an English root address: only a new request lets the Worker decide by the browser's language.
   else if (choice === "auto") location.reload();
 }
 

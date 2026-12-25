@@ -1,11 +1,12 @@
 import { describe, it, expect } from "vitest";
 import worker from "./index";
 import {
-  englishPath,
+  ENGLISH_PAGES,
+  LEGACY_REDIRECTS,
   languageFromAcceptLanguage,
   languageFromCookie,
   routeFor,
-  SPANISH_PAGES,
+  spanishPath,
 } from "./routing";
 
 const SITE = "https://agioah.com";
@@ -38,11 +39,11 @@ function fakeAssets(response: () => Response) {
 
 describe("www redirect", () => {
   it("moves www to the apex with the same path and query, permanently", () => {
-    const route = routeFor(req("/listas?x=1&y=2", {}, "www.agioah.com"));
+    const route = routeFor(req("/lists?x=1&y=2", {}, "www.agioah.com"));
     expect(route).toEqual({
       kind: "redirect",
       status: 301,
-      location: `${SITE}/listas?x=1&y=2`,
+      location: `${SITE}/lists?x=1&y=2`,
       headers: {},
     });
   });
@@ -58,15 +59,35 @@ describe("www redirect", () => {
     expect(seen).toHaveLength(0);
   });
 
-  it("moves an English address too, and POST as well", () => {
-    expect(routeFor(req("/en/report", {}, "www.agioah.com"))).toMatchObject({
+  it("moves a Spanish address too, and POST as well", () => {
+    expect(routeFor(req("/es/report", {}, "www.agioah.com"))).toMatchObject({
       status: 301,
-      location: `${SITE}/en/report`,
+      location: `${SITE}/es/report`,
     });
     expect(
       routeFor(req("/", { method: "POST" }, "www.agioah.com")),
     ).toMatchObject({ status: 301, location: `${SITE}/` });
   });
+});
+
+describe("legacy redirects", () => {
+  it.each(Object.entries(LEGACY_REDIRECTS))(
+    "permanently redirects %s to %s while preserving query string",
+    async (legacy, canonical) => {
+      const route = routeFor(req(`${legacy}?foo=1&bar=2`));
+      expect(route).toEqual({
+        kind: "redirect",
+        status: 301,
+        location: `${canonical}?foo=1&bar=2`,
+        headers: {},
+      });
+      const { env, seen } = fakeAssets(() => new Response("never"));
+      const response = await worker.fetch(req(`${legacy}?foo=1`), env);
+      expect(response.status).toBe(301);
+      expect(response.headers.get("Location")).toBe(`${canonical}?foo=1`);
+      expect(seen).toHaveLength(0);
+    },
+  );
 });
 
 describe("language from the cookie", () => {
@@ -127,32 +148,38 @@ describe("language from Accept-Language", () => {
   });
 });
 
-describe("routing of the Spanish pages", () => {
-  it("lists the five Spanish addresses", () => {
-    expect([...SPANISH_PAGES]).toEqual([
+describe("routing of the English root pages", () => {
+  it("lists the English root addresses", () => {
+    expect([...ENGLISH_PAGES]).toEqual([
       "/",
-      "/listas",
-      "/subasta",
+      "/lists",
+      "/auction",
       "/skins",
+      "/prices",
+      "/account",
+      "/privacy",
       "/report",
     ]);
   });
 
-  it("maps each page to its English address", () => {
-    expect(englishPath("/")).toBe("/en");
-    expect(englishPath("/listas")).toBe("/en/listas");
-    expect(englishPath("/subasta")).toBe("/en/subasta");
-    expect(englishPath("/skins")).toBe("/en/skins");
-    expect(englishPath("/report")).toBe("/en/report");
+  it("maps each page to its Spanish address", () => {
+    expect(spanishPath("/")).toBe("/es");
+    expect(spanishPath("/lists")).toBe("/es/listas");
+    expect(spanishPath("/auction")).toBe("/es/subasta");
+    expect(spanishPath("/skins")).toBe("/es/skins");
+    expect(spanishPath("/prices")).toBe("/es/precios");
+    expect(spanishPath("/account")).toBe("/es/cuenta");
+    expect(spanishPath("/privacy")).toBe("/es/privacidad");
+    expect(spanishPath("/report")).toBe("/es/report");
   });
 
-  it("sends an English Accept-Language to the English address", () => {
+  it("sends a Spanish Accept-Language to the Spanish address", () => {
     expect(
-      routeFor(req("/", { headers: { "Accept-Language": "en-US" } })),
+      routeFor(req("/", { headers: { "Accept-Language": "es-MX" } })),
     ).toEqual({
       kind: "redirect",
       status: 302,
-      location: "/en",
+      location: "/es",
       headers: { "Cache-Control": "no-store", Vary: "Accept-Language, Cookie" },
     });
   });
@@ -160,19 +187,22 @@ describe("routing of the Spanish pages", () => {
   it("keeps the query on the language redirect", () => {
     expect(
       routeFor(
-        req("/listas?sort=price&x=1", {
-          headers: { "Accept-Language": "fr" },
+        req("/lists?sort=price&x=1", {
+          headers: { "Accept-Language": "es" },
         }),
       ),
     ).toMatchObject({
       kind: "redirect",
-      location: "/en/listas?sort=price&x=1",
+      location: "/es/listas?sort=price&x=1",
     });
   });
 
-  it("does not redirect a Spanish preference", () => {
+  it("does not redirect an English or third-language preference", () => {
     expect(
-      routeFor(req("/subasta", { headers: { "Accept-Language": "es-MX" } })),
+      routeFor(req("/auction", { headers: { "Accept-Language": "en-US" } })),
+    ).toEqual({ kind: "asset", vary: true });
+    expect(
+      routeFor(req("/auction", { headers: { "Accept-Language": "fr" } })),
     ).toEqual({ kind: "asset", vary: true });
   });
 
@@ -196,46 +226,46 @@ describe("routing of the Spanish pages", () => {
     expect(
       routeFor(
         req("/", {
-          headers: { Cookie: "agio_lang=es", "Accept-Language": "en-US" },
+          headers: { Cookie: "agio_lang=en", "Accept-Language": "es-ES" },
         }),
       ),
     ).toEqual({ kind: "asset", vary: true });
     expect(
       routeFor(
         req("/", {
-          headers: { Cookie: "agio_lang=en", "Accept-Language": "es-ES" },
+          headers: { Cookie: "agio_lang=es", "Accept-Language": "en-US" },
         }),
       ),
-    ).toMatchObject({ kind: "redirect", location: "/en" });
+    ).toMatchObject({ kind: "redirect", location: "/es" });
   });
 
   it("falls back to the header when the cookie value is unknown", () => {
     expect(
       routeFor(
         req("/", {
-          headers: { Cookie: "agio_lang=fr", "Accept-Language": "en" },
+          headers: { Cookie: "agio_lang=fr", "Accept-Language": "es" },
         }),
       ),
-    ).toMatchObject({ kind: "redirect", location: "/en" });
+    ).toMatchObject({ kind: "redirect", location: "/es" });
     expect(
       routeFor(
         req("/", {
-          headers: { Cookie: "agio_lang=fr", "Accept-Language": "es" },
+          headers: { Cookie: "agio_lang=fr", "Accept-Language": "en" },
         }),
       ),
     ).toEqual({ kind: "asset", vary: true });
   });
 
-  it("redirects a cookie en on a page with no header", () => {
+  it("redirects a cookie es on a page with no header", () => {
     expect(
-      routeFor(req("/report", { headers: { Cookie: "agio_lang=en" } })),
-    ).toMatchObject({ kind: "redirect", location: "/en/report" });
+      routeFor(req("/report", { headers: { Cookie: "agio_lang=es" } })),
+    ).toMatchObject({ kind: "redirect", location: "/es/report" });
   });
 
   it("redirects HEAD as it redirects GET", () => {
     expect(
       routeFor(
-        req("/", { method: "HEAD", headers: { "Accept-Language": "en" } }),
+        req("/", { method: "HEAD", headers: { "Accept-Language": "es" } }),
       ),
     ).toMatchObject({ kind: "redirect", status: 302 });
   });
@@ -243,23 +273,26 @@ describe("routing of the Spanish pages", () => {
   it("never redirects a POST", () => {
     expect(
       routeFor(
-        req("/", { method: "POST", headers: { "Accept-Language": "en" } }),
+        req("/", { method: "POST", headers: { "Accept-Language": "es" } }),
       ),
     ).toEqual({ kind: "asset", vary: true });
   });
 
-  it("never redirects an English address, whatever the preference", () => {
+  it("never redirects a Spanish address, whatever the preference", () => {
     for (const path of [
-      "/en",
-      "/en/listas",
-      "/en/subasta",
-      "/en/skins",
-      "/en/report",
+      "/es",
+      "/es/listas",
+      "/es/subasta",
+      "/es/skins",
+      "/es/precios",
+      "/es/cuenta",
+      "/es/privacidad",
+      "/es/report",
     ]) {
       expect(
         routeFor(
           req(path, {
-            headers: { Cookie: "agio_lang=es", "Accept-Language": "es" },
+            headers: { Cookie: "agio_lang=en", "Accept-Language": "en" },
           }),
         ),
       ).toEqual({ kind: "asset", vary: false });
@@ -269,17 +302,17 @@ describe("routing of the Spanish pages", () => {
   it("leaves every other address to the assets, without Vary", () => {
     expect(
       routeFor(
-        req("/fonts/inter.woff2", { headers: { "Accept-Language": "en" } }),
+        req("/fonts/inter.woff2", { headers: { "Accept-Language": "es" } }),
       ),
     ).toEqual({ kind: "asset", vary: false });
   });
 });
 
 describe("fetch", () => {
-  it("adds Vary to a Spanish page and keeps the asset's status, headers and body", async () => {
+  it("adds Vary to an English root page and keeps the asset's status, headers and body", async () => {
     const { env, seen } = fakeAssets(
       () =>
-        new Response("<!doctype html><p>hola</p>", {
+        new Response("<!doctype html><p>hello</p>", {
           status: 200,
           headers: {
             "Content-Type": "text/html; charset=utf-8",
@@ -288,7 +321,7 @@ describe("fetch", () => {
           },
         }),
     );
-    const response = await worker.fetch(req("/listas"), env);
+    const response = await worker.fetch(req("/lists"), env);
     expect(seen).toHaveLength(1);
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe(
@@ -301,7 +334,7 @@ describe("fetch", () => {
       "default-src 'self'",
     );
     expect(response.headers.get("Vary")).toBe("Accept-Language, Cookie");
-    expect(await response.text()).toBe("<!doctype html><p>hola</p>");
+    expect(await response.text()).toBe("<!doctype html><p>hello</p>");
   });
 
   it("appends Vary to one the asset already sent", async () => {
@@ -328,29 +361,29 @@ describe("fetch", () => {
     expect(response.headers.get("Vary")).toBe("Accept-Language, Cookie");
   });
 
-  it("passes an English page through without Vary", async () => {
+  it("passes a Spanish page through without Vary", async () => {
     const { env } = fakeAssets(
       () =>
-        new Response("<p>hi</p>", { headers: { "Content-Type": "text/html" } }),
+        new Response("<p>hola</p>", { headers: { "Content-Type": "text/html" } }),
     );
     const response = await worker.fetch(
-      req("/en/listas", { headers: { "Accept-Language": "es" } }),
+      req("/es/listas", { headers: { "Accept-Language": "en" } }),
       env,
     );
     expect(response.status).toBe(200);
     expect(response.headers.has("Vary")).toBe(false);
-    expect(await response.text()).toBe("<p>hi</p>");
+    expect(await response.text()).toBe("<p>hola</p>");
   });
 
   it("answers the language redirect with no-store and Vary", async () => {
     const { env, seen } = fakeAssets(() => new Response("never"));
     const response = await worker.fetch(
-      req("/subasta?x=2", { headers: { "Accept-Language": "en-GB" } }),
+      req("/auction?x=2", { headers: { "Accept-Language": "es-MX" } }),
       env,
     );
     expect(seen).toHaveLength(0);
     expect(response.status).toBe(302);
-    expect(response.headers.get("Location")).toBe("/en/subasta?x=2");
+    expect(response.headers.get("Location")).toBe("/es/subasta?x=2");
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Vary")).toBe("Accept-Language, Cookie");
   });

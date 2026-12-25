@@ -1,7 +1,7 @@
 // The decisions of the Worker in front of the static assets of agioah.com: pure functions, so the tests check them without
 // a runtime. A module of the Worker may export only its handler (index.ts), so the logic lives here.
-// The Worker moves www.agioah.com to agioah.com, sends a visitor who wants English from a Spanish address to its English
-// address, and marks the Spanish pages as varying by language and cookie.
+// The Worker moves www.agioah.com to agioah.com, permanently redirects legacy paths, sends a visitor who wants Spanish
+// from an English root address to its Spanish address, and marks the English root pages as varying by language and cookie.
 
 export type Language = "es" | "en";
 
@@ -19,24 +19,56 @@ export const WWW_HOST = "www.agioah.com";
 export const LANGUAGE_COOKIE = "agio_lang";
 export const VARY = "Accept-Language, Cookie";
 
-// The five pages in Spanish. Their English versions are the same addresses under /en. wrangler.jsonc lists the same
+// The root pages in English. Their Spanish versions are under /es. wrangler.jsonc lists the same
 // addresses in run_worker_first: a page added here is added there too.
-export const SPANISH_PAGES: readonly string[] = [
+export const ENGLISH_PAGES: readonly string[] = [
   "/",
-  "/listas",
-  "/subasta",
+  "/lists",
+  "/auction",
   "/skins",
+  "/prices",
+  "/account",
+  "/privacy",
   "/report",
 ];
+
+// English root pages whose Spanish URL uses a translated slug.
+const SPANISH_SLUGS: Readonly<Record<string, string>> = {
+  "/lists": "/es/listas",
+  "/auction": "/es/subasta",
+  "/prices": "/es/precios",
+  "/account": "/es/cuenta",
+  "/privacy": "/es/privacidad",
+};
+
+// Legacy paths permanently redirected (301) to the English-primary canonical URLs.
+export const LEGACY_REDIRECTS: Readonly<Record<string, string>> = {
+  "/en": "/",
+  "/en/listas": "/lists",
+  "/en/lists": "/lists",
+  "/en/subasta": "/auction",
+  "/en/auction": "/auction",
+  "/en/skins": "/skins",
+  "/en/prices": "/prices",
+  "/en/account": "/account",
+  "/en/privacy": "/privacy",
+  "/en/report": "/report",
+  "/listas": "/es/listas",
+  "/subasta": "/es/subasta",
+  "/precios": "/es/precios",
+  "/cuenta": "/es/cuenta",
+  "/privacidad": "/es/privacidad",
+};
 
 // A language tag as RFC 4647 writes it (letters, then groups of letters or digits). Anything else is malformed.
 const LANGUAGE_TAG = /^[a-z]{1,8}(?:-[a-z0-9]{1,8})*$/i;
 // A quality value as RFC 9110 allows it: 0 to 1 with at most three decimals.
 const QUALITY = /^(?:0(?:\.\d{1,3})?|1(?:\.0{1,3})?)$/;
 
-/** The address of the English version of a Spanish page: / becomes /en, /listas becomes /en/listas. */
-export function englishPath(path: string): string {
-  return path === "/" ? "/en" : `/en${path}`;
+/** The address of the Spanish version of an English root page: / becomes /es, /prices becomes /es/precios, /skins becomes /es/skins. */
+export function spanishPath(path: string): string {
+  if (path === "/") return "/es";
+  return SPANISH_SLUGS[path] ?? `/es${path}`;
 }
 
 /** The language a cookie names; null when the cookie is absent or names neither "es" nor "en". */
@@ -100,14 +132,23 @@ export function routeFor(request: Request): Route {
       headers: {},
     };
   }
-  if (!SPANISH_PAGES.includes(url.pathname))
+  const legacyTarget = LEGACY_REDIRECTS[url.pathname];
+  if (legacyTarget) {
+    return {
+      kind: "redirect",
+      status: 301,
+      location: `${legacyTarget}${url.search}`,
+      headers: {},
+    };
+  }
+  if (!ENGLISH_PAGES.includes(url.pathname))
     return { kind: "asset", vary: false };
   const readsPage = request.method === "GET" || request.method === "HEAD";
-  if (readsPage && wantedLanguage(request) === "en") {
+  if (readsPage && wantedLanguage(request) === "es") {
     return {
       kind: "redirect",
       status: 302,
-      location: `${englishPath(url.pathname)}${url.search}`,
+      location: `${spanishPath(url.pathname)}${url.search}`,
       headers: { "Cache-Control": "no-store", Vary: VARY },
     };
   }

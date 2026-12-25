@@ -1,0 +1,76 @@
+---
+// Static Privacy page (/privacidad and /en/privacy). No Vault calls, strict CSP.
+import "@/styles/privacy.css";
+import Base from "@/layouts/Base.astro";
+import { pathOf, type Lang } from "@/config/paths";
+import { structuredData } from "@/config/seo";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const isEn = lang === "en";
+const accountUrl = pathOf("cuenta", lang);
+const reportUrl = pathOf("report", lang);
+
+const html = isEn
+  ? `<section class="band tool pv">
+  <div class="head">
+    <div>
+      <h1>Privacy</h1>
+      <p>What Agio stores when you sign in, download prices or send a report.</p>
+    </div>
+  </div>
+  <div class="pv-stack">
+    <div class="box">
+      <h2>Account</h2>
+      <p>Sign in uses Discord or Google only. We store only the provider name and its account identifier. We do not store your email, display name or password.</p>
+      <p>Your browser keeps an HttpOnly session cookie so you stay signed in. You can sign out or delete your account at any time from <a href="${accountUrl}">Account</a>.</p>
+    </div>
+    <div class="box">
+      <h2>Linked PCs</h2>
+      <p>When you link Agio Sync to your account, we store the device label and the date it was last seen. Removing a PC returns it to guest limits.</p>
+    </div>
+    <div class="box">
+      <h2>Connection limit</h2>
+      <p>There is a limit of accounts per connection. When you delete an account, it stops being linked to your provider identifier.</p>
+    </div>
+    <div class="box">
+      <h2>Reports</h2>
+      <p>Messages sent from <a href="${reportUrl}">Report an error</a> or the limit report form are read only by Agio's author and kept for up to 90 days.</p>
+    </div>
+  </div>
+</section>`
+  : `<section class="band tool pv">
+  <div class="head">
+    <div>
+      <h1>Privacidad</h1>
+      <p>Qué datos guarda Agio cuando inicias sesión, descargas precios o envías un reporte.</p>
+    </div>
+  </div>
+  <div class="pv-stack">
+    <div class="box">
+      <h2>Cuenta</h2>
+      <p>El inicio de sesión usa solo Discord o Google. Guardamos únicamente el proveedor y su identificador de cuenta. No guardamos tu correo, nombre ni contraseña.</p>
+      <p>Tu navegador guarda una cookie de sesión HttpOnly para mantenerla abierta. Puedes cerrar sesión o eliminar tu cuenta en cualquier momento desde <a href="${accountUrl}">Cuenta</a>.</p>
+    </div>
+    <div class="box">
+      <h2>PCs vinculadas</h2>
+      <p>Cuando vinculas Agio Sync a tu cuenta, guardamos la etiqueta de la PC y la última fecha de conexión. Al quitar una PC vuelve a los límites sin cuenta.</p>
+    </div>
+    <div class="box">
+      <h2>Límite por conexión</h2>
+      <p>Hay un límite de cuentas por conexión. Al eliminar una cuenta, deja de estar vinculada al identificador de tu proveedor.</p>
+    </div>
+    <div class="box">
+      <h2>Reportes</h2>
+      <p>Los mensajes enviados desde <a href="${reportUrl}">Reportar un error</a> o el formulario de límite los lee solo el autor de Agio y se conservan hasta 90 días.</p>
+    </div>
+  </div>
+</section>`;
+
+const schema = structuredData("privacidad", lang, []);
+---
+
+<Base page="privacidad" lang={lang} html={html} schema={schema} />

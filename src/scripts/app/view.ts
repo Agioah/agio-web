@@ -5,7 +5,7 @@ import { AUCTION } from "@/config/site";
 import { pageOf as pageOfPath, pathOf, type PageKey } from "@/config/paths";
 import { currentLang } from "@/scripts/lib/i18n";
 
-export type View = Exclude<PageKey, "report">;
+export type View = Exclude<PageKey, "report" | "precios" | "cuenta" | "privacidad">;
 
 /** The pages of the site, in the order of the menu. The auction page is listed only while AUCTION is on. */
 export const VIEWS: readonly View[] = [
@@ -21,7 +21,7 @@ export function pageOf(path: string): View {
   return (VIEWS as readonly PageKey[]).includes(page) ? (page as View) : "inicio";
 }
 
-/** The address of a view in the language of the page: "/listas" or "/en/listas"; the home is "/" or "/en". */
+/** The address of a view in the language of the page: "/lists" or "/es/listas"; the home is "/" or "/es". */
 export function pageHref(v: View): string {
   return pathOf(v, currentLang());
 }

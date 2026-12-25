@@ -46,6 +46,36 @@ export const META: Readonly<Record<PageKey, Readonly<Record<Lang, Head>>>> = {
       "Choose three colours and a shape for the Agio window, and copy the text for the addon.",
     ],
   },
+  precios: {
+    es: [
+      "Precios para Agio · Agio",
+      "Descarga los precios y el historial de tu casa de subastas y la neutral en un archivo ZIP para Agio.",
+    ],
+    en: [
+      "Prices for Agio · Agio",
+      "Download prices and history for your auction house and the neutral house as a ZIP file for Agio.",
+    ],
+  },
+  cuenta: {
+    es: [
+      "Cuenta · Agio",
+      "Inicia sesión con Discord o Google para más actualizaciones de precios y para vincular Agio Sync.",
+    ],
+    en: [
+      "Account · Agio",
+      "Sign in with Discord or Google for more price updates and to link Agio Sync.",
+    ],
+  },
+  privacidad: {
+    es: [
+      "Privacidad · Agio",
+      "Qué datos guarda Agio cuando inicias sesión, descargas precios o envías un reporte.",
+    ],
+    en: [
+      "Privacy · Agio",
+      "What data Agio stores when you sign in, download prices or send a report.",
+    ],
+  },
   report: {
     es: [
       "Reportar un error · Agio",
@@ -67,6 +97,10 @@ export const NOT_FOUND: Head = [
 /** The line a visitor without JavaScript sees on the app pages and on the report page. */
 export const NOSCRIPT = {
   app: "Agio necesita JavaScript para mostrar esta página. / Agio needs JavaScript to show this page.",
+  precios:
+    "Agio necesita JavaScript para generar el archivo de precios. / Agio needs JavaScript to build the price file.",
+  cuenta:
+    "Agio necesita JavaScript para gestionar tu cuenta. / Agio needs JavaScript to manage your account.",
   report:
     "Agio necesita JavaScript para enviar el reporte. / Agio needs JavaScript to send the report.",
 } as const;

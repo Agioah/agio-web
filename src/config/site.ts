@@ -30,10 +30,17 @@ export const MENU: readonly PageLink[] = [
       ]
     : []),
   { key: "skins", es: "Skins", en: "Skins" },
+  { key: "precios", es: "Precios", en: "Prices" },
+  { key: "cuenta", es: "Cuenta", en: "Account" },
 ];
 
 export const FOOTER_MENU: readonly PageLink[] = [
   ...MENU,
+  {
+    key: "privacidad",
+    es: "Privacidad",
+    en: "Privacy",
+  },
   {
     key: "report",
     es: "Reportar un error",

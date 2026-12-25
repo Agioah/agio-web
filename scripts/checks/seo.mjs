@@ -35,11 +35,30 @@ function addressOf(rel) {
 const fileOf = (address) =>
   address === "/" ? "index.html" : `${address.slice(1)}.html`;
 
-/** The Spanish address of a page, and its English one: "/en/listas" is "/listas" in Spanish, "/en" is "/". */
+/** The Spanish address of a page, and its English one: "/es/listas" is "/lists" in English, "/es/precios" is "/prices", "/es" is "/". */
+const TRANSLATED_TO_ES = {
+  "/lists": "/es/listas",
+  "/auction": "/es/subasta",
+  "/prices": "/es/precios",
+  "/account": "/es/cuenta",
+  "/privacy": "/es/privacidad",
+};
+const TRANSLATED_TO_EN = {
+  "/es/listas": "/lists",
+  "/es/subasta": "/auction",
+  "/es/precios": "/prices",
+  "/es/cuenta": "/account",
+  "/es/privacidad": "/privacy",
+};
 function pairOf(address, lang) {
+  if (lang === "es") {
+    const en =
+      TRANSLATED_TO_EN[address] ?? (address === "/es" ? "/" : address.slice(3));
+    return { es: address, en };
+  }
   const es =
-    lang === "en" ? (address === "/en" ? "/" : address.slice(3)) : address;
-  return { es, en: es === "/" ? "/en" : `/en${es}` };
+    TRANSLATED_TO_ES[address] ?? (address === "/" ? "/es" : `/es${address}`);
+  return { es, en: address };
 }
 
 /** The attributes of one tag, by name. */
@@ -112,7 +131,8 @@ for (const page of pages) {
       problem(where, "the 404 page is not noindex");
     continue;
   }
-  const expected = page.address.startsWith("/en") ? "en" : "es";
+  const expected =
+    page.address === "/es" || page.address.startsWith("/es/") ? "es" : "en";
   if (page.lang !== expected)
     problem(where, `lang is "${page.lang}", its address is ${expected}`);
 
@@ -133,9 +153,9 @@ for (const page of pages) {
     problem(where, `canonical is ${page.canonical}, not its own address`);
 
   const want = new Map([
-    ["es", `${SITE}${pair.es}`],
     ["en", `${SITE}${pair.en}`],
-    ["x-default", `${SITE}${pair.es}`],
+    ["es", `${SITE}${pair.es}`],
+    ["x-default", `${SITE}${pair.en}`],
   ]);
   const got = new Map(page.alternates.map((a) => [a.hreflang, a.href]));
   for (const [code, href] of want)
@@ -187,7 +207,7 @@ for (const page of pages) {
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
     ),
   ].map((m) => m[1]);
-  const isHome = pair.es === "/";
+  const isHome = pair.en === "/";
   if (isHome && blocks.length !== 3)
     problem(
       where,
@@ -214,10 +234,10 @@ for (const page of pages) {
     const href = attrs(m[0]).href;
     if (!href || !href.startsWith("/") || href.startsWith("//")) continue;
     const address = href.split(/[?#]/)[0].replace(/\/$/, "") || "/";
-    if (expected === "es" && (address === "/en" || address.startsWith("/en/")))
-      problem(where, `link ${href} leaves the Spanish page for English`);
-    if (expected === "en" && !(address === "/en" || address.startsWith("/en/")))
+    if (expected === "en" && (address === "/es" || address.startsWith("/es/")))
       problem(where, `link ${href} leaves the English page for Spanish`);
+    if (expected === "es" && !(address === "/es" || address.startsWith("/es/")))
+      problem(where, `link ${href} leaves the Spanish page for English`);
     if (!byAddress.has(address) && !files.includes(fileOf(address)))
       problem(where, `link ${href} does not open a built page`);
   }

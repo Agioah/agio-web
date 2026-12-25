@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { L } from "@/scripts/lib/i18n";
+import { L, renderIn } from "@/scripts/lib/i18n";
 import {
   BYTES_MAX,
   GROUPS_MAX,
@@ -417,7 +417,9 @@ describe("the shared cases (tests/fixtures/agio-lists.json)", () => {
   });
 
   it.each(fixture.cases.map((c) => [c.name, c] as const))("%s", (_, c) => {
-    const r = readLists(c.text, knownOnLive, fromCatalogue, alwaysLoaded);
+    const r = renderIn("es", () =>
+      readLists(c.text, knownOnLive, fromCatalogue, alwaysLoaded),
+    );
     if (!c.expect.ok) {
       expect(r).toEqual({ ok: false, reason: c.expect.reason });
       return;
