@@ -207,7 +207,7 @@ const fail = (reason: ReadFailure): ReadResult => ({ ok: false, reason });
 // An agio-lists text as tidy lists. The whole text is refused (with its reason) when it is too large, not JSON, not an
 // agio-lists version 1 document, or over one of the limits. A name-only entry is resolved with `resolve`; one that matches
 // no item is left out and its name is listed in `skipped`. Nothing is cut without being counted: a name over NAME_MAX is
-// cut and counted in `shortened`.
+// cut and counted in `shortened`. Any other field is ignored, such as the `names` (both languages) of a ready-made copy.
 export function readLists(
   raw: string,
   isKnown: IsKnown,

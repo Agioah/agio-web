@@ -1,9 +1,21 @@
 // The ready-made lists (src/data/ready.ts) against the item catalogue (scripts/catalogue/catalogue.json): every id is in the
 // catalogue, its two names are the catalogue's, the list and group names are at most 30 characters, the quantities are whole
-// and positive. Each problem is one line of the failure message.
+// and positive. Each problem is one line of the failure message. Also the Copy for Agio text (readyDocument): the names in
+// both languages, and that it reads back through the codec.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { READY_LISTS, type ReadyGroup, type ReadyList } from "./ready";
+import {
+  cleanName,
+  knownOnLive,
+  readLists,
+  type Resolve,
+} from "@/scripts/lists/codec";
+import {
+  READY_LISTS,
+  readyDocument,
+  type ReadyGroup,
+  type ReadyList,
+} from "./ready";
 
 type Row = [number, string, string, ...unknown[]];
 const catalogue: { items: Row[] } = JSON.parse(
@@ -55,4 +67,123 @@ describe("ready-made lists", () => {
     expect(problems(READY_LISTS)).toEqual([]);
   });
 
+  it("have every name as cleanName leaves it, at most 30 characters in both languages", () => {
+    const bad = READY_LISTS.flatMap((list) =>
+      [list.name, ...list.groups.map((g) => g.name)].flatMap((n) =>
+        (["es", "en"] as const)
+          .filter((lang) => cleanName(n[lang]) !== n[lang] || length(n[lang]) > NAME_LIMIT)
+          .map((lang) => `${list.key}: "${n[lang]}" (${lang})`),
+      ),
+    );
+    expect(bad).toEqual([]);
+  });
+});
+
+const sample: ReadyList = {
+  key: "sample",
+  kind: "raid",
+  name: { es: "Consumibles", en: "Consumables" },
+  groups: [
+    {
+      name: { es: "Frascos", en: "Flasks" },
+      items: [
+        { id: 13510, es: "Frasco de los Titanes", en: "Flask of the Titans", q: 1, cat: "potion", ref: 240764 },
+      ],
+    },
+    {
+      name: { es: "Mágico", en: "Casters" },
+      variant: "magic",
+      items: [
+        { id: 9155, es: "Elixir Arcano", en: "Arcane Elixir", q: 1, cat: "potion", ref: 4846, qty: 2 },
+      ],
+    },
+    {
+      name: { es: "Emergencia", en: "Emergency" },
+      items: [
+        { id: 13446, es: "Poción de curación sublime", en: "Major Healing Potion", q: 1, cat: "potion", ref: 2943, qty: 5 },
+      ],
+    },
+  ],
+};
+
+const nothing: Resolve = () => null;
+const loaded = () => true;
+
+describe("readyDocument (the Copy for Agio text)", () => {
+  it("carries the list and group names in both languages, right after name, on a Spanish page", () => {
+    expect(readyDocument(sample, "es", "phys")).toBe(
+      [
+        "{",
+        '  "format": "agio-lists",',
+        '  "version": 1,',
+        '  "lists": [',
+        "    {",
+        '      "name": "Consumibles",',
+        '      "names": {',
+        '        "es": "Consumibles",',
+        '        "en": "Consumables"',
+        "      },",
+        '      "items": [],',
+        '      "groups": [',
+        "        {",
+        '          "name": "Frascos",',
+        '          "names": {',
+        '            "es": "Frascos",',
+        '            "en": "Flasks"',
+        "          },",
+        '          "items": [',
+        "            {",
+        '              "id": 13510',
+        "            }",
+        "          ]",
+        "        },",
+        "        {",
+        '          "name": "Emergencia",',
+        '          "names": {',
+        '            "es": "Emergencia",',
+        '            "en": "Emergency"',
+        "          },",
+        '          "items": [',
+        "            {",
+        '              "id": 13446',
+        "            }",
+        "          ]",
+        "        }",
+        "      ]",
+        "    }",
+        "  ]",
+        "}",
+      ].join("\n"),
+    );
+  });
+
+  it("on an English page, name is the English name, names still has both, and the groups without a variant come with the chosen one", () => {
+    const text = readyDocument(sample, "en", "magic");
+    expect(text).toContain(
+      '      "name": "Consumables",\n      "names": {\n        "es": "Consumibles",\n        "en": "Consumables"\n      },\n',
+    );
+    const list = JSON.parse(text).lists[0];
+    expect(Object.keys(list)).toEqual(["name", "names", "items", "groups"]);
+    expect(list.groups.map((g: { name: string }) => g.name)).toEqual(["Flasks", "Casters", "Emergency"]);
+    expect(list.groups[1].names).toEqual({ es: "Mágico", en: "Casters" });
+    expect(list.groups[1].items).toEqual([{ id: 9155 }]);
+  });
+
+  it("reads back through readLists with the names ignored", () => {
+    const r = readLists(readyDocument(sample, "es", "phys"), knownOnLive, nothing, loaded);
+    expect(r).toEqual({
+      ok: true,
+      out: [
+        {
+          name: "Consumibles",
+          groups: [
+            { name: "Frascos", items: [13510] },
+            { name: "Emergencia", items: [13446] },
+          ],
+        },
+      ],
+      skipped: [],
+      shortened: 0,
+    });
+  });
 });
