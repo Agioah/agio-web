@@ -1,4 +1,5 @@
-/* The app pages (home, lists, auction, skins, 404): fonts, the site's styles, then the ready-made lists. */
+/* The app pages (home, lists, auction, skins, 404): fonts, the site's styles, then the ready-made lists and the 404 page. */
 @import "./fonts.css";
 @import "./shared/index.css";
 @import "./pages/ready-lists.css";
+@import "./pages/not-found.css";

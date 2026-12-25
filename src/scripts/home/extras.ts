@@ -1,5 +1,5 @@
 // The home page's extras: the search of the addon's item finder, the farm counter and the tooltip (the "extras" band),
-// the addons flow (TradeSkillMaster, the Agio window, another addon's tooltip), and the miniatures of the addon's own
+// the addons flow (TSM or Agio Sync, the Agio window, another addon's tooltip), and the miniatures of the addon's own
 // windows, painted with the hero's skin. Inline styles are never written into the markup: data-css holds them and
 // hydrate() sets them with CSSOM after each render.
 // Exports: exParts, exRows(q), markName, EX_IDS, hydrate(root), frameSkins(), extrasHTML(), flowHTML(), homeBind(),
@@ -95,13 +95,13 @@ export function extrasHTML(): string {
   );
 }
 
-/** The addons flow: TradeSkillMaster, the Agio window (the main piece) and another addon's tooltip, on one line. */
+/** The addons flow: TSM or Agio Sync, the Agio window (the main piece) and another addon's tooltip, on one line. */
 export function flowHTML(): string {
   return frame(
     "flow-band",
     `<h2>${tx("flow.h")}</h2>
       <div class="flow" id="flow">
-        <div class="fl-side fl-p1"><p class="fl-name">${tx("flow.tsm")}<span class="fl-tag">${tx("flow.test")}</span></p>
+        <div class="fl-side fl-p1"><p class="fl-name"><span>${tx("flow.tsm")}</span> <span class="fl-tag">${tx("flow.test")}</span> <span>${tx("flow.sync")}</span></p>
           <div class="fl-panel"><div class="fl-row"><span class="it">${item(itemOf(ROW))}</span><span>${money(LOW)}</span></div></div></div>
         <div class="fl-link l1"><span class="fl-chip">${money(LOW)}</span><p class="fl-cap">${tx("flow.l1")}</p></div>
         <div class="fl-main">${winFr(tx("win.ah"), `<div class="fl-row"><span class="it">${item(itemOf(ROW))}</span><span>${money(LOW)}</span></div><p class="fl-src">${tx("flow.origin")}</p>`)}</div>

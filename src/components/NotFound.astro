@@ -1,0 +1,23 @@
+---
+// The block of the 404 page, in the language of the page (the English page and the Spanish one, src/pages/404.astro and
+// src/pages/es/404.astro). The primary action goes to the home page, the secondary link to the lists page.
+import { NOT_FOUND } from "@/config/meta";
+import { pathOf, type Lang } from "@/config/paths";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const text = NOT_FOUND[lang];
+---
+
+<main class="band nf">
+  <p class="nf-code">404</p>
+  <h1>{text.heading}</h1>
+  <p>{text.sentence}</p>
+  <div class="row nf-actions">
+    <a class="btn main" href={pathOf("inicio", lang)}>{text.home}</a>
+    <a class="btn quiet" href={pathOf("listas", lang)}>{text.lists}</a>
+  </div>
+</main>
