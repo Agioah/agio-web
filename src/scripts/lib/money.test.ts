@@ -3,7 +3,7 @@ import { G, S, money } from "./money";
 
 /** Sets the language of the page the way the browser does: by its address. */
 const setLang = (lang: "es" | "en") =>
-  vi.stubGlobal("location", { pathname: lang === "en" ? "/en/listas" : "/listas" });
+  vi.stubGlobal("location", { pathname: lang === "es" ? "/es/listas" : "/lists" });
 
 // The expected HTML is the output of the prototype's money() (site.js before the Astro move, git commit 0d1c65a), for the same amounts in each language.
 const SPAN = (inner: string) => `<span class="money">${inner}</span>`;

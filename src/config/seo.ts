@@ -15,12 +15,12 @@ export interface Alternate {
   href: string;
 }
 
-/** The language alternates of a page: Spanish, English, and x-default, which is the Spanish address. All of them absolute. */
+/** The language alternates of a page: English, Spanish, and x-default, which is the English address. All of them absolute. */
 export function alternatesOf(page: PageKey): Alternate[] {
   return [
-    { hreflang: "es", href: absolute(pathOf(page, "es")) },
     { hreflang: "en", href: absolute(pathOf(page, "en")) },
-    { hreflang: "x-default", href: absolute(pathOf(page, "es")) },
+    { hreflang: "es", href: absolute(pathOf(page, "es")) },
+    { hreflang: "x-default", href: absolute(pathOf(page, "en")) },
   ];
 }
 

@@ -1,0 +1,17 @@
+/* Prices for Agio page: reuses .tool, .head, .box, .hbar and shared tokens. */
+.pr-stack { width: min(100%, 760px); display: grid; gap: 20px; }
+.pr-stack .box h2 { font-size: clamp(19px, 2vw, 22px); }
+.pr-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.pr-stat { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--shell); }
+.pr-stat span { font-size: 13px; color: var(--dim); }
+.pr-stat strong { font-size: 16px; color: var(--text); }
+.pr-note-warn { color: var(--gold); font-size: 14px; }
+.pr-note-bad { color: var(--bad); font-size: 14px; }
+.pr-note-good { color: var(--good); font-size: 14px; }
+.pr-progress { display: grid; gap: 6px; }
+.pr-progress progress { width: 100%; height: 10px; accent-color: var(--acc); }
+.pr-history-warn { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--gold); border-radius: 6px; background: var(--shell); }
+.pr-history-warn p { color: var(--gold); font-size: 14px; }
+.pr-steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; color: var(--dim); }
+.pr-steps strong { color: var(--text); }
+.pr-steps code { font-family: ui-monospace, Consolas, monospace; color: var(--text); background: var(--field); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--line); }

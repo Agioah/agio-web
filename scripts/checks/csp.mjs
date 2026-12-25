@@ -8,9 +8,23 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 const REPORT_ORIGIN = "https://vault.agioah.com";
 const SITE_ORIGIN = "https://agioah.com";
 const DIST = "dist";
-// The report page in each language, and the _headers rule that names it.
-const REPORT_PAGES = ["report.html", "en/report.html"];
-const REPORT_RULES = ["/report", "/en/report"];
+// The pages that may reach the Vault service, and the _headers rules that name them.
+const REPORT_PAGES = [
+  "report.html",
+  "es/report.html",
+  "prices.html",
+  "es/precios.html",
+  "account.html",
+  "es/cuenta.html",
+];
+const REPORT_RULES = [
+  "/report",
+  "/es/report",
+  "/prices",
+  "/es/precios",
+  "/account",
+  "/es/cuenta",
+];
 const JSON_LD = 'type="application/ld+json"';
 const problems = [];
 
@@ -163,7 +177,7 @@ for (const file of scripts) {
 }
 
 // The report scripts send to the report service, and carry none of the prototype's result control.
-// Only the report pages may load a script that names the report service: no other page may reach it.
+// Only the Vault-connected pages may load a script (or a module imported by one) that names the Vault origin.
 const reportFiles = [];
 for (const page of REPORT_PAGES) {
   if (!files.includes(page)) {
@@ -174,6 +188,21 @@ for (const page of REPORT_PAGES) {
   if (!loaded.length) problems.push(`${page}: loads no script`);
   reportFiles.push(...loaded);
 }
+// Follow static JS imports from the allowed entry scripts so shared Vault chunks are recognized.
+const allowedVaultFiles = new Set(reportFiles);
+const queue = [...reportFiles];
+while (queue.length) {
+  const cur = queue.shift();
+  if (!cur || !files.includes(cur)) continue;
+  const js = read(cur);
+  for (const [, rel] of js.matchAll(/from\s*["']\.\/([^"']+\.js)["']/g)) {
+    const dep = `assets/${rel}`;
+    if (!allowedVaultFiles.has(dep)) {
+      allowedVaultFiles.add(dep);
+      queue.push(dep);
+    }
+  }
+}
 const sendsReport = scripts.filter((f) =>
   read(f).includes(`${REPORT_ORIGIN}/v1/reports`),
 );
@@ -181,7 +210,7 @@ if (!sendsReport.length)
   problems.push(`no script sends to ${REPORT_ORIGIN}/v1/reports`);
 for (const file of scripts) {
   const js = read(file);
-  const isReport = reportFiles.includes(file);
+  const isReport = allowedVaultFiles.has(file);
   if (addressesOf(js).some((a) => originOf(a) === REPORT_ORIGIN) && !isReport)
     problems.push(
       `${file}: names ${REPORT_ORIGIN} but is not a report page's script`,
@@ -191,6 +220,8 @@ for (const file of scripts) {
     problems.push(
       `${file}: the prototype's result control is in the public build`,
     );
+  if (js.includes("bench30mb") || js.includes("maybeMockAccount"))
+    problems.push(`${file}: dev mock code is in the public build`);
   for (const address of addressesOf(js)) {
     if (![REPORT_ORIGIN, SITE_ORIGIN].includes(originOf(address)))
       problems.push(`${file}: outside address ${address}`);

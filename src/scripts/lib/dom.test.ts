@@ -3,7 +3,7 @@ import { copy, esc, toast } from "./dom";
 
 /** Sets the language of the page the way the browser does: by its address. */
 const setLang = (lang: "es" | "en") =>
-  vi.stubGlobal("location", { pathname: lang === "en" ? "/en/listas" : "/listas" });
+  vi.stubGlobal("location", { pathname: lang === "es" ? "/es/listas" : "/lists" });
 
 /** A stand-in for the #toast element: the text and the "on" class are what the page reads. */
 function fakeToast() {

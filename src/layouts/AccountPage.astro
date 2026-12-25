@@ -1,0 +1,24 @@
+---
+// Frame for the Account page (/cuenta and /en/account).
+import "@/styles/account.css";
+import Base from "@/layouts/Base.astro";
+import { NOSCRIPT } from "@/config/meta";
+import { structuredData } from "@/config/seo";
+import type { Lang } from "@/config/paths";
+import { renderIn } from "@/scripts/lib/i18n";
+import { accountHTML, initialAccountState } from "@/scripts/account/render";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const html = renderIn(lang, () => accountHTML(initialAccountState()));
+const schema = structuredData("cuenta", lang, []);
+---
+
+<Base page="cuenta" lang={lang} html={html} noscript={NOSCRIPT.cuenta} schema={schema} />
+<script>
+  import { start } from "@/scripts/account/start";
+  start();
+</script>
