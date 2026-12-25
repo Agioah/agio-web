@@ -72,6 +72,58 @@ describe("exportList", () => {
     expect(r.out).toEqual([SAMPLE]);
     expect(exportList(r.out[0])).toBe(EXPORT_TEXT);
   });
+
+  it("writes no names for a list saved from a ready-made list (it is an own list then)", () => {
+    const saved = tidy(
+      {
+        name: "Consumibles",
+        names: { es: "Consumibles", en: "Consumables" },
+        items: [],
+        groups: [
+          {
+            name: "Frascos",
+            names: { es: "Frascos", en: "Flasks" },
+            items: [{ id: 13510 }],
+          },
+        ],
+      },
+      { n: 0 },
+      knownOnLive,
+    );
+    expect(exportList(saved)).toBe(
+      '{"format":"agio-lists","version":1,"lists":[{"name":"Consumibles","items":[],"groups":[{"name":"Frascos","items":[{"id":13510}]}]}]}',
+    );
+  });
+});
+
+describe("readLists with names", () => {
+  it("reads a text whose lists and groups carry names, and keeps only the name, the groups and the items", () => {
+    const text = doc([
+      {
+        name: "Consumibles",
+        names: { es: "Consumibles", en: "Consumables" },
+        items: [],
+        groups: [
+          {
+            name: "Frascos",
+            names: { es: "Frascos", en: "Flasks" },
+            items: [{ id: 13510 }],
+          },
+        ],
+      },
+    ]);
+    expect(readLists(text, knownOnLive, nothing, alwaysLoaded)).toEqual({
+      ok: true,
+      out: [
+        {
+          name: "Consumibles",
+          groups: [{ name: "Frascos", items: [13510] }],
+        },
+      ],
+      skipped: [],
+      shortened: 0,
+    });
+  });
 });
 
 describe("shared link", () => {

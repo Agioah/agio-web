@@ -1364,8 +1364,30 @@ for (const list of READY_LISTS) {
 // The text the "Copy for Agio" button copies: agio-lists version 1, the format the addon imports as a new list. Only the
 // groups of the chosen variant (physical or magic in the DPS list; the groups without a variant always). Only the ids go in:
 // an agio-lists list holds items, so the quantities (qty, shown as ×N on the page) stay on the page and are not copied.
+// The list and each group also carry `names`, their name in both languages, right after `name` (which is the page's
+// language). Only this copy has them: a list the visitor creates, or a ready-made list saved to their own lists, keeps
+// only `name` (see saveReady in ../scripts/lists/page.ts).
 export const readyGroups = (list: ReadyList, variant: string | undefined): ReadyGroup[] =>
   list.groups.filter((g) => !g.variant || g.variant === variant);
 
 export const readyDocument = (list: ReadyList, lang: Lang, variant: string | undefined): string =>
-  JSON.stringify({ format: "agio-lists", version: 1, lists: [{ name: list.name[lang], items: [], groups: readyGroups(list, variant).map((g) => ({ name: g.name[lang], items: g.items.map((i) => ({ id: i.id })) })) }] }, null, 2);
+  JSON.stringify(
+    {
+      format: "agio-lists",
+      version: 1,
+      lists: [
+        {
+          name: list.name[lang],
+          names: { es: list.name.es, en: list.name.en },
+          items: [],
+          groups: readyGroups(list, variant).map((g) => ({
+            name: g.name[lang],
+            names: { es: g.name.es, en: g.name.en },
+            items: g.items.map((i) => ({ id: i.id })),
+          })),
+        },
+      ],
+    },
+    null,
+    2,
+  );
