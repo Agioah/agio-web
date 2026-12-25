@@ -4,6 +4,7 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchBuildFile, refusal } from "../build-files.mjs";
 
 const OUT = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -12,7 +13,7 @@ const OUT = join(
   "public",
   "data",
 );
-const SOURCE = "https://agioah.com/data/";
+const SOURCE = "https://agioah.com";
 const INDEX_VERSION = 1;
 const FILE_NAME = /^(items|prices-[a-z_-]+)-[0-9a-f]{10}\.json$/;
 const PARALLEL = 6;
@@ -20,10 +21,8 @@ const TIMEOUT_MS = 20_000;
 
 /** Reads one file and proves it is JSON, so an error page is never published as prices. */
 async function read(name) {
-  const res = await fetch(SOURCE + name, {
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`${name}: status ${res.status}`);
+  const res = await fetchBuildFile(SOURCE, `/data/${name}`, TIMEOUT_MS);
+  if (!res.ok) throw new Error(`${name}: ${refusal(res)}`);
   const text = await res.text();
   try {
     return { text, json: JSON.parse(text) };
