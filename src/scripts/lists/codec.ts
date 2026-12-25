@@ -2,18 +2,22 @@
 // No DOM and no storage here: the state and its persistence live in ./store.ts.
 //
 // Exports:
-// - types ItemId, Group, List, Miss, IsKnown: the shapes of a list and the known-item rule.
-// - NAME_MAX (30) and LISTS_MAX (50): the limits of a name and of the lists read from one text.
+// - types ItemId, Group, List, Miss, IsKnown, Resolve, ReadFailure, ReadResult: the shapes of a list, the known-item rule,
+//   the name lookup of a name-only entry, and the outcome of a read.
+// - the limits, the same as the addon (Agio_AH: BuyLists.lua NAME_MAX and TERM_MAX, BuyListsTransfer.lua MAX): NAME_MAX (30)
+//   for a list or group name, TERM_MAX (100) for the text of a name-only entry, LISTS_MAX (100) lists, GROUPS_MAX (1000)
+//   groups and ITEMS_MAX (10000) items in one text, BYTES_MAX (1 MB) of text.
 // - knownOnLive(id): the known-item rule of the public site (any positive integer id).
-// - text(v, or): a name typed or pasted, trimmed and cut to NAME_MAX; `or` when empty.
+// - cleanName(v, max): a name as the addon keeps it (no "|", no control characters, trimmed, cut to max characters).
+// - text(v, or): cleanName to NAME_MAX; `or` when nothing is left.
+// - foldName(s): a name folded for matching (accents and case ignored).
 // - newGroup(items): a group with the default name.
-// - tidy(l, miss, isKnown): any stored or pasted list in the page's shape. Nested groups become groups of the list, items
-//   without a group go to a first group, duplicates are dropped and unknown items are counted in `miss.n`.
+// - tidy(l, miss, isKnown): any stored or pasted list in the page's shape. The groups nested in a group are flattened into it
+//   (as the addon does), items without a group go to a first group, duplicates are dropped and unknown items are counted in
+//   `miss.n`.
 // - exportList(l): the agio-lists text of one list (JSON, fixed key order: the addon reads it byte for byte).
-// - readLists(raw, isKnown): an agio-lists text as tidy lists, or null when it is not one.
-// - encodeShare(value): base64 of the UTF-8 bytes of a text, the fragment of a shared link.
-// - decodeShare(hash): the inverse; throws when the fragment is not base64 or not UTF-8 (the caller logs and tells the user).
-// - shareHash(l): the fragment of a shared link for one list.
+// - readLists(raw, isKnown, resolve, loaded): an agio-lists text as tidy lists, or the reason it is refused as a whole.
+// - encodeShare(value), decodeShare(hash), shareHash(l): the fragment of a shared link.
 
 import { L } from "@/scripts/lib/i18n";
 
@@ -22,30 +26,68 @@ export type Group = { name: string; items: ItemId[] };
 export type List = { name: string; groups: Group[] };
 export type Miss = { n: number };
 export type IsKnown = (id: unknown) => id is ItemId;
+// The item id of a name, or null when no item has it. Folded, in either language.
+export type Resolve = (name: string) => ItemId | null;
 
-// The longest name of a list or a group, typed or pasted: the same as in the addon.
+// The limits of the addon. A text over one of them is refused as a whole.
 export const NAME_MAX = 30;
-// The most lists one agio-lists text may carry.
-export const LISTS_MAX = 50;
-// The deepest nesting of groups read from a text.
-const DEEP_MAX = 8;
+export const TERM_MAX = 100;
+export const LISTS_MAX = 100;
+export const GROUPS_MAX = 1000;
+export const ITEMS_MAX = 10000;
+export const BYTES_MAX = 1000000;
+
+// Why a text is not read. "catalogue_loading": a name-only entry needs the item names, which are not loaded yet.
+export type ReadFailure =
+  | "too_large"
+  | "invalid_json"
+  | "not_agio_lists"
+  | "unsupported_version"
+  | "missing_lists"
+  | "no_lists"
+  | "too_many_lists"
+  | "too_many_groups"
+  | "too_many_items"
+  | "catalogue_loading";
+
+// The lists of a text, the names of the entries no item has (in order), and how many names were cut to NAME_MAX.
+export type ReadResult =
+  | { ok: true; out: List[]; skipped: string[]; shortened: number }
+  | { ok: false; reason: ReadFailure };
 
 type Loose = Record<string, unknown>;
 // The fields of a value read from JSON, or undefined for anything that is not an object (and for null).
 const rec = (v: unknown): Loose | undefined =>
-  typeof v === "object" && v !== null ? (v as Loose) : undefined;
+  typeof v === "object" && v !== null && !Array.isArray(v)
+    ? (v as Loose)
+    : undefined;
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 // On the public site (LIVE) any positive integer id is known: the catalogue may not have it.
 export const knownOnLive: IsKnown = (id): id is ItemId =>
   typeof id === "number" && Number.isInteger(id) && id > 0;
 
-// A name: the value as text, trimmed, cut to NAME_MAX characters; `or` when nothing is left.
+// The text of a name as the addon keeps it: no "|" (the client reads it as a colour, a texture or a link), each control
+// character a space, trimmed, and cut to `max` characters (a character of several code units is never split).
+const CONTROL = /[\u0000-\u001f\u007f]/g;
+export function cleanName(v: unknown, max: number = NAME_MAX): string {
+  const s = String(v ?? "")
+    .replace(/\|/g, "")
+    .replace(CONTROL, " ")
+    .trim();
+  return [...s].slice(0, max).join("").trim();
+}
+
+// A name: cleaned to NAME_MAX characters; `or` when nothing is left.
 export function text(v: unknown, or: string): string {
-  return (
-    String(v || or)
-      .trim()
-      .slice(0, NAME_MAX) || or
-  );
+  return cleanName(v, NAME_MAX) || or;
+}
+
+// Accents and case ignored: the form two names are compared by.
+const foldOne = (c: string): string =>
+  c.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export function foldName(s: string): string {
+  return [...s.trim()].map(foldOne).join("");
 }
 
 export function newGroup(items: ItemId[] = []): Group {
@@ -53,11 +95,12 @@ export function newGroup(items: ItemId[] = []): Group {
 }
 
 // Any stored or pasted list in the page's own shape. `miss.n` counts the items that `isKnown` refuses; duplicates are
-// dropped silently. The first group keeps the loose items (or is empty when there are none and there are no groups).
+// dropped. The items of a group and of the groups nested in it become one group (the addon flattens them the same way).
+// The first group keeps the loose items (or is empty when there are none and there are no groups).
 export function tidy(l: unknown, miss: Miss, isKnown: IsKnown): List {
   const seen = new Set<ItemId>();
   const ids = (a: unknown): ItemId[] =>
-    (Array.isArray(a) ? (a as unknown[]) : [])
+    arr(a)
       .map((i) => rec(i)?.id ?? i)
       .filter((id): id is ItemId => {
         if (!isKnown(id)) {
@@ -68,16 +111,16 @@ export function tidy(l: unknown, miss: Miss, isKnown: IsKnown): List {
         seen.add(id);
         return true;
       });
-  const walk = (a: unknown, deep = 0): Group[] =>
-    Array.isArray(a) && deep < DEEP_MAX
-      ? (a as unknown[]).flatMap((g) => [
-          {
-            name: text(rec(g)?.name, L("Grupo", "Group")),
-            items: ids(rec(g)?.items),
-          },
-          ...walk(rec(g)?.groups, deep + 1),
-        ])
-      : [];
+  const gather = (g: unknown, into: ItemId[]): void => {
+    into.push(...ids(rec(g)?.items));
+    for (const inner of arr(rec(g)?.groups)) gather(inner, into);
+  };
+  const walk = (a: unknown): Group[] =>
+    arr(a).map((g) => {
+      const items: ItemId[] = [];
+      gather(g, items);
+      return { name: text(rec(g)?.name, L("Grupo", "Group")), items };
+    });
   const r = rec(l);
   const loose = ids(r?.items);
   const groups = walk(r?.groups);
@@ -104,31 +147,103 @@ export function exportList(l: List): string {
   });
 }
 
-// An agio-lists text as tidy lists (at most LISTS_MAX of them) and the number of items refused. Null when the text is
-// not an agio-lists version 1 document.
+// Counts the items and the groups of a list node, at any depth. Stops once a limit is passed, so a deep text stays shallow.
+function count(raw: unknown, total: { groups: number; items: number }): void {
+  const r = rec(raw);
+  if (!r || total.groups > GROUPS_MAX || total.items > ITEMS_MAX) return;
+  if (Array.isArray(r.items)) total.items += r.items.length;
+  if (Array.isArray(r.groups)) {
+    total.groups += r.groups.length;
+    for (const g of r.groups) count(g, total);
+  }
+}
+
+// A name-only entry resolved to an id; an id the known-item rule accepts is kept as it is. Nothing else is kept.
+type Norm = { name: unknown; items: { id: ItemId }[]; groups: Norm[] };
+type Ctx = {
+  isKnown: IsKnown;
+  resolve: Resolve;
+  loaded: () => boolean;
+  skipped: string[];
+  shortened: number;
+  waiting: boolean;
+};
+
+function normalize(raw: unknown, ctx: Ctx): Norm {
+  const r = rec(raw) ?? {};
+  if (typeof r.name === "string" || typeof r.name === "number") {
+    if ([...cleanName(r.name, Infinity)].length > NAME_MAX) ctx.shortened++;
+  }
+  const items: { id: ItemId }[] = [];
+  for (const e of arr(r.items)) {
+    const o = rec(e);
+    const id = o ? o.id : e;
+    if (ctx.isKnown(id)) {
+      items.push({ id });
+      continue;
+    }
+    const name = o && typeof o.name === "string" ? cleanName(o.name, TERM_MAX) : "";
+    if (name === "") {
+      ctx.skipped.push("?");
+      continue;
+    }
+    if (!ctx.loaded()) {
+      ctx.waiting = true;
+      continue;
+    }
+    const found = ctx.resolve(name);
+    if (found !== null) items.push({ id: found });
+    else ctx.skipped.push(name);
+  }
+  return {
+    name: r.name,
+    items,
+    groups: arr(r.groups).map((g) => normalize(g, ctx)),
+  };
+}
+
+const fail = (reason: ReadFailure): ReadResult => ({ ok: false, reason });
+
+// An agio-lists text as tidy lists. The whole text is refused (with its reason) when it is too large, not JSON, not an
+// agio-lists version 1 document, or over one of the limits. A name-only entry is resolved with `resolve`; one that matches
+// no item is left out and its name is listed in `skipped`. Nothing is cut without being counted: a name over NAME_MAX is
+// cut and counted in `shortened`. Any other field is ignored, such as the `names` (both languages) of a ready-made copy.
 export function readLists(
   raw: string,
   isKnown: IsKnown,
-): { out: List[]; skipped: number } | null {
+  resolve: Resolve,
+  loaded: () => boolean,
+): ReadResult {
+  if (new TextEncoder().encode(raw).length > BYTES_MAX) return fail("too_large");
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return null;
+    return fail("invalid_json");
   }
   const r = rec(parsed);
-  if (
-    !r ||
-    r.format !== "agio-lists" ||
-    r.version !== 1 ||
-    !Array.isArray(r.lists)
-  )
-    return null;
+  if (!r || r.format !== "agio-lists") return fail("not_agio_lists");
+  if (r.version !== 1) return fail("unsupported_version");
+  if (!Array.isArray(r.lists)) return fail("missing_lists");
+  if (r.lists.length > LISTS_MAX) return fail("too_many_lists");
+  if (!r.lists.length) return fail("no_lists");
+  const total = { groups: 0, items: 0 };
+  for (const l of r.lists) count(l, total);
+  if (total.groups > GROUPS_MAX) return fail("too_many_groups");
+  if (total.items > ITEMS_MAX) return fail("too_many_items");
+  const ctx: Ctx = {
+    isKnown,
+    resolve,
+    loaded,
+    skipped: [],
+    shortened: 0,
+    waiting: false,
+  };
+  const norm = r.lists.map((l) => normalize(l, ctx));
+  if (ctx.waiting) return fail("catalogue_loading");
   const miss: Miss = { n: 0 };
-  const out = (r.lists as unknown[])
-    .slice(0, LISTS_MAX)
-    .map((l) => tidy(l, miss, isKnown));
-  return { out, skipped: miss.n };
+  const out = norm.map((n) => tidy(n, miss, isKnown));
+  return { ok: true, out, skipped: ctx.skipped, shortened: ctx.shortened };
 }
 
 // The fragment of a shared link: the base64 of the UTF-8 bytes. The same expression the Lists page always used.

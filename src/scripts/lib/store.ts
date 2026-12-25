@@ -12,12 +12,14 @@ export const store = {
       return or;
     }
   },
-  /** Stores a value as JSON. A browser that refuses storage (private mode) keeps nothing, without an error. */
-  set(k: string, v: unknown): void {
+  /** Stores a value as JSON. Returns false when the browser refuses the write (full storage, private mode): the value
+   * is not kept and what was stored under the key before stays as it was. */
+  set(k: string, v: unknown): boolean {
     try {
       localStorage.setItem(PREFIX + k, JSON.stringify(v));
+      return true;
     } catch {
-      // Private mode: the value is not kept.
+      return false;
     }
   },
 };

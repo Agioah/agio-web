@@ -1,13 +1,20 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { L } from "@/scripts/lib/i18n";
+import { L, renderIn } from "@/scripts/lib/i18n";
 import {
+  BYTES_MAX,
+  GROUPS_MAX,
+  ITEMS_MAX,
   LISTS_MAX,
   NAME_MAX,
   type IsKnown,
   type List,
+  type Resolve,
+  cleanName,
   decodeShare,
   encodeShare,
   exportList,
+  foldName,
   knownOnLive,
   newGroup,
   readLists,
@@ -30,6 +37,27 @@ const SHARE_HASH =
   "eyJmb3JtYXQiOiJhZ2lvLWxpc3RzIiwidmVyc2lvbiI6MSwibGlzdHMiOlt7Im5hbWUiOiJHZW1hcyDDsWFuZMO6IiwiaXRlbXMiOltdLCJncm91cHMiOlt7Im5hbWUiOiJQaWVkcmFzIiwiaXRlbXMiOlt7ImlkIjoxMjM2MX0seyJpZCI6MTIzNjR9XX0seyJuYW1lIjoiRW5jYW50YW1pZW50byIsIml0ZW1zIjpbeyJpZCI6MTIzNjN9XX1dfV19";
 
 const never: IsKnown = (id): id is number => typeof id === "number" && id > 0;
+const alwaysLoaded = () => true;
+const nothing: Resolve = () => null;
+
+// The item names of the catalogue, as the site resolves them (folded, either language, first id wins).
+const catalogue: { items: [number, string, string][] } = JSON.parse(
+  readFileSync(
+    new URL("../../../scripts/catalogue/catalogue.json", import.meta.url),
+    "utf8",
+  ),
+);
+const byName = new Map<string, number>();
+for (const [id, es, en] of catalogue.items) {
+  for (const n of [es, en]) {
+    const key = foldName(n);
+    if (key && !byName.has(key)) byName.set(key, id);
+  }
+}
+const fromCatalogue: Resolve = (name) => byName.get(foldName(name)) ?? null;
+
+const doc = (lists: unknown[]): string =>
+  JSON.stringify({ format: "agio-lists", version: 1, lists });
 
 describe("exportList", () => {
   it("produces the same text as the original site.js", () => {
@@ -37,11 +65,64 @@ describe("exportList", () => {
   });
 
   it("reads back to the same list through readLists", () => {
-    const r = readLists(exportList(SAMPLE), knownOnLive);
-    expect(r).not.toBeNull();
-    expect(r?.skipped).toBe(0);
-    expect(r?.out).toEqual([SAMPLE]);
-    expect(r && exportList(r.out[0])).toBe(EXPORT_TEXT);
+    const r = readLists(exportList(SAMPLE), knownOnLive, nothing, alwaysLoaded);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.skipped).toEqual([]);
+    expect(r.out).toEqual([SAMPLE]);
+    expect(exportList(r.out[0])).toBe(EXPORT_TEXT);
+  });
+
+  it("writes no names for a list saved from a ready-made list (it is an own list then)", () => {
+    const saved = tidy(
+      {
+        name: "Consumibles",
+        names: { es: "Consumibles", en: "Consumables" },
+        items: [],
+        groups: [
+          {
+            name: "Frascos",
+            names: { es: "Frascos", en: "Flasks" },
+            items: [{ id: 13510 }],
+          },
+        ],
+      },
+      { n: 0 },
+      knownOnLive,
+    );
+    expect(exportList(saved)).toBe(
+      '{"format":"agio-lists","version":1,"lists":[{"name":"Consumibles","items":[],"groups":[{"name":"Frascos","items":[{"id":13510}]}]}]}',
+    );
+  });
+});
+
+describe("readLists with names", () => {
+  it("reads a text whose lists and groups carry names, and keeps only the name, the groups and the items", () => {
+    const text = doc([
+      {
+        name: "Consumibles",
+        names: { es: "Consumibles", en: "Consumables" },
+        items: [],
+        groups: [
+          {
+            name: "Frascos",
+            names: { es: "Frascos", en: "Flasks" },
+            items: [{ id: 13510 }],
+          },
+        ],
+      },
+    ]);
+    expect(readLists(text, knownOnLive, nothing, alwaysLoaded)).toEqual({
+      ok: true,
+      out: [
+        {
+          name: "Consumibles",
+          groups: [{ name: "Frascos", items: [13510] }],
+        },
+      ],
+      skipped: [],
+      shortened: 0,
+    });
   });
 });
 
@@ -100,7 +181,7 @@ describe("tidy", () => {
     expect(miss.n).toBe(1);
   });
 
-  it("flattens nested groups into the groups of the list", () => {
+  it("flattens the groups nested in a group into that group, as the addon does", () => {
     const l = tidy(
       {
         name: "A",
@@ -112,8 +193,8 @@ describe("tidy", () => {
       { n: 0 },
       knownOnLive,
     );
-    expect(l.groups.map((g) => g.name)).toEqual(["G1", "G2", "G3"]);
-    expect(l.groups.map((g) => g.items)).toEqual([[5], [], [6]]);
+    expect(l.groups.map((g) => g.name)).toEqual(["G1", "G2"]);
+    expect(l.groups.map((g) => g.items)).toEqual([[5], [6]]);
   });
 
   it("gives an empty list one empty group and the default name", () => {
@@ -129,49 +210,176 @@ describe("tidy", () => {
   });
 });
 
-describe("text", () => {
+describe("text and cleanName", () => {
   it("trims and cuts to NAME_MAX, and falls back when nothing is left", () => {
-    expect(text("  x".repeat(20), "d")).toHaveLength(30);
+    expect(text("x".repeat(40), "d")).toHaveLength(30);
     expect(text("   ", "d")).toBe("d");
     expect(text(undefined, "Lista")).toBe("Lista");
+  });
+
+  it("removes every pipe, as the addon does", () => {
+    expect(cleanName("Telas|Lino|")).toBe("TelasLino");
+    expect(text("a|b", "d")).toBe("ab");
+  });
+
+  it("turns control characters into spaces and trims them", () => {
+    expect(cleanName("\u0007Telas\tLino\n")).toBe("Telas Lino");
+  });
+
+  it("cuts by characters, never by half a character", () => {
+    expect(cleanName("ñ".repeat(31), 30)).toBe("ñ".repeat(30));
+    expect(cleanName("😀".repeat(31), 30)).toBe("😀".repeat(30));
+  });
+
+  it("folds accents and case for matching", () => {
+    expect(foldName("  Ñandú ")).toBe("nandu");
+    expect(foldName("ELIXIR superior")).toBe("elixir superior");
   });
 });
 
 describe("readLists", () => {
-  it("rejects text that is not an agio-lists version 1 document", () => {
-    expect(readLists("{", knownOnLive)).toBeNull();
-    expect(readLists("0", knownOnLive)).toBeNull();
+  it("refuses text that is not an agio-lists version 1 document", () => {
+    expect(readLists("{", knownOnLive, nothing, alwaysLoaded)).toEqual({
+      ok: false,
+      reason: "invalid_json",
+    });
+    expect(readLists("0", knownOnLive, nothing, alwaysLoaded)).toEqual({
+      ok: false,
+      reason: "not_agio_lists",
+    });
     expect(
-      readLists('{"format":"agio-skin","version":1,"lists":[]}', knownOnLive),
-    ).toBeNull();
+      readLists(
+        '{"format":"agio-skin","version":1,"lists":[]}',
+        knownOnLive,
+        nothing,
+        alwaysLoaded,
+      ),
+    ).toEqual({ ok: false, reason: "not_agio_lists" });
     expect(
-      readLists('{"format":"agio-lists","version":2,"lists":[]}', knownOnLive),
-    ).toBeNull();
+      readLists(
+        '{"format":"agio-lists","version":2,"lists":[]}',
+        knownOnLive,
+        nothing,
+        alwaysLoaded,
+      ),
+    ).toEqual({ ok: false, reason: "unsupported_version" });
     expect(
-      readLists('{"format":"agio-lists","version":1,"lists":{}}', knownOnLive),
-    ).toBeNull();
+      readLists(
+        '{"format":"agio-lists","version":1,"lists":{}}',
+        knownOnLive,
+        nothing,
+        alwaysLoaded,
+      ),
+    ).toEqual({ ok: false, reason: "missing_lists" });
   });
 
-  it("reads at most LISTS_MAX lists", () => {
-    expect(LISTS_MAX).toBe(50);
-    const many = Array.from({ length: 51 }, (_, i) => ({
-      name: `L${i}`,
-      items: [{ id: i + 1 }],
+  it("refuses a whole text over LISTS_MAX lists, and keeps exactly LISTS_MAX", () => {
+    expect(LISTS_MAX).toBe(100);
+    const lists = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        name: `L${i}`,
+        items: [{ id: i + 1 }],
+      }));
+    expect(readLists(doc(lists(101)), knownOnLive, nothing, alwaysLoaded)).toEqual({
+      ok: false,
+      reason: "too_many_lists",
+    });
+    const r = readLists(doc(lists(100)), knownOnLive, nothing, alwaysLoaded);
+    expect(r.ok && r.out).toHaveLength(100);
+  });
+
+  it("refuses a text over GROUPS_MAX groups or ITEMS_MAX items, at any depth", () => {
+    const groups = Array.from({ length: GROUPS_MAX + 1 }, (_, i) => ({
+      name: `G${i}`,
+      items: [],
     }));
-    const r = readLists(
-      JSON.stringify({ format: "agio-lists", version: 1, lists: many }),
-      knownOnLive,
-    );
-    expect(r?.out).toHaveLength(50);
+    expect(
+      readLists(doc([{ name: "A", groups }]), knownOnLive, nothing, alwaysLoaded),
+    ).toEqual({ ok: false, reason: "too_many_groups" });
+    const items = Array.from({ length: ITEMS_MAX + 1 }, (_, i) => ({ id: i + 1 }));
+    expect(
+      readLists(
+        doc([{ name: "A", groups: [{ name: "G", items }] }]),
+        knownOnLive,
+        nothing,
+        alwaysLoaded,
+      ),
+    ).toEqual({ ok: false, reason: "too_many_items" });
   });
 
-  it("returns the count of refused items", () => {
+  it("refuses a text over BYTES_MAX bytes before reading it", () => {
+    expect(BYTES_MAX).toBe(1000000);
+    const big = doc([{ name: "A", items: [{ name: "x".repeat(BYTES_MAX) }] }]);
+    expect(readLists(big, knownOnLive, nothing, alwaysLoaded)).toEqual({
+      ok: false,
+      reason: "too_large",
+    });
+  });
+
+  it("counts the names it cut to NAME_MAX", () => {
+    const r = readLists(
+      doc([{ name: "n".repeat(NAME_MAX + 5), items: [{ id: 1 }] }]),
+      knownOnLive,
+      nothing,
+      alwaysLoaded,
+    );
+    expect(r.ok && r.shortened).toBe(1);
+    expect(r.ok && r.out[0].name).toHaveLength(NAME_MAX);
+  });
+
+  it("names the name-only entries that match no item, in order", () => {
+    const r = readLists(
+      doc([
+        {
+          name: "A",
+          items: [{ name: "Nada uno" }, { id: 14047 }, { name: "Nada dos" }],
+        },
+      ]),
+      knownOnLive,
+      fromCatalogue,
+      alwaysLoaded,
+    );
+    expect(r.ok && r.skipped).toEqual(["Nada uno", "Nada dos"]);
+  });
+
+  it("resolves a name-only entry with the injected lookup", () => {
+    const r = readLists(
+      doc([{ name: "A", items: [{ name: "Frasco de los Titanes" }] }]),
+      knownOnLive,
+      fromCatalogue,
+      alwaysLoaded,
+    );
+    expect(r.ok && r.out[0].groups[0].items).toEqual([13510]);
+  });
+
+  it("asks the player to wait while the names are not loaded", () => {
+    const r = readLists(
+      doc([{ name: "A", items: [{ name: "Frasco de los Titanes" }] }]),
+      knownOnLive,
+      fromCatalogue,
+      () => false,
+    );
+    expect(r).toEqual({ ok: false, reason: "catalogue_loading" });
+  });
+
+  it("does not need the names for a text of ids", () => {
+    const r = readLists(
+      doc([{ name: "A", items: [{ id: 14047 }] }]),
+      knownOnLive,
+      fromCatalogue,
+      () => false,
+    );
+    expect(r.ok).toBe(true);
+  });
+
+  it("counts a refused item with no name as '?'", () => {
     const raw = JSON.stringify({
       format: "agio-lists",
       version: 1,
       lists: [{ name: "A", items: [{ id: 1 }, { id: -1 }] }],
     });
-    expect(readLists(raw, knownOnLive)?.skipped).toBe(1);
+    const r = readLists(raw, knownOnLive, nothing, alwaysLoaded);
+    expect(r.ok && r.skipped).toEqual(["?"]);
   });
 });
 
@@ -183,5 +391,42 @@ describe("knownOnLive", () => {
     expect(knownOnLive(1.5)).toBe(false);
     expect(knownOnLive("12")).toBe(false);
     expect(knownOnLive(null)).toBe(false);
+  });
+});
+
+describe("the shared cases (tests/fixtures/agio-lists.json)", () => {
+  type Case = {
+    name: string;
+    text: string;
+    expect: {
+      ok: boolean;
+      reason?: string;
+      lists?: { name: string; groups: { name: string; items: number[] }[] }[];
+      skipped?: string[];
+    };
+  };
+  const fixture: { cases: Case[] } = JSON.parse(
+    readFileSync(
+      new URL("../../../tests/fixtures/agio-lists.json", import.meta.url),
+      "utf8",
+    ),
+  );
+
+  it("has the cases the format needs", () => {
+    expect(fixture.cases.length).toBeGreaterThanOrEqual(16);
+  });
+
+  it.each(fixture.cases.map((c) => [c.name, c] as const))("%s", (_, c) => {
+    const r = renderIn("es", () =>
+      readLists(c.text, knownOnLive, fromCatalogue, alwaysLoaded),
+    );
+    if (!c.expect.ok) {
+      expect(r).toEqual({ ok: false, reason: c.expect.reason });
+      return;
+    }
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.out).toEqual(c.expect.lists);
+    expect(r.skipped).toEqual(c.expect.skipped ?? []);
   });
 });

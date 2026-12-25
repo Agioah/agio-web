@@ -36,16 +36,16 @@ mise run check        # every check that CI runs
 
 ## Where things are
 
-| Folder                            | What it holds                                                                 |
-| --------------------------------- | ----------------------------------------------------------------------------- |
-| `src/pages/`                      | One file per address of the site.                                             |
-| `src/layouts/`, `src/components/` | The page frame, the header and the footer.                                    |
-| `src/scripts/`                    | The code that runs in the browser, one folder per area.                       |
-| `src/styles/`                     | The stylesheets: `shared/` for the whole site, `pages/` for one page.         |
-| `src/data/`, `src/config/`        | Sample data and the settings of the site (address, menu, languages).          |
-| `public/`                         | Files served as they are: icon, headers, `robots.txt`.                        |
-| `scripts/`                        | Tools that run on a computer: item catalogue, prices, icon sheets and checks. |
-| `docs/`                           | This page, the deploy notes, the issue triage design and the trademarks.      |
+| Folder                            | What it holds                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| `src/pages/`                      | One file per address and language: Spanish at the root, English under `en/`.   |
+| `src/layouts/`, `src/components/` | The page frames, the header and the footer.                                    |
+| `src/scripts/`                    | The code that runs in the browser, one folder per area.                        |
+| `src/styles/`                     | The stylesheets: `shared/` for the whole site, `pages/` for one page.          |
+| `src/data/`, `src/config/`        | Sample data and the settings of the site (addresses, menu, languages, titles). |
+| `public/`                         | Files served as they are: icon, headers, `robots.txt`.                         |
+| `scripts/`                        | Tools that run on a computer: item catalogue, prices, icon sheets and checks.  |
+| `docs/`                           | This page, the deploy notes, the issue triage design and the trademarks.       |
 
 Commands and rules for coding agents and contributors are in [AGENTS.md](../AGENTS.md). How to contribute is in
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md). Deploy notes are in [deploy.md](deploy.md).

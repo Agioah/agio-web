@@ -1,0 +1,25 @@
+---
+// The frame of the error report page (/report and /en/report). Its form is rendered here, at build time, in the page's
+// language; its own script (report/start) adds the listeners in the browser.
+import "@/styles/report.css";
+import Base from "@/layouts/Base.astro";
+import { NOSCRIPT } from "@/config/meta";
+import { structuredData } from "@/config/seo";
+import type { Lang } from "@/config/paths";
+import { renderIn } from "@/scripts/lib/i18n";
+import { reportHTML } from "@/scripts/report/render";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const html = renderIn(lang, reportHTML);
+const schema = structuredData("report", lang, []);
+---
+
+<Base page="report" lang={lang} html={html} noscript={NOSCRIPT.report} schema={schema} />
+<script>
+  import { start } from "@/scripts/report/start";
+  start();
+</script>

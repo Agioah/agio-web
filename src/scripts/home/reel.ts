@@ -19,8 +19,9 @@ const REEL_NAME: Readonly<Record<ReelKey, string>> = {
   prof: "win.prof",
 };
 
-/** Whether the visitor asks for less motion: the reel then shows the final state at once. */
-export const reducedMotion = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Whether the visitor asks for less motion: the reel then shows the final state at once. Without a browser (the build): no. */
+export const reducedMotion = (): boolean =>
+  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type Hold = "offscreen" | "hidden" | "pointer" | "focus";
 

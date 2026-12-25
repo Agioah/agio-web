@@ -17,6 +17,43 @@
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+# The Spanish report page (/es/report) has the same policy as /report.
+/es/report
+  ! Content-Security-Policy
+
+/es/report
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# Prices for Agio and Account talk to the Vault service only.
+/prices
+  ! Content-Security-Policy
+
+/prices
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/es/precios
+  ! Content-Security-Policy
+
+/es/precios
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/account
+  ! Content-Security-Policy
+
+/account
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/es/cuenta
+  ! Content-Security-Policy
+
+/es/cuenta
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
@@ -38,13 +75,32 @@
 /
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
-/listas
+/lists
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
-/subasta
+/auction
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
 /skins
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/privacy
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# The Spanish pages: the same cache as their English versions.
+/es
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/es/listas
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/es/subasta
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/es/skins
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/es/privacidad
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
 /404.html

@@ -13,7 +13,7 @@
   .split, .cols, .browse { grid-template-columns: minmax(0, 1fr); }
   .side { border-right: 0; border-bottom: 1px solid var(--line); }
   .top { flex-wrap: wrap; }
-  nav { order: 3; width: 100%; justify-content: space-between; }
+  nav { order: 3; width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 4px; }
   #coffee { margin-left: auto; padding-inline: 12px; }
 }
 @media (max-width: 520px) {

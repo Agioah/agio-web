@@ -61,7 +61,7 @@ export function renderSkins(): string {
           <p id="skOk"></p>
           <button class="main" type="button" data-do="skcopy"${!importable({ ...m, name: m.name.trim() || "Agio" }) ? " disabled" : ""}>${L("Copiar para Agio", "Copy for Agio")}</button>
           <details><summary>${L("Importar una skin", "Import a skin")}</summary><label for="skText">${L("Pega su texto", "Paste its text")}<textarea id="skText" spellcheck="false"></textarea></label><p><button type="button" data-do="skimport" data-css="margin-top:10px">${L("Importar", "Import")}</button></p></details></div></div></section>
-        <section class="band feat"><div class="head"><h2>${L("Colección de Agio", "The Agio collection")}</h2><div class="seg" role="group" aria-label="${L("Forma", "Shape")}">${filters.map((k) => `<button type="button" data-data-css="${k}" aria-pressed="${k === filter}" data-css="padding-inline:10px">${k === "all" ? L("Todas", "All") : shapeName(k)}</button>`).join("")}</div></div>
+        <section class="band feat"><div class="head"><h2>${L("Colección de Agio", "The Agio collection")}</h2><div class="seg" role="group" aria-label="${L("Forma", "Shape")}">${filters.map((k) => `<button type="button" data-form="${k}" aria-pressed="${k === filter}" data-css="padding-inline:10px">${k === "all" ? L("Todas", "All") : shapeName(k)}</button>`).join("")}</div></div>
           <h3>${L("Vienen con el addon", "Included in the addon")}</h3><div class="gal">${inside.map(card).join("")}</div>
           <h3>${L("Para importar", "To import")}</h3><div class="gal">${more.map(card).join("")}</div></section>`;
 }
@@ -94,8 +94,8 @@ function onClick(e: MouseEvent): void {
       if (p) applyColours(p[3]);
     }
     paintMark();
-  } else if (d.style && isFilter(d.style)) {
-    filter = d.style;
+  } else if (d.form && isFilter(d.form)) {
+    filter = d.form;
     const y = window.scrollY;
     redraw();
     window.scrollTo(0, y);

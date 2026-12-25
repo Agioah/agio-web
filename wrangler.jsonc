@@ -4,9 +4,38 @@
   "name": "agio-site",
   "compatibility_date": "2026-12-09",
   "workers_dev": false,
+  // The Worker runs only for the English root pages and legacy redirects (src/worker/routing.ts keeps the
+  // same list). Every other file is served by the assets alone.
+  "main": "src/worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/",
+      "/lists",
+      "/auction",
+      "/skins",
+      "/prices",
+      "/account",
+      "/privacy",
+      "/report",
+      "/en",
+      "/en/listas",
+      "/en/lists",
+      "/en/subasta",
+      "/en/auction",
+      "/en/skins",
+      "/en/prices",
+      "/en/account",
+      "/en/privacy",
+      "/en/report",
+      "/listas",
+      "/subasta",
+      "/precios",
+      "/cuenta",
+      "/privacidad"
+    ]
   },
   "routes": [
     { "pattern": "agioah.com", "custom_domain": true },

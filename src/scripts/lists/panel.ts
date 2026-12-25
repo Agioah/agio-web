@@ -6,6 +6,7 @@
 // lpAdd(id, item), lpRow(id, item, price), lpPanel(), lpEdge(), toggleList(id, from) and initPanel() (its listeners).
 
 import { redraw } from "@/scripts/app/redraw";
+import { pageHref } from "@/scripts/app/view";
 import { auction } from "@/scripts/auction/state";
 import { $, esc, toast } from "@/scripts/lib/dom";
 import { L, currentLang } from "@/scripts/lib/i18n";
@@ -15,7 +16,16 @@ import { cash, type LiveItem, type Price } from "@/scripts/data/live";
 import { liveItem } from "@/scripts/data/catalogue";
 import { priceOf, pctCell, settled } from "@/scripts/data/prices";
 import { NAME_MAX, newGroup, text, type List } from "./codec";
-import { count, cur, drop, has, lists, save, setCur } from "./store";
+import {
+  count,
+  cur,
+  drop,
+  has,
+  lists,
+  refuseIfFull,
+  saveOrWarn,
+  setCur,
+} from "./store";
 
 type PanelSide = "left" | "right";
 export interface PanelState {
@@ -47,13 +57,16 @@ export function panelState(): PanelState {
   return state;
 }
 
+// Without a browser (the build) the width is unknown: the panel is open, as on a wide screen.
 export const lpShut = (): boolean =>
-  panelState().hidden ?? window.innerWidth < 1100;
-const lpSave = (): void =>
+  panelState().hidden ??
+  (typeof window !== "undefined" && window.innerWidth < 1100);
+const lpSave = (): void => {
   store.set("listsPanel", {
     side: panelState().side,
     hidden: panelState().hidden,
   });
+};
 const lpIcon = (d: string, cls = "lp-i"): string =>
   `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const listDefault = (): string =>
@@ -103,11 +116,11 @@ export function toggleList(id: number, from: "ladd" | "tolist"): void {
   }
   if (has(l, id)) {
     drop(l, id);
-    save();
+    saveOrWarn();
     redraw();
   } else {
     l.groups[0].items.push(id);
-    save();
+    saveOrWarn();
     marked(id, l.name);
     redraw();
     if (!lpShut()) reveal(id);
@@ -194,7 +207,7 @@ export function lpPanel(): string {
       ? L("Mover a la izquierda", "Move to the left")
       : L("Mover a la derecha", "Move to the right");
   const hideLabel = L("Ocultar listas de compra", "Hide buy lists");
-  return `<section class="lp" id="lists" aria-labelledby="lpTitle"><div class="lp-head"><h2 id="lpTitle" tabindex="-1">${L("Listas de compra", "Buy lists")}</h2><div class="lp-tools"><button type="button" class="quiet lp-move" data-lpside="${other}" aria-label="${moveLabel}" title="${moveLabel}">${lpIcon("M4 8h13l-3-3M20 16H7l3 3")}</button><button type="button" class="quiet" data-lphide="hide" aria-label="${hideLabel}" title="${hideLabel}">${hideIcon}</button></div></div><label class="lp-sel">${L("Lista", "List")}${sel}</label>${newListForm(form, pend, ps)}<div class="lp-list" data-keep="lpList">${body}</div><div class="lp-foot">${foot}<a class="btn lp-edit" href="/listas">${L("Editar lista", "Edit list")}</a></div></section>`;
+  return `<section class="lp" id="lists" aria-labelledby="lpTitle"><div class="lp-head"><h2 id="lpTitle" tabindex="-1">${L("Listas de compra", "Buy lists")}</h2><div class="lp-tools"><button type="button" class="quiet lp-move" data-lpside="${other}" aria-label="${moveLabel}" title="${moveLabel}">${lpIcon("M4 8h13l-3-3M20 16H7l3 3")}</button><button type="button" class="quiet" data-lphide="hide" aria-label="${hideLabel}" title="${hideLabel}">${hideIcon}</button></div></div><label class="lp-sel">${L("Lista", "List")}${sel}</label>${newListForm(form, pend, ps)}<div class="lp-list" data-keep="lpList">${body}</div><div class="lp-foot">${foot}<a class="btn lp-edit" href="${pageHref("listas")}">${L("Editar lista", "Edit list")}</a></div></section>`;
 }
 
 /** The panel when it is hidden: a slim edge button on its side, with the number of items in the open list. */
@@ -245,7 +258,7 @@ export function initPanel(): void {
       ];
       const k = all().indexOf(b);
       drop(lists[cur], Number(d.lpdel));
-      save();
+      saveOrWarn();
       redraw();
       const left = all();
       (left[k] ?? left[k - 1] ?? $<HTMLElement>("#lpSelect"))?.focus({
@@ -291,6 +304,7 @@ export function initPanel(): void {
     const t = e.target;
     if (!(t instanceof HTMLFormElement) || t.id !== "lpForm") return;
     e.preventDefault();
+    if (refuseIfFull()) return;
     const ps = panelState();
     const name = text(ps.name, listDefault());
     const id = ps.pending;
@@ -301,10 +315,10 @@ export function initPanel(): void {
     ps.pending = null;
     if (id !== null) {
       lists[cur].groups[0].items.push(id);
-      save();
+      saveOrWarn();
       marked(id, name);
     } else {
-      save();
+      saveOrWarn();
     }
     redraw();
     if (id !== null && !lpShut()) reveal(id);

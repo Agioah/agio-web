@@ -1,8 +1,9 @@
-// The entry of the error report page (/report). The page is its own: it has no app and no route. Every page calls
-// start() once its DOM is ready; the page is drawn by setLang, from the language the visitor chose.
-import { getLangPick } from "@/scripts/lib/i18n";
-import { render, setLang } from "./render";
+// The entry of the error report page (/report and /en/report). The page is its own: it has no app and no route. The build
+// writes its markup in the page's language, so the page is there before the script runs; start() adds the listeners.
+// Every page calls start() once its DOM is ready.
+import { alignLanguage, chooseLanguage, syncLanguageList } from "@/scripts/app/language";
 import { onInput } from "./input";
+import { render } from "./render";
 import { send } from "./send";
 import { rep } from "./state";
 
@@ -19,8 +20,10 @@ function onClick(e: Event): void {
   document.getElementById("rp-text")?.focus();
 }
 
-/** Starts the report page: its listeners, then the page in the language the visitor chose. */
+/** Starts the report page: a visitor whose language choice is another one is moved first; otherwise its listeners start. */
 export function start(): void {
+  if (alignLanguage("report")) return;
+  syncLanguageList();
   document.addEventListener("click", onClick);
   document.addEventListener("submit", (e) => {
     if (!(e.target instanceof HTMLFormElement) || e.target.id !== "rep") return;
@@ -34,7 +37,6 @@ export function start(): void {
   });
   document.addEventListener("change", (e) => {
     if (e.target instanceof HTMLSelectElement && e.target.id === "lang")
-      setLang(e.target.value);
+      chooseLanguage(e.target.value, "report");
   });
-  setLang(getLangPick());
 }

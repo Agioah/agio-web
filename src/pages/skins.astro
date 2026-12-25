@@ -1,13 +1,6 @@
 ---
-import AppScript from "@/components/AppScript.astro";
-import Base from "@/layouts/Base.astro";
-import "@/styles/app.css";
+// The skins page in English (/skins). The markup and the head are in the layout, in the page's language.
+import AppPage from "@/layouts/AppPage.astro";
 ---
 
-<Base
-  title="Skins · Agio"
-  description="Elige tres colores y una forma para la ventana de Agio, y copia el texto para el addon."
-  path="/skins"
-  current="skins"
-/>
-<AppScript />
+<AppPage page="skins" lang="en" />

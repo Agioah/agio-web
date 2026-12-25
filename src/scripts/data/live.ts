@@ -170,6 +170,9 @@ const dataViewOpen = (): boolean => {
 // The download of one file under /data/. The entry is "loading", "ok" (with its value) or "error" (with its error). A file
 // is downloaded once per page: the entry is kept, so a house changed back or a second visit reuses it.
 function fetched<T>(name: string, key: string): Entry<T> {
+  // Without a browser (the build) nothing is downloaded: the page's first state is "loading", and nothing is kept.
+  if (typeof document === "undefined")
+    return { state: "loading", value: null, error: null };
   const known = live.cache.get(key);
   if (known) return known as Entry<T>;
   const e: Entry<unknown> = { state: "loading", value: null, error: null };
