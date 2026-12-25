@@ -5,10 +5,11 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchBuildFile, refusal } from "../build-files.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = join(ROOT, "public", "icons");
-const SOURCE = "https://vault.agioah.com/icons/";
+const SOURCE = "https://vault.agioah.com";
 const PARALLEL = 6;
 const TIMEOUT_MS = 20_000;
 
@@ -41,8 +42,8 @@ if (process.argv.includes("--check")) {
   await Promise.all(
     Array.from({ length: PARALLEL }, async () => {
       for (let name = queue.shift(); name; name = queue.shift()) {
-        const res = await fetch(SOURCE + name, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-        if (!res.ok) throw new Error(`${name}: status ${res.status}`);
+        const res = await fetchBuildFile(SOURCE, `/icons/${name}`, TIMEOUT_MS);
+        if (!res.ok) throw new Error(`${name}: ${refusal(res)}`);
         const body = Buffer.from(await res.arrayBuffer());
         if (!isWebp(body)) throw new Error(`${name}: not a complete WebP file`);
         writeFileSync(join(OUT, `${name}.part`), body);

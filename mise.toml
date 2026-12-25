@@ -68,6 +68,10 @@ description = "Publish agioah.com to Cloudflare (owner approval first)"
 depends = ["check:ready"]
 run = ["mise run check", "pnpm exec wrangler deploy"]
 
+[tasks."deploy:build-files"]
+description = "Publish the Worker that gives GitHub the files a build needs (docs/deploy.md)"
+run = "pnpm exec wrangler deploy --config src/build-files/wrangler.jsonc"
+
 [tasks.sheets]
 description = "Download the icon sheets into public/icons/"
 run = "node scripts/icons/download.mjs"

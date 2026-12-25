@@ -7,14 +7,17 @@ The website of Agio, agioah.com: an Astro site (static output) served by Cloudfl
 This file is the only Markdown file at the root. Documents go in `docs/`; the community files that GitHub reads (how to
 contribute, security, conduct) go in `.github/`. `.claude/CLAUDE.md` only imports this file.
 
-- `src/pages/`: one thin file per address: the Spanish ones at the root (`index`, `listas`, `subasta`, `skins`, `report`),
-  the English ones under `en/` with the same names, plus `404` and `sitemap.xml.ts`. A page file only names its page and
-  its language; the page is built in that language.
+- `src/pages/`: one thin file per address: the English ones at the root (`index`, `lists`, `auction`, `skins`, `prices`, ...),
+  the Spanish ones under `es/` with their Spanish slugs (`es/listas`, `es/subasta`, ...), plus `404` (English, `/404.html`),
+  `es/404` (Spanish, `/es/404.html`) and `sitemap.xml.ts`. A page file only names its page and its language; the page is built
+  in that language. The two 404 pages share one block (`components/NotFound.astro`); the English one also runs the script that
+  shows the Spanish page to a visitor who wants Spanish (`scripts/not-found/`).
 - `src/layouts/`, `src/components/`: the page frame (`Base`), the two kinds of page (`AppPage`, `ReportPage`), the header,
   the footer and the page script component.
 - `src/scripts/`: the browser code, TypeScript modules by area: `lib/` (i18n, money, store, dom, icons), `data/` (price
   files), `auction/`, `lists/` (buy lists), `skins/`, `home/`, `app/` (router, drawer, events, entry, the language choice
-  in `language.ts`, the markup of the app pages in `render.ts`), `report/`.
+  in `language.ts`, the markup of the app pages in `render.ts`), `report/`, `not-found/` (the Spanish 404 page for a visitor
+  who wants Spanish, and the decision that asks for it).
 - `src/styles/`: `app.css` and `report.css` are the two entry files; `shared/` holds the rules of the whole site in cascade
   order, `pages/` the rules of one page.
 - `src/data/`: sample data and the icon sheet plan. `src/config/`: the site's settings (address, menu, languages), the

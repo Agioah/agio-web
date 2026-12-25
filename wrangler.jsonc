@@ -4,6 +4,8 @@
   "name": "agio-site",
   "compatibility_date": "2026-12-09",
   "workers_dev": false,
+  // The previews of the pull requests (.github/workflows/preview.yml): nothing differs from production.
+  "previews": {},
   // The Worker runs only for the English root pages and legacy redirects (src/worker/routing.ts keeps the
   // same list). Every other file is served by the assets alone.
   "main": "src/worker/index.ts",

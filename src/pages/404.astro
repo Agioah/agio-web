@@ -1,14 +1,16 @@
 ---
-// The 404 page: one page for both languages (its texts are bilingual), not indexed. It has no language of its own.
+// The English 404 page (dist/404.html). Cloudflare serves it for every unknown address outside /es. A visitor who wants
+// Spanish gets the Spanish page in place of this one by the script below (scripts/not-found/swap.ts), at the same address.
 import Base from "@/layouts/Base.astro";
+import NotFound from "@/components/NotFound.astro";
 import "@/styles/app.css";
 ---
 
 <Base page="notFound" lang="en">
-  <main class="band">
-    <h1>Page not found</h1>
-    <p>This address does not exist. <a href="/">Back to the home page</a></p>
-    <h1>Página no encontrada</h1>
-    <p>Esta dirección no existe. <a href="/es">Volver al inicio</a></p>
-  </main>
+  <NotFound lang="en" />
 </Base>
+
+<script>
+  import { showSpanishNotFound } from "@/scripts/not-found/swap";
+  showSpanishNotFound();
+</script>

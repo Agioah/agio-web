@@ -1,0 +1,13 @@
+{
+  // The Worker that gives GitHub the files a build needs (index.ts). Deploy with `mise run deploy:build-files`.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "agio-site-files",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "preview_urls": false,
+  "services": [
+    { "binding": "SITE", "service": "agio-site" },
+    { "binding": "VAULT", "service": "agio-vault" }
+  ]
+}
