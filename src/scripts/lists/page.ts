@@ -13,6 +13,9 @@ import { cash, exParts, live, type LiveItem } from "@/scripts/data/live";
 import { catalogue, liveItem } from "@/scripts/data/catalogue";
 import { houseBar, pctCell, priceNote, priceOf, settled } from "@/scripts/data/prices";
 import {
+  GROUPS_MAX,
+  ITEMS_MAX,
+  LISTS_MAX,
   NAME_MAX,
   decodeShare,
   exportList,
@@ -39,8 +42,11 @@ import {
   drop,
   importLists,
   lists,
-  save,
+  refuseIfFull,
+  saveOrWarn,
   setCur,
+  warnUnsaved,
+  type ImportResult,
 } from "./store";
 import { readyDocument, readyGroups, type ReadyList } from "@/data/ready";
 
@@ -49,6 +55,93 @@ let query = "";
 let listFind = "";
 let pasting = false;
 let gone: { at: number; list: List } | null = null;
+
+// The refusal of a whole text, as a toast (nothing was imported).
+function refusal(r: ImportResult & { ok: false }): string {
+  switch (r.reason) {
+    case "too_large":
+      return L(
+        "El texto pesa más de 1 MB. No se importó nada.",
+        "The text is over 1 MB. Nothing was imported.",
+      );
+    case "too_many_lists":
+      return L(
+        `El texto trae más de ${LISTS_MAX} listas. No se importó nada.`,
+        `The text has more than ${LISTS_MAX} lists. Nothing was imported.`,
+      );
+    case "too_many_groups":
+      return L(
+        `El texto trae más de ${GROUPS_MAX} grupos. No se importó nada.`,
+        `The text has more than ${GROUPS_MAX} groups. Nothing was imported.`,
+      );
+    case "too_many_items":
+      return L(
+        `El texto trae más de ${ITEMS_MAX} objetos. No se importó nada.`,
+        `The text has more than ${ITEMS_MAX} items. Nothing was imported.`,
+      );
+    case "stored_full":
+      return L(
+        `Tienes ${r.stored} listas y el texto trae ${r.incoming}: el máximo es ${LISTS_MAX}. No se importó nada.`,
+        `You have ${r.stored} lists and the text has ${r.incoming}: the limit is ${LISTS_MAX}. Nothing was imported.`,
+      );
+    case "catalogue_loading":
+      return L(
+        "Los objetos aún se están cargando. Inténtalo de nuevo en unos segundos.",
+        "The items are still loading. Try again in a few seconds.",
+      );
+    case "unsupported_version":
+      return L(
+        "Ese texto es de otra versión del formato de Agio.",
+        "That text is from another version of the Agio format.",
+      );
+    default:
+      return L(
+        "Ese texto no es una lista de Agio.",
+        "That text is not an Agio list.",
+      );
+  }
+}
+
+// The names left out of an import, as one short list: the first eight, then "+N" for the rest.
+const SHOWN_NAMES = 8;
+function shortNames(names: string[]): string {
+  const rest = names.length - SHOWN_NAMES;
+  return [
+    ...names.slice(0, SHOWN_NAMES),
+    ...(rest > 0 ? [`+${rest}`] : []),
+  ].join(", ");
+}
+
+// The toast of an import: how many lists came in, which names matched no item, which names were cut, and whether it was
+// saved. `first` is the sentence that opens it.
+function importNotice(
+  r: ImportResult & { ok: true },
+  first: string,
+): string {
+  const parts = [first];
+  if (r.skipped.length)
+    parts.push(
+      L(
+        `Objetos sin coincidencia en el catálogo (${r.skipped.length}): ${shortNames(r.skipped)}.`,
+        `Items with no match in the catalogue (${r.skipped.length}): ${shortNames(r.skipped)}.`,
+      ),
+    );
+  if (r.shortened)
+    parts.push(
+      L(
+        `Nombres acortados a ${NAME_MAX} letras: ${r.shortened}.`,
+        `Names cut to ${NAME_MAX} letters: ${r.shortened}.`,
+      ),
+    );
+  if (!r.saved)
+    parts.push(
+      L(
+        "No se guardó en este navegador.",
+        "It was not saved in this browser.",
+      ),
+    );
+  return parts.join(" ");
+}
 
 const itemNames = (ids: number[]): string[] =>
   ids.flatMap((id) => {
@@ -103,7 +196,7 @@ export function renderLists(): string {
     return `<tr data-item="${id}" data-at="${at}"><td><span class="it">${item(i)}</span></td><td>${settled(cash(p?.min))}</td><td>${settled(pctCell(p))}</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>`;
   };
   const hits = query ? searchCatalogue(query).slice(0, 6) : [];
-  return `<section class="band tool"><div class="head"><div><h1>${L("Listas de compra", "Buy lists")}</h1><p>${L("Se guardan en este navegador. Precios de la casa que elijas.", "Saved in this browser. Prices of the house you choose.")}</p>${priceNote()}</div>
+  return `<section class="band tool"><div class="head"><div><h1>${L("Listas de compra", "Buy lists")}</h1><p>${L("Se guardan en este navegador. Precios de la casa que elijas. Si borras los datos del navegador, se pierden: copia cada lista con «Copiar para Agio» como respaldo.", "Saved in this browser. Prices of the house you choose. Clearing the browser's data deletes them: copy each list with “Copy for Agio” as a backup.")}</p>${priceNote()}</div>
         <div class="row"><button type="button" data-do="paste">${L("Importar", "Import")}</button><button type="button" data-do="new">${L("Lista nueva", "New list")}</button></div></div>
         ${houseBar(live.opt)}
         ${pasting ? `<div class="box"><label for="listText">${L("Pega el texto exportado desde Agio", "Paste the text exported from Agio")}<textarea id="listText" spellcheck="false" placeholder='{"format":"agio-lists","version":1,...}'></textarea></label><div class="row"><button class="main" type="button" data-do="import">${L("Importar", "Import")}</button><button class="quiet" type="button" data-do="paste">${L("Cancelar", "Cancel")}</button></div></div>` : ""}
@@ -144,27 +237,26 @@ export function importFromHash(): void {
   }
   history.replaceState(null, "", location.pathname);
   const r = importLists(raw);
-  if (!r) {
-    toast(
-      L(
-        "Ese enlace no es una lista de Agio.",
-        "That link is not an Agio list.",
-      ),
-    );
+  if (!r.ok) {
+    toast(refusal(r));
     return;
   }
   setCur(r.first);
   readyState.sel = null;
   toast(
-    L(
-      `Lista importada desde el enlace: ${r.count}.`,
-      `List imported from the link: ${r.count}.`,
+    importNotice(
+      r,
+      L(
+        `Lista importada desde el enlace: ${r.count}.`,
+        `List imported from the link: ${r.count}.`,
+      ),
     ),
   );
 }
 
 // The copy of a ready-made list as an own list: its name is made unique, it is selected and saved; the others stay as they are.
 function saveReady(r: ReadyList): void {
+  if (refuseIfFull()) return;
   const base = r.name[currentLang()];
   let name = base;
   for (let n = 2; lists.some((x) => x.name === name); n++) {
@@ -187,9 +279,10 @@ function saveReady(r: ReadyList): void {
   setCur(lists.length - 1);
   readyState.sel = null;
   gone = null;
-  save();
+  const saved = saveOrWarn();
   redraw();
-  toast(L(`Lista guardada: «${name}».`, `List saved: “${name}”.`));
+  if (saved)
+    toast(L(`Lista guardada: «${name}».`, `List saved: “${name}”.`));
 }
 
 /** The Lists page's listeners: the chooser, the lists and their groups, the import and export, the ready-made lists, and the drag. */
@@ -223,17 +316,19 @@ export function initLists(): void {
       redraw();
     } else if (d.add) {
       const r = addTo(Number(d.add));
-      toast(
-        r.kind === "present"
-          ? L(`Ya está en «${r.name}».`, `Already in “${r.name}”.`)
-          : L(`Agregado a «${r.name}».`, `Added to “${r.name}”.`),
-      );
+      if (r.kind === "unsaved") warnUnsaved();
+      else
+        toast(
+          r.kind === "present"
+            ? L(`Ya está en «${r.name}».`, `Already in “${r.name}”.`)
+            : L(`Agregado a «${r.name}».`, `Added to “${r.name}”.`),
+        );
       query = "";
       redraw();
       $<HTMLInputElement>("#search")?.focus();
     } else if (d.del) {
       drop(lists[cur], Number(d.del));
-      save();
+      saveOrWarn();
       redraw();
     } else if (d.ungroup) {
       const l = lists[cur];
@@ -241,7 +336,7 @@ export function initLists(): void {
       const [g] = l.groups.splice(at, 1);
       const to = l.groups[Math.max(0, at - 1)];
       to.items.push(...g.items);
-      save();
+      saveOrWarn();
       redraw();
       if (g.items.length)
         toast(
@@ -253,7 +348,7 @@ export function initLists(): void {
     } else if (d.do === "group") {
       const l = lists[cur];
       l.groups.push(newGroup());
-      save();
+      saveOrWarn();
       redraw();
       $<HTMLInputElement>(`#grp${l.groups.length - 1}`)?.select();
     } else if (d.do === "paste") {
@@ -261,6 +356,7 @@ export function initLists(): void {
       redraw();
       $<HTMLTextAreaElement>("#listText")?.focus();
     } else if (d.do === "new") {
+      if (refuseIfFull()) return;
       lists.push({
         name: L("Lista nueva", "New list"),
         groups: [newGroup()],
@@ -268,23 +364,23 @@ export function initLists(): void {
       setCur(lists.length - 1);
       readyState.sel = null;
       gone = null;
-      save();
+      saveOrWarn();
       redraw();
       $<HTMLInputElement>("#listName")?.select();
     } else if (d.do === "drop") {
       gone = { at: cur, list: lists[cur] };
       lists.splice(cur, 1);
       setCur(Math.max(0, cur - 1));
-      save();
+      saveOrWarn();
       redraw();
     } else if (d.do === "undo") {
       const g = gone;
-      if (!g) return;
+      if (!g || refuseIfFull()) return;
       lists.splice(g.at, 0, g.list);
       setCur(g.at);
       readyState.sel = null;
       gone = null;
-      save();
+      saveOrWarn();
       redraw();
     } else if (d.do === "rcopy") {
       const r = readyOf(readyState.sel);
@@ -313,13 +409,8 @@ export function initLists(): void {
       );
     } else if (d.do === "import") {
       const r = importLists($<HTMLTextAreaElement>("#listText")?.value ?? "");
-      if (!r) {
-        toast(
-          L(
-            "Ese texto no es una lista de Agio.",
-            "That text is not an Agio list.",
-          ),
-        );
+      if (!r.ok) {
+        toast(refusal(r));
         return;
       }
       setCur(r.first);
@@ -327,12 +418,13 @@ export function initLists(): void {
       pasting = false;
       redraw();
       toast(
-        r.skipped
-          ? L(
-              `Listas importadas: ${r.count}. Objetos fuera de los datos de ejemplo: ${r.skipped}.`,
-              `Lists imported: ${r.count}. Items outside the sample data: ${r.skipped}.`,
-            )
-          : L(`Listas importadas: ${r.count}.`, `Lists imported: ${r.count}.`),
+        importNotice(
+          r,
+          L(
+            `Listas importadas: ${r.count}.`,
+            `Lists imported: ${r.count}.`,
+          ),
+        ),
       );
     }
   });
@@ -341,7 +433,7 @@ export function initLists(): void {
     if (!(t instanceof HTMLInputElement)) return;
     if (t.id === "listName") {
       lists[cur].name = t.value;
-      save();
+      saveOrWarn();
       const span = $(`[data-list="${cur}"] span`);
       if (span) span.textContent = t.value;
     } else if (t.id === "search") {
@@ -352,7 +444,7 @@ export function initLists(): void {
       redraw(true);
     } else if (t.dataset.group) {
       lists[cur].groups[Number(t.dataset.group)].name = t.value;
-      save();
+      saveOrWarn();
     }
   });
   initDrag();

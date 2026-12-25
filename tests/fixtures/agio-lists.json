@@ -1,0 +1,1145 @@
+{
+  "$about": "Shared cases of the agio-lists format. The site reads each text with codec.readLists (src/scripts/lists/codec.test.ts). The addon reads the same text with BuyListsTransfer.Plan and must reach the same result (expect.ok, expect.reason, expect.lists). lists is the list in the site's shape: name and groups, each group with its item ids. Item ids resolve against the catalogue for name-only entries. 'why' says what the Lua code does.",
+  "cases": [
+    {
+      "name": "normal list with groups",
+      "why": "BuyListsTransfer.Plan reads a list with its groups as the addon exports them (ReadNode, depth 0 and 1).",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"Telas\",\"items\":[],\"groups\":[{\"name\":\"Lino\",\"items\":[{\"id\":14047}],\"groups\":[]},{\"name\":\"Seda\",\"items\":[{\"id\":14227}]}]}]}",
+      "expect": {
+        "ok": true,
+        "lists": [
+          {
+            "name": "Telas",
+            "groups": [
+              {
+                "name": "Lino",
+                "items": [14047]
+              },
+              {
+                "name": "Seda",
+                "items": [14227]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "old text with want and maxPrice is read, the extra fields are ignored",
+      "why": "The addon reads only id and name of an item; any other field (an older want or maxPrice) is ignored.",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"Telas\",\"items\":[],\"groups\":[{\"name\":\"Lino\",\"items\":[{\"id\":14047,\"want\":5,\"maxPrice\":9800}]}]}]}",
+      "expect": {
+        "ok": true,
+        "lists": [
+          {
+            "name": "Telas",
+            "groups": [
+              {
+                "name": "Lino",
+                "items": [14047]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "name longer than 30 characters is cut to 30",
+      "why": "BuyLists.CleanName cuts a list or group name to NAME_MAX (30) characters, silently in the addon; the site counts the cut in its notice.",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"Lista con un nombre demasiado largo para caber\",\"items\":[{\"id\":14047}]}]}",
+      "expect": {
+        "ok": true,
+        "lists": [
+          {
+            "name": "Lista con un nombre demasiado",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a pipe is removed from a name",
+      "why": "BuyLists.CleanName removes every '|' (the client reads it as a colour, a texture or a link).",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"Telas|Lino\",\"items\":[{\"id\":14047}]}]}",
+      "expect": {
+        "ok": true,
+        "lists": [
+          {
+            "name": "TelasLino",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "name-only entry resolved by its Spanish name",
+      "why": "An entry with only a name is resolved by Agio.ItemCatalog.FindByName (folded, exact); the addon's export of a known item is {id, name}.",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"Telas\",\"items\":[{\"name\":\"Frasco de los Titanes\"}]}]}",
+      "expect": {
+        "ok": true,
+        "lists": [
+          {
+            "name": "Telas",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [13510]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "name-only entry resolved by its English name, folded",
+      "why": "The match ignores case and accents and trims the spaces; either language resolves.",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"Telas\",\"items\":[{\"name\":\"  greater ARCANE elixir \"}]}]}",
+      "expect": {
+        "ok": true,
+        "lists": [
+          {
+            "name": "Telas",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [13454]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "name-only entry matching no item is left out and named",
+      "why": "The addon keeps it as text in its 'Unresolved' group; the site has no such row, so it is only named in the notice (point 2).",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"Telas\",\"items\":[{\"name\":\"Objeto de prueba que no existe\"},{\"id\":14047}]}]}",
+      "expect": {
+        "ok": true,
+        "skipped": ["Objeto de prueba que no existe"],
+        "lists": [
+          {
+            "name": "Telas",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nested deeper group is flattened into its subgroup",
+      "why": "A subgroup holds one level only: BuyListsTransfer ReadNode merges the items of the groups below it into it (its names are noted as flattened).",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"Telas\",\"items\":[],\"groups\":[{\"name\":\"Lino\",\"items\":[{\"id\":14047}],\"groups\":[{\"name\":\"Seda\",\"items\":[{\"id\":14227}],\"groups\":[{\"name\":\"Torio\",\"items\":[{\"id\":10620}]}]}]}]}]}",
+      "expect": {
+        "ok": true,
+        "lists": [
+          {
+            "name": "Telas",
+            "groups": [
+              {
+                "name": "Lino",
+                "items": [14047, 14227, 10620]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicated item in a place is kept once",
+      "why": "ReadNode skips an item the place already holds (HasId), so it is counted once.",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"Telas\",\"items\":[],\"groups\":[{\"name\":\"Lino\",\"items\":[{\"id\":14047},{\"id\":14047},{\"id\":14227}]}]}]}",
+      "expect": {
+        "ok": true,
+        "lists": [
+          {
+            "name": "Telas",
+            "groups": [
+              {
+                "name": "Lino",
+                "items": [14047, 14227]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "exactly 100 lists is read",
+      "why": "Transfer.MAX.lists = 100: the limit itself is allowed.",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"L1\",\"items\":[{\"id\":14047}]},{\"name\":\"L2\",\"items\":[{\"id\":14047}]},{\"name\":\"L3\",\"items\":[{\"id\":14047}]},{\"name\":\"L4\",\"items\":[{\"id\":14047}]},{\"name\":\"L5\",\"items\":[{\"id\":14047}]},{\"name\":\"L6\",\"items\":[{\"id\":14047}]},{\"name\":\"L7\",\"items\":[{\"id\":14047}]},{\"name\":\"L8\",\"items\":[{\"id\":14047}]},{\"name\":\"L9\",\"items\":[{\"id\":14047}]},{\"name\":\"L10\",\"items\":[{\"id\":14047}]},{\"name\":\"L11\",\"items\":[{\"id\":14047}]},{\"name\":\"L12\",\"items\":[{\"id\":14047}]},{\"name\":\"L13\",\"items\":[{\"id\":14047}]},{\"name\":\"L14\",\"items\":[{\"id\":14047}]},{\"name\":\"L15\",\"items\":[{\"id\":14047}]},{\"name\":\"L16\",\"items\":[{\"id\":14047}]},{\"name\":\"L17\",\"items\":[{\"id\":14047}]},{\"name\":\"L18\",\"items\":[{\"id\":14047}]},{\"name\":\"L19\",\"items\":[{\"id\":14047}]},{\"name\":\"L20\",\"items\":[{\"id\":14047}]},{\"name\":\"L21\",\"items\":[{\"id\":14047}]},{\"name\":\"L22\",\"items\":[{\"id\":14047}]},{\"name\":\"L23\",\"items\":[{\"id\":14047}]},{\"name\":\"L24\",\"items\":[{\"id\":14047}]},{\"name\":\"L25\",\"items\":[{\"id\":14047}]},{\"name\":\"L26\",\"items\":[{\"id\":14047}]},{\"name\":\"L27\",\"items\":[{\"id\":14047}]},{\"name\":\"L28\",\"items\":[{\"id\":14047}]},{\"name\":\"L29\",\"items\":[{\"id\":14047}]},{\"name\":\"L30\",\"items\":[{\"id\":14047}]},{\"name\":\"L31\",\"items\":[{\"id\":14047}]},{\"name\":\"L32\",\"items\":[{\"id\":14047}]},{\"name\":\"L33\",\"items\":[{\"id\":14047}]},{\"name\":\"L34\",\"items\":[{\"id\":14047}]},{\"name\":\"L35\",\"items\":[{\"id\":14047}]},{\"name\":\"L36\",\"items\":[{\"id\":14047}]},{\"name\":\"L37\",\"items\":[{\"id\":14047}]},{\"name\":\"L38\",\"items\":[{\"id\":14047}]},{\"name\":\"L39\",\"items\":[{\"id\":14047}]},{\"name\":\"L40\",\"items\":[{\"id\":14047}]},{\"name\":\"L41\",\"items\":[{\"id\":14047}]},{\"name\":\"L42\",\"items\":[{\"id\":14047}]},{\"name\":\"L43\",\"items\":[{\"id\":14047}]},{\"name\":\"L44\",\"items\":[{\"id\":14047}]},{\"name\":\"L45\",\"items\":[{\"id\":14047}]},{\"name\":\"L46\",\"items\":[{\"id\":14047}]},{\"name\":\"L47\",\"items\":[{\"id\":14047}]},{\"name\":\"L48\",\"items\":[{\"id\":14047}]},{\"name\":\"L49\",\"items\":[{\"id\":14047}]},{\"name\":\"L50\",\"items\":[{\"id\":14047}]},{\"name\":\"L51\",\"items\":[{\"id\":14047}]},{\"name\":\"L52\",\"items\":[{\"id\":14047}]},{\"name\":\"L53\",\"items\":[{\"id\":14047}]},{\"name\":\"L54\",\"items\":[{\"id\":14047}]},{\"name\":\"L55\",\"items\":[{\"id\":14047}]},{\"name\":\"L56\",\"items\":[{\"id\":14047}]},{\"name\":\"L57\",\"items\":[{\"id\":14047}]},{\"name\":\"L58\",\"items\":[{\"id\":14047}]},{\"name\":\"L59\",\"items\":[{\"id\":14047}]},{\"name\":\"L60\",\"items\":[{\"id\":14047}]},{\"name\":\"L61\",\"items\":[{\"id\":14047}]},{\"name\":\"L62\",\"items\":[{\"id\":14047}]},{\"name\":\"L63\",\"items\":[{\"id\":14047}]},{\"name\":\"L64\",\"items\":[{\"id\":14047}]},{\"name\":\"L65\",\"items\":[{\"id\":14047}]},{\"name\":\"L66\",\"items\":[{\"id\":14047}]},{\"name\":\"L67\",\"items\":[{\"id\":14047}]},{\"name\":\"L68\",\"items\":[{\"id\":14047}]},{\"name\":\"L69\",\"items\":[{\"id\":14047}]},{\"name\":\"L70\",\"items\":[{\"id\":14047}]},{\"name\":\"L71\",\"items\":[{\"id\":14047}]},{\"name\":\"L72\",\"items\":[{\"id\":14047}]},{\"name\":\"L73\",\"items\":[{\"id\":14047}]},{\"name\":\"L74\",\"items\":[{\"id\":14047}]},{\"name\":\"L75\",\"items\":[{\"id\":14047}]},{\"name\":\"L76\",\"items\":[{\"id\":14047}]},{\"name\":\"L77\",\"items\":[{\"id\":14047}]},{\"name\":\"L78\",\"items\":[{\"id\":14047}]},{\"name\":\"L79\",\"items\":[{\"id\":14047}]},{\"name\":\"L80\",\"items\":[{\"id\":14047}]},{\"name\":\"L81\",\"items\":[{\"id\":14047}]},{\"name\":\"L82\",\"items\":[{\"id\":14047}]},{\"name\":\"L83\",\"items\":[{\"id\":14047}]},{\"name\":\"L84\",\"items\":[{\"id\":14047}]},{\"name\":\"L85\",\"items\":[{\"id\":14047}]},{\"name\":\"L86\",\"items\":[{\"id\":14047}]},{\"name\":\"L87\",\"items\":[{\"id\":14047}]},{\"name\":\"L88\",\"items\":[{\"id\":14047}]},{\"name\":\"L89\",\"items\":[{\"id\":14047}]},{\"name\":\"L90\",\"items\":[{\"id\":14047}]},{\"name\":\"L91\",\"items\":[{\"id\":14047}]},{\"name\":\"L92\",\"items\":[{\"id\":14047}]},{\"name\":\"L93\",\"items\":[{\"id\":14047}]},{\"name\":\"L94\",\"items\":[{\"id\":14047}]},{\"name\":\"L95\",\"items\":[{\"id\":14047}]},{\"name\":\"L96\",\"items\":[{\"id\":14047}]},{\"name\":\"L97\",\"items\":[{\"id\":14047}]},{\"name\":\"L98\",\"items\":[{\"id\":14047}]},{\"name\":\"L99\",\"items\":[{\"id\":14047}]},{\"name\":\"L100\",\"items\":[{\"id\":14047}]}]}",
+      "expect": {
+        "ok": true,
+        "lists": [
+          {
+            "name": "L1",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L2",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L3",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L4",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L5",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L6",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L7",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L8",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L9",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L10",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L11",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L12",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L13",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L14",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L15",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L16",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L17",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L18",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L19",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L20",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L21",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L22",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L23",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L24",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L25",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L26",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L27",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L28",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L29",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L30",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L31",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L32",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L33",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L34",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L35",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L36",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L37",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L38",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L39",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L40",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L41",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L42",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L43",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L44",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L45",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L46",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L47",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L48",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L49",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L50",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L51",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L52",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L53",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L54",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L55",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L56",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L57",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L58",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L59",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L60",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L61",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L62",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L63",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L64",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L65",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L66",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L67",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L68",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L69",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L70",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L71",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L72",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L73",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L74",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L75",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L76",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L77",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L78",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L79",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L80",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L81",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L82",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L83",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L84",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L85",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L86",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L87",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L88",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L89",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L90",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L91",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L92",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L93",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L94",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L95",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L96",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L97",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L98",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L99",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          },
+          {
+            "name": "L100",
+            "groups": [
+              {
+                "name": "Grupo",
+                "items": [14047]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "over 100 lists is refused as a whole",
+      "why": "Plan refuses the whole text with too_many when there are more than Transfer.MAX.lists (100); nothing is read.",
+      "text": "{\"format\":\"agio-lists\",\"version\":1,\"lists\":[{\"name\":\"L1\",\"items\":[{\"id\":14047}]},{\"name\":\"L2\",\"items\":[{\"id\":14047}]},{\"name\":\"L3\",\"items\":[{\"id\":14047}]},{\"name\":\"L4\",\"items\":[{\"id\":14047}]},{\"name\":\"L5\",\"items\":[{\"id\":14047}]},{\"name\":\"L6\",\"items\":[{\"id\":14047}]},{\"name\":\"L7\",\"items\":[{\"id\":14047}]},{\"name\":\"L8\",\"items\":[{\"id\":14047}]},{\"name\":\"L9\",\"items\":[{\"id\":14047}]},{\"name\":\"L10\",\"items\":[{\"id\":14047}]},{\"name\":\"L11\",\"items\":[{\"id\":14047}]},{\"name\":\"L12\",\"items\":[{\"id\":14047}]},{\"name\":\"L13\",\"items\":[{\"id\":14047}]},{\"name\":\"L14\",\"items\":[{\"id\":14047}]},{\"name\":\"L15\",\"items\":[{\"id\":14047}]},{\"name\":\"L16\",\"items\":[{\"id\":14047}]},{\"name\":\"L17\",\"items\":[{\"id\":14047}]},{\"name\":\"L18\",\"items\":[{\"id\":14047}]},{\"name\":\"L19\",\"items\":[{\"id\":14047}]},{\"name\":\"L20\",\"items\":[{\"id\":14047}]},{\"name\":\"L21\",\"items\":[{\"id\":14047}]},{\"name\":\"L22\",\"items\":[{\"id\":14047}]},{\"name\":\"L23\",\"items\":[{\"id\":14047}]},{\"name\":\"L24\",\"items\":[{\"id\":14047}]},{\"name\":\"L25\",\"items\":[{\"id\":14047}]},{\"name\":\"L26\",\"items\":[{\"id\":14047}]},{\"name\":\"L27\",\"items\":[{\"id\":14047}]},{\"name\":\"L28\",\"items\":[{\"id\":14047}]},{\"name\":\"L29\",\"items\":[{\"id\":14047}]},{\"name\":\"L30\",\"items\":[{\"id\":14047}]},{\"name\":\"L31\",\"items\":[{\"id\":14047}]},{\"name\":\"L32\",\"items\":[{\"id\":14047}]},{\"name\":\"L33\",\"items\":[{\"id\":14047}]},{\"name\":\"L34\",\"items\":[{\"id\":14047}]},{\"name\":\"L35\",\"items\":[{\"id\":14047}]},{\"name\":\"L36\",\"items\":[{\"id\":14047}]},{\"name\":\"L37\",\"items\":[{\"id\":14047}]},{\"name\":\"L38\",\"items\":[{\"id\":14047}]},{\"name\":\"L39\",\"items\":[{\"id\":14047}]},{\"name\":\"L40\",\"items\":[{\"id\":14047}]},{\"name\":\"L41\",\"items\":[{\"id\":14047}]},{\"name\":\"L42\",\"items\":[{\"id\":14047}]},{\"name\":\"L43\",\"items\":[{\"id\":14047}]},{\"name\":\"L44\",\"items\":[{\"id\":14047}]},{\"name\":\"L45\",\"items\":[{\"id\":14047}]},{\"name\":\"L46\",\"items\":[{\"id\":14047}]},{\"name\":\"L47\",\"items\":[{\"id\":14047}]},{\"name\":\"L48\",\"items\":[{\"id\":14047}]},{\"name\":\"L49\",\"items\":[{\"id\":14047}]},{\"name\":\"L50\",\"items\":[{\"id\":14047}]},{\"name\":\"L51\",\"items\":[{\"id\":14047}]},{\"name\":\"L52\",\"items\":[{\"id\":14047}]},{\"name\":\"L53\",\"items\":[{\"id\":14047}]},{\"name\":\"L54\",\"items\":[{\"id\":14047}]},{\"name\":\"L55\",\"items\":[{\"id\":14047}]},{\"name\":\"L56\",\"items\":[{\"id\":14047}]},{\"name\":\"L57\",\"items\":[{\"id\":14047}]},{\"name\":\"L58\",\"items\":[{\"id\":14047}]},{\"name\":\"L59\",\"items\":[{\"id\":14047}]},{\"name\":\"L60\",\"items\":[{\"id\":14047}]},{\"name\":\"L61\",\"items\":[{\"id\":14047}]},{\"name\":\"L62\",\"items\":[{\"id\":14047}]},{\"name\":\"L63\",\"items\":[{\"id\":14047}]},{\"name\":\"L64\",\"items\":[{\"id\":14047}]},{\"name\":\"L65\",\"items\":[{\"id\":14047}]},{\"name\":\"L66\",\"items\":[{\"id\":14047}]},{\"name\":\"L67\",\"items\":[{\"id\":14047}]},{\"name\":\"L68\",\"items\":[{\"id\":14047}]},{\"name\":\"L69\",\"items\":[{\"id\":14047}]},{\"name\":\"L70\",\"items\":[{\"id\":14047}]},{\"name\":\"L71\",\"items\":[{\"id\":14047}]},{\"name\":\"L72\",\"items\":[{\"id\":14047}]},{\"name\":\"L73\",\"items\":[{\"id\":14047}]},{\"name\":\"L74\",\"items\":[{\"id\":14047}]},{\"name\":\"L75\",\"items\":[{\"id\":14047}]},{\"name\":\"L76\",\"items\":[{\"id\":14047}]},{\"name\":\"L77\",\"items\":[{\"id\":14047}]},{\"name\":\"L78\",\"items\":[{\"id\":14047}]},{\"name\":\"L79\",\"items\":[{\"id\":14047}]},{\"name\":\"L80\",\"items\":[{\"id\":14047}]},{\"name\":\"L81\",\"items\":[{\"id\":14047}]},{\"name\":\"L82\",\"items\":[{\"id\":14047}]},{\"name\":\"L83\",\"items\":[{\"id\":14047}]},{\"name\":\"L84\",\"items\":[{\"id\":14047}]},{\"name\":\"L85\",\"items\":[{\"id\":14047}]},{\"name\":\"L86\",\"items\":[{\"id\":14047}]},{\"name\":\"L87\",\"items\":[{\"id\":14047}]},{\"name\":\"L88\",\"items\":[{\"id\":14047}]},{\"name\":\"L89\",\"items\":[{\"id\":14047}]},{\"name\":\"L90\",\"items\":[{\"id\":14047}]},{\"name\":\"L91\",\"items\":[{\"id\":14047}]},{\"name\":\"L92\",\"items\":[{\"id\":14047}]},{\"name\":\"L93\",\"items\":[{\"id\":14047}]},{\"name\":\"L94\",\"items\":[{\"id\":14047}]},{\"name\":\"L95\",\"items\":[{\"id\":14047}]},{\"name\":\"L96\",\"items\":[{\"id\":14047}]},{\"name\":\"L97\",\"items\":[{\"id\":14047}]},{\"name\":\"L98\",\"items\":[{\"id\":14047}]},{\"name\":\"L99\",\"items\":[{\"id\":14047}]},{\"name\":\"L100\",\"items\":[{\"id\":14047}]},{\"name\":\"L101\",\"items\":[{\"id\":14047}]}]}",
+      "expect": {
+        "ok": false,
+        "reason": "too_many_lists"
+      }
+    },
+    {
+      "name": "wrong format is refused",
+      "why": "Plan refuses a document whose format is not agio-lists.",
+      "text": "{\"format\": \"agio-skin\", \"version\": 1, \"lists\": []}",
+      "expect": {
+        "ok": false,
+        "reason": "not_agio_lists"
+      }
+    },
+    {
+      "name": "wrong version is refused",
+      "why": "Plan refuses any version other than 1.",
+      "text": "{\"format\": \"agio-lists\", \"version\": 2, \"lists\": []}",
+      "expect": {
+        "ok": false,
+        "reason": "unsupported_version"
+      }
+    },
+    {
+      "name": "text that is not JSON is refused",
+      "why": "Plan refuses text that does not decode (invalid_json).",
+      "text": "{ not json",
+      "expect": {
+        "ok": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "name": "a document without lists is refused",
+      "why": "Plan refuses a document whose lists are absent (missing_lists).",
+      "text": "{\"format\": \"agio-lists\", \"version\": 1}",
+      "expect": {
+        "ok": false,
+        "reason": "missing_lists"
+      }
+    },
+    {
+      "name": "a document with an empty lists array is refused",
+      "why": "The addon imports nothing from it; the site refuses it with a notice instead of an empty import.",
+      "text": "{\"format\": \"agio-lists\", \"version\": 1, \"lists\": []}",
+      "expect": {
+        "ok": false,
+        "reason": "no_lists"
+      }
+    }
+  ]
+}

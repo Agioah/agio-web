@@ -2,10 +2,12 @@
 // item of an unknown id, and the auction categories with their counts. The catalogue is the items file the index names
 // (see ./live.ts).
 //
-// Exports: catalogue(), liveItem(id), CATS, catOf(item), inLiveCat(item, key), catCounts(rows).
+// Exports: catalogue(), catalogueLoaded(), itemIdByName(name), liveItem(id), CATS, catOf(item), inLiveCat(item, key),
+// catCounts(rows).
 
 import { READY_ITEMS } from "@/data/ready";
 import { ITEMS } from "@/data/sample";
+import { foldName } from "@/scripts/lists/codec";
 import { itemsEntry, live, type LiveItem, type Price } from "./live";
 
 // The catalogue by id: names in both languages, quality, class and subclass, and the icon of its kind.
@@ -45,10 +47,25 @@ export function catalogue(): Map<number, LiveItem> | null {
   return live.catalogue;
 }
 
-/** An item of the public pages. An id with no entry shows its number and a generic icon. */
+/** Whether the catalogue is loaded: until then no name is known. */
+export function catalogueLoaded(): boolean {
+  return catalogue() !== null;
+}
+
+// The ids already reported as missing from the catalogue: each one is logged once.
+const missing = new Set<number>();
+
+/** An item of the public pages. An id with no entry shows its number and a generic icon. An id the loaded catalogue does not
+ * have is logged once (its id only) and the page goes on. */
 export function liveItem(id: number): LiveItem {
+  const cat = catalogue();
+  const known = cat?.get(id);
+  if (known) return known;
+  if (cat && !missing.has(id)) {
+    missing.add(id);
+    console.warn("agio: item id not in the catalogue", id);
+  }
   return (
-    catalogue()?.get(id) ??
     READY_ITEMS.get(id) ??
     ITEMS.find((i) => i.id === id) ?? {
       id,
@@ -60,6 +77,30 @@ export function liveItem(id: number): LiveItem {
       sub: undefined,
     }
   );
+}
+
+// The ids by folded name, in both languages, built once for the loaded catalogue (the first id of a name wins).
+let names: { of: Map<number, LiveItem> | null; ids: Map<string, number> } = {
+  of: null,
+  ids: new Map(),
+};
+
+/** The item id of an exact name (accents and case ignored) in either language, or null when no item has it or the catalogue
+ * is not loaded yet. */
+export function itemIdByName(name: string): number | null {
+  const cat = catalogue();
+  if (!cat) return null;
+  if (names.of !== cat) {
+    const ids = new Map<string, number>();
+    for (const i of cat.values()) {
+      for (const n of [i.es, i.en]) {
+        const key = foldName(n);
+        if (key && !ids.has(key)) ids.set(key, i.id);
+      }
+    }
+    names = { of: cat, ids };
+  }
+  return names.ids.get(foldName(name)) ?? null;
 }
 
 // The auction categories of the public page: the game's item class and subclass numbers (Item.csv), checked against the item
