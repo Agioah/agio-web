@@ -103,5 +103,9 @@
 /es/privacidad
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+# The two 404 pages: English at the root, Spanish under /es. The Spanish one is also fetched by the English page (scripts/not-found).
 /404.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/es/404.html
   Cache-Control: public, max-age=0, must-revalidate, no-transform

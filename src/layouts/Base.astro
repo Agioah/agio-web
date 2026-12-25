@@ -2,7 +2,8 @@
 // The one page frame of agioah.com: the head (title, description, address, language alternates, icons, font preloads and the
 // structured data), the header, the page's main view, the footer and the toast. Each page is built in its language: the
 // title and the description come from the one table (config/meta.ts), and the markup is passed in as `html`.
-// The 404 page is the one exception: it is bilingual, it is not indexed, and it brings its own <main> (the slot).
+// The 404 page is the one exception: it is not indexed, it has no alternates, and it brings its own <main> (the slot), in
+// its language (its texts are NOT_FOUND in config/meta.ts).
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import { META, NOT_FOUND } from "@/config/meta";
@@ -25,8 +26,10 @@ interface Props {
 
 const { page, lang, html = "", noscript = "", schema = [] } = Astro.props;
 const notFound = page === "notFound";
-const [title, description] = notFound ? NOT_FOUND : META[page][lang];
-const path = notFound ? "/404.html" : pathOf(page, lang);
+const [title, description] = notFound
+  ? [NOT_FOUND[lang].title, NOT_FOUND[lang].description]
+  : META[page][lang];
+const path = notFound ? (lang === "es" ? "/es/404.html" : "/404.html") : pathOf(page, lang);
 const url = absolute(path);
 const alternates = notFound ? [] : alternatesOf(page);
 const current = notFound ? "" : page;

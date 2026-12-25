@@ -1,0 +1,7 @@
+/* The 404 page: one centred block; the page column (11-footer.css) keeps the footer at the bottom of the screen. */
+.nf { display: grid; justify-items: center; align-content: center; gap: 16px; text-align: center; }
+.nf-code { margin: 0; font: 800 14px Manrope, Inter, sans-serif; letter-spacing: .12em; color: var(--acc); }
+.nf > p { text-align: center; }
+.nf-actions { justify-content: center; margin-top: 8px; }
+/* While the Spanish page loads, the English page stays hidden (no flash of English), see scripts/not-found/swap.ts. */
+.nf-wait header, .nf-wait main, .nf-wait footer { visibility: hidden; }
