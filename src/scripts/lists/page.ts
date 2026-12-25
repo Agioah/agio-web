@@ -48,7 +48,7 @@ import {
   warnUnsaved,
   type ImportResult,
 } from "./store";
-import { readyDocument, readyGroups, type ReadyList } from "@/data/ready";
+import { readyDocument, type ReadyList } from "@/data/ready";
 
 // The page's own state: the search of the item, the list search, the import box and the list deleted (for the undo).
 let query = "";
@@ -267,7 +267,7 @@ function saveReady(r: ReadyList): void {
     tidy(
       {
         name,
-        groups: readyGroups(r, readyState.variant).map((g) => ({
+        groups: r.groups.map((g) => ({
           name: g.name[currentLang()],
           items: [...new Set(g.items.map((i) => i.id))],
         })),
@@ -296,19 +296,12 @@ export function initLists(): void {
     const d = b.dataset;
     if (d.ready) {
       readyState.sel = d.ready;
-      readyState.variant = "phys";
       redraw();
       $<HTMLElement>(`[data-ready="${d.ready}"]`)?.focus({
         preventScroll: true,
       });
       if (window.innerWidth <= 820)
         $(".rl-box")?.scrollIntoView({ block: "start" });
-    } else if (d.rvariant) {
-      readyState.variant = d.rvariant;
-      redraw();
-      $<HTMLElement>(`[data-rvariant="${d.rvariant}"]`)?.focus({
-        preventScroll: true,
-      });
     } else if (d.list) {
       setCur(Number(d.list));
       readyState.sel = null;
@@ -386,7 +379,7 @@ export function initLists(): void {
       const r = readyOf(readyState.sel);
       if (r)
         void copy(
-          readyDocument(r, currentLang(), readyState.variant),
+          readyDocument(r, currentLang()),
           L(
             "Lista copiada. Pégala en Agio.",
             "List copied. Paste it into Agio.",
