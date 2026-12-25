@@ -49,6 +49,17 @@ It is off until the owner sets it up:
 The workflow does not make new prices: it keeps the ones already online. New prices are published by the owner
 (`mise run data`, then `mise run deploy`) until the website reads them from Cloudflare.
 
+## The files a build needs on GitHub
+
+Cloudflare's bot protection answers GitHub's servers with a challenge on agioah.com and vault.agioah.com, so a workflow
+cannot download the prices and the icon sheets there. The Worker `agio-site-files` (`src/build-files/`) hands over the
+same files: it asks the two Workers through service bindings, only reads, serves only price files and icon sheets, and
+answers 401 without its key. The protection of the site stays as it is.
+
+- `mise run deploy:build-files` publishes it. Its key is the Worker secret `BUILD_FILES_KEY`.
+- The environments `production` and `preview` hold its address (`AGIO_FILES_URL`) and the same key (`AGIO_FILES_KEY`).
+- Without those two variables, as on the owner's machine, the scripts use the public addresses.
+
 ## The previews of the pull requests
 
 `.github/workflows/preview.yml` puts each pull request of a branch of this repository online and comments its address on

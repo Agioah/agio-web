@@ -45,9 +45,12 @@ jobs:
       - name: Install dependencies
         run: mise run install
 
-      # Neither is in git: the prices come from the live website, the icon sheets from the public icon address.
+      # Neither is in git: both come from what is online, through the Worker of src/build-files/.
       - name: Bring the prices and the icon sheets
         run: mise run data:live && mise run check:ready
+        env:
+          AGIO_FILES_URL: ${{ secrets.AGIO_FILES_URL }}
+          AGIO_FILES_KEY: ${{ secrets.AGIO_FILES_KEY }}
 
       - name: Build
         run: mise run build
