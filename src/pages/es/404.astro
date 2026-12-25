@@ -1,0 +1,11 @@
+---
+// The Spanish 404 page (dist/es/404.html): the page for every unknown address under /es (Cloudflare serves the nearest
+// 404.html). It is not indexed and has no alternates. The English one is src/pages/404.astro.
+import Base from "@/layouts/Base.astro";
+import NotFound from "@/components/NotFound.astro";
+import "@/styles/app.css";
+---
+
+<Base page="notFound" lang="es">
+  <NotFound lang="es" />
+</Base>

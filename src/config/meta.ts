@@ -1,5 +1,6 @@
 // The title and description of every page, in each language: the one table the build writes into each page's head. The
-// texts are the ones the pages have always shown. The 404 page is bilingual (one text for both), and so is its noscript line.
+// texts are the ones the pages have always shown. The 404 page has its own texts in each language (NOT_FOUND), and the noscript
+// line of the app pages is bilingual (one line for both languages).
 import type { Lang, PageKey } from "./paths";
 
 /** A page's title and description, in one language. */
@@ -88,11 +89,35 @@ export const META: Readonly<Record<PageKey, Readonly<Record<Lang, Head>>>> = {
   },
 };
 
-/** The 404 page: one text for both languages, and it is never indexed. */
-export const NOT_FOUND: Head = [
-  "Agio: página no encontrada",
-  "Esta página no existe. / This page does not exist.",
-];
+/** The texts of the 404 page, in one language: its title and description (the head) and the block the visitor reads. */
+export interface NotFound {
+  title: string;
+  description: string;
+  heading: string;
+  sentence: string;
+  home: string;
+  lists: string;
+}
+
+/** The 404 page in each language. It is never indexed. */
+export const NOT_FOUND: Readonly<Record<Lang, NotFound>> = {
+  es: {
+    title: "Agio: página no encontrada",
+    description: "Esta dirección no existe o cambió de lugar.",
+    heading: "Página no encontrada",
+    sentence: "Esta dirección no existe o cambió de lugar.",
+    home: "Volver al inicio",
+    lists: "Crear una lista",
+  },
+  en: {
+    title: "Agio: page not found",
+    description: "This address does not exist or has moved.",
+    heading: "Page not found",
+    sentence: "This address does not exist or has moved.",
+    home: "Back to the home page",
+    lists: "Make a list",
+  },
+};
 
 /** The line a visitor without JavaScript sees on the app pages and on the report page. */
 export const NOSCRIPT = {

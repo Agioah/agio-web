@@ -1,8 +1,9 @@
-// Fails when the built site (dist/, from `astro build`) is not what the search engines need. Every page (but the 404 page)
-// has its language, one h1 and a real text in <main>, a title, a description and its own canonical address, the language
-// alternates (es, en, x-default) that point to each other, the Open Graph locales, valid structured data (JSON-LD), internal
-// links in its own language, and an entry in the sitemap with the same alternates. The 404 page is bilingual and not indexed:
-// it needs its language, its title and noindex, and nothing else.
+// Fails when the built site (dist/, from `astro build`) is not what the search engines need. Every page (but the two 404
+// pages) has its language, one h1 and a real text in <main>, a title, a description and its own canonical address, the
+// language alternates (es, en, x-default) that point to each other, the Open Graph locales, valid structured data (JSON-LD),
+// internal links in its own language, and an entry in the sitemap with the same alternates. The 404 pages are not indexed:
+// /404.html is English and /es/404.html is Spanish. Each needs its language, one h1, its title, noindex, internal links in
+// its language, and no alternates and no sitemap entry.
 // Usage: node scripts/checks/seo.mjs [dist folder]   (the default is dist)
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +14,9 @@ const SITE = "https://agioah.com";
 const MIN_WORDS = 50;
 const problems = [];
 const problem = (where, what) => problems.push(`${where}: ${what}`);
+
+/** The two 404 pages: English at the root, Spanish under /es. Not indexed, no alternates, not in the sitemap. */
+const NOT_FOUND_PAGES = new Set(["/404.html", "/es/404.html"]);
 
 /** Every .html file under a folder, as paths with forward slashes, relative to the folder. */
 function htmlFiles(dir, prefix = "") {
@@ -25,7 +29,7 @@ function htmlFiles(dir, prefix = "") {
 
 /** The address of a built file: "index.html" is "/", "en.html" is "/en", "en/listas.html" is "/en/listas". */
 function addressOf(rel) {
-  if (rel === "404.html") return "/404.html";
+  if (rel === "404.html" || rel === "es/404.html") return `/${rel}`;
   const a = `/${rel.replace(/\.html$/, "")}`;
   if (a === "/index") return "/";
   return a.endsWith("/index") ? a.slice(0, -"/index".length) : a;
@@ -120,21 +124,43 @@ const pages = files.map((rel) => {
 });
 const byAddress = new Map(pages.map((p) => [p.address, p]));
 
+/** Internal links: each one is in the page's language and opens a built page. */
+function checkLinks(page, expected) {
+  for (const m of page.html.matchAll(/<a [^>]*>/g)) {
+    const href = attrs(m[0]).href;
+    if (!href || !href.startsWith("/") || href.startsWith("//")) continue;
+    const address = href.split(/[?#]/)[0].replace(/\/$/, "") || "/";
+    if (expected === "en" && (address === "/es" || address.startsWith("/es/")))
+      problem(page.rel, `link ${href} leaves the English page for Spanish`);
+    if (expected === "es" && !(address === "/es" || address.startsWith("/es/")))
+      problem(page.rel, `link ${href} leaves the Spanish page for English`);
+    if (!byAddress.has(address) && !files.includes(fileOf(address)))
+      problem(page.rel, `link ${href} does not open a built page`);
+  }
+}
+
 for (const page of pages) {
   const where = page.rel;
   if (!page.lang) {
     problem(where, "the html element has no lang");
     continue;
   }
-  if (page.address === "/404.html") {
-    if (page.robots !== "noindex")
-      problem(where, "the 404 page is not noindex");
-    continue;
-  }
   const expected =
     page.address === "/es" || page.address.startsWith("/es/") ? "es" : "en";
   if (page.lang !== expected)
     problem(where, `lang is "${page.lang}", its address is ${expected}`);
+  if (NOT_FOUND_PAGES.has(page.address)) {
+    if (page.robots !== "noindex")
+      problem(where, "the 404 page is not noindex");
+    const notFoundH1 = (page.html.match(/<h1[\s>]/g) ?? []).length;
+    if (notFoundH1 !== 1)
+      problem(where, `${notFoundH1} h1 elements, the 404 page needs one`);
+    if (!page.title) problem(where, "no title");
+    if (page.alternates.length)
+      problem(where, "the 404 page has hreflang alternates");
+    checkLinks(page, expected);
+    continue;
+  }
 
   const h1 = (page.html.match(/<h1[\s>]/g) ?? []).length;
   if (h1 !== 1) problem(where, `${h1} h1 elements, one is needed`);
@@ -229,18 +255,7 @@ for (const page of pages) {
     }
   }
 
-  // Internal links: each one is in the page's language and opens a built page.
-  for (const m of page.html.matchAll(/<a [^>]*>/g)) {
-    const href = attrs(m[0]).href;
-    if (!href || !href.startsWith("/") || href.startsWith("//")) continue;
-    const address = href.split(/[?#]/)[0].replace(/\/$/, "") || "/";
-    if (expected === "en" && (address === "/es" || address.startsWith("/es/")))
-      problem(where, `link ${href} leaves the English page for Spanish`);
-    if (expected === "es" && !(address === "/es" || address.startsWith("/es/")))
-      problem(where, `link ${href} leaves the Spanish page for English`);
-    if (!byAddress.has(address) && !files.includes(fileOf(address)))
-      problem(where, `link ${href} does not open a built page`);
-  }
+  checkLinks(page, expected);
 }
 
 // The sitemap: every indexable page, with its alternates, and no entry for a page that is not built.
@@ -259,7 +274,7 @@ const entries = new Map(
     return [loc, alts.join("\n")];
   }),
 );
-const indexable = pages.filter((p) => p.address !== "/404.html");
+const indexable = pages.filter((p) => !NOT_FOUND_PAGES.has(p.address));
 for (const page of indexable) {
   const loc = `${SITE}${page.address}`;
   if (!entries.has(loc)) {
@@ -275,7 +290,7 @@ for (const page of indexable) {
 }
 for (const loc of entries.keys()) {
   const address = loc.slice(SITE.length);
-  if (!byAddress.has(address) || address === "/404.html")
+  if (!byAddress.has(address) || NOT_FOUND_PAGES.has(address))
     problem("sitemap.xml", `${loc} is not a built page`);
 }
 
@@ -285,5 +300,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `seo: ${indexable.length} pages in two languages, the 404 page is noindex, the sitemap lists them all.`,
+  `seo: ${indexable.length} pages in two languages, the two 404 pages are noindex, the sitemap lists the pages only.`,
 );
