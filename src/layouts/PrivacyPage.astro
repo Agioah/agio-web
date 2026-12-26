@@ -47,6 +47,10 @@ const html = renderIn(
         `Tu navegador guarda una cookie de sesión HttpOnly para mantenerla abierta. Puedes cerrar sesión o eliminar tu cuenta en cualquier momento desde <a href="${accountUrl}">Cuenta</a>.`,
         `Your browser keeps an HttpOnly session cookie so you stay signed in. You can sign out or delete your account at any time from <a href="${accountUrl}">Account</a>.`,
       )}</p>
+      <p>${L(
+        "Tu navegador también guarda un dato sin información personal: si tenías sesión iniciada la última vez que lo comprobó.",
+        "Your browser also keeps one value with no personal data: whether you were signed in the last time it checked.",
+      )}</p>
     </div>
     <div class="box">
       <h2>${L(

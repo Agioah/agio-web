@@ -171,7 +171,7 @@
     function (e) {
       var t = e.target;
       if (!(t instanceof Element)) return;
-      if (t.closest("#ac-signout")) {
+      if (t.closest("#ac-signout, [data-sign-out]")) {
         simWrite("guest");
         return;
       }

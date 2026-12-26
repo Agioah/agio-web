@@ -5,7 +5,9 @@ import {
   keepLanguage,
   syncLanguageList,
 } from "@/scripts/app/language";
+import { pathOf, langOf } from "@/config/paths";
 import { L } from "@/scripts/lib/i18n";
+import { markSignedIn } from "@/scripts/header/sign-in";
 import {
   confirmLink,
   deleteAccount,
@@ -16,6 +18,7 @@ import {
   type SignInErrorCode,
 } from "@/scripts/vault/api";
 import { initialAccountState, syncAccountDom } from "./render";
+import { hasPopover, stayOnAccountPage } from "./stay";
 
 const VALID_ERRORS = new Set<SignInErrorCode>([
   "cancelled",
@@ -71,17 +74,39 @@ function readUrlParams(): void {
   }
 }
 
-async function loadAccount(): Promise<void> {
+/** The home page of the visitor's language: where a sign out ends, and where a signed-out visitor goes to sign in. */
+const homeAddress = (): string => pathOf("inicio", langOf(location.pathname));
+
+/**
+ * Checks the account and shows it. The memory of the sign-in is set to the answer. A signed-out visitor with no reason to stay
+ * on this page goes to the home page, where the sign-in panel opens (#signin). The loading state stays until then, so the
+ * signed-out screen does not flash. `accountDeleted` is true right after the account was deleted.
+ */
+async function loadAccount(accountDeleted = false): Promise<void> {
   state.loading = true;
   state.offline = false;
   syncAccountDom(state);
   const res = await getAccount();
-  state.loading = false;
   if (!res.ok) {
+    state.loading = false;
     state.offline = true;
     syncAccountDom(state);
     return;
   }
+  markSignedIn(res.data.signed_in);
+  if (
+    !res.data.signed_in &&
+    !stayOnAccountPage({
+      linkCode: state.linkCode,
+      signInError: state.errorCode !== null,
+      accountDeleted,
+      popovers: hasPopover(),
+    })
+  ) {
+    location.replace(`${homeAddress()}#signin`);
+    return;
+  }
+  state.loading = false;
   state.account = res.data;
   syncAccountDom(state);
 }
@@ -103,10 +128,8 @@ async function onClick(e: Event): Promise<void> {
       syncAccountDom(state);
       return;
     }
-    state.account = null;
-    state.signInOk = false;
-    state.notice = L("Sesión cerrada.", "Signed out.");
-    await loadAccount();
+    markSignedIn(false);
+    location.replace(homeAddress());
     return;
   }
 
@@ -130,8 +153,9 @@ async function onClick(e: Event): Promise<void> {
       syncAccountDom(state);
       return;
     }
+    markSignedIn(false);
     state.notice = L("Cuenta eliminada.", "Account deleted.");
-    await loadAccount();
+    await loadAccount(true);
     return;
   }
 
