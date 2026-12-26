@@ -63,7 +63,7 @@ describe("public/_headers", () => {
   it("only the report and prices pages reach the Vault, and no other address does", () => {
     for (const rule of policies) {
       const csp = rule.headers.get("Content-Security-Policy") ?? "";
-      const reachesVault = csp.includes("https://vault.agioah.com");
+      const reachesVault = csp.split(/[\s;]+/).some((source) => source === "https://vault.agioah.com");
       const page = /(report|prices|precios|account|cuenta)$/.test(rule.address);
       if (reachesVault) expect(page, rule.address).toBe(true);
     }
