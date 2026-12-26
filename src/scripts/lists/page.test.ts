@@ -56,10 +56,10 @@ describe("lists page", () => {
     expect(decoded).toBe(exportList(sample));
   });
 
-  it("renders error/no-price notice cleanly when price loading fails", () => {
+  it("renders error/no-price notice cleanly with a single Retry button when price loading fails", () => {
     live.state = "error";
     const html = renderIn("en", () => renderLists());
     expect(html).toContain("No prices for this server.");
-    expect(html).toContain('data-do="retry"');
+    expect(html.match(/data-do="retry"/g)?.length).toBe(1);
   });
 });

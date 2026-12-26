@@ -122,6 +122,7 @@ describe("readLists with names", () => {
       ],
       skipped: [],
       shortened: 0,
+      qtys: [{}],
     });
   });
 });
@@ -428,5 +429,59 @@ describe("the shared cases (tests/fixtures/agio-lists.json)", () => {
     if (!r.ok) return;
     expect(r.out).toEqual(c.expect.lists);
     expect(r.skipped).toEqual(c.expect.skipped ?? []);
+  });
+});
+
+describe("optional qty in agio-lists v1", () => {
+  it("exports qty right after id only when it is an integer from 2 to 9999", () => {
+    const l = {
+      name: "Raid",
+      groups: [{ name: "Pots", items: [13443, 13444, 13446] }],
+    };
+    expect(exportList(l)).toBe(
+      '{"format":"agio-lists","version":1,"lists":[{"name":"Raid","items":[],"groups":[{"name":"Pots","items":[{"id":13443},{"id":13444},{"id":13446}]}]}]}',
+    );
+    expect(
+      exportList(l, { "13443": 5, "13444": 1, "13446": 10000 }),
+    ).toBe(
+      '{"format":"agio-lists","version":1,"lists":[{"name":"Raid","items":[],"groups":[{"name":"Pots","items":[{"id":13443,"qty":5},{"id":13444},{"id":13446}]}]}]}',
+    );
+  });
+
+  it("keeps valid qty on import, drops invalid qty while keeping the item, and round-trips", () => {
+    const raw = JSON.stringify({
+      format: "agio-lists",
+      version: 1,
+      lists: [
+        {
+          name: "Consumibles",
+          items: [{ id: 13443, qty: 5 }],
+          groups: [
+            {
+              name: "Invalid",
+              items: [
+                { id: 13444, qty: 0 },
+                { id: 13445, qty: 1 },
+                { id: 13446, qty: -2 },
+                { id: 13510, qty: 2.5 },
+                { id: 13511, qty: "5" },
+                { id: 13512, qty: null },
+                { id: 13513, qty: 10000 },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const r = renderIn("es", () =>
+      readLists(raw, knownOnLive, nothing, alwaysLoaded),
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.qtys).toEqual([{ "13443": 5 }]);
+    expect(r.out[0].groups[1].items).toEqual([
+      13444, 13445, 13446, 13510, 13511, 13512, 13513,
+    ]);
+    expect(exportList(r.out[0], r.qtys[0])).toContain('{"id":13443,"qty":5}');
   });
 });

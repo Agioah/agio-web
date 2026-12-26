@@ -1,23 +1,18 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { renderIn } from "@/scripts/lib/i18n";
 import { live } from "@/scripts/data/live";
+import { readyDocument } from "@/data/ready";
 import {
   READY_GROUPS,
-  clearAllReadyOverrides,
   fits,
-  isReadyModified,
   readyBox,
   readyOf,
-  readyQty,
   readyRow,
   readyTotals,
-  restoreReady,
-  setReadyQty,
   shortReadyName,
 } from "./ready";
 
 afterEach(() => {
-  clearAllReadyOverrides();
   live.rows.clear();
   live.house = null;
   live.state = "loading";
@@ -57,26 +52,17 @@ describe("ready lists", () => {
     );
   });
 
-  it("supports in-memory quantity overrides, save/restore detection, and clamping", () => {
+  it("copies ready list JSON with optional qty > 1 for compatibility", () => {
     const healer = readyOf("dungeon_healer")!;
-    const first = healer.groups[0].items[0];
-    const base = first.qty ?? 1;
-    expect(readyQty(healer.key, first)).toBe(base);
-    expect(isReadyModified(healer.key)).toBe(false);
-
-    setReadyQty(healer.key, first.id, base + 3, base);
-    expect(readyQty(healer.key, first)).toBe(base + 3);
-    expect(isReadyModified(healer.key)).toBe(true);
-
-    setReadyQty(healer.key, first.id, 0, base);
-    expect(readyQty(healer.key, first)).toBe(1);
-
-    restoreReady(healer.key);
-    expect(readyQty(healer.key, first)).toBe(base);
-    expect(isReadyModified(healer.key)).toBe(false);
+    const withQty = healer.groups
+      .flatMap((g) => g.items)
+      .find((i) => typeof i.qty === "number" && i.qty > 1);
+    expect(withQty).toBeDefined();
+    const doc = readyDocument(healer, "es");
+    expect(doc).toContain(`"id": ${withQty!.id},\n              "qty": ${withQty!.qty}`);
   });
 
-  it("computes totals and tracks missing prices without breaking the sum", () => {
+  it("computes total of one of each unique item and tracks missing prices", () => {
     const healer = readyOf("dungeon_healer")!;
     const first = healer.groups[0].items[0];
     const house = {
@@ -87,25 +73,26 @@ describe("ready lists", () => {
       file: "us.json",
       hour: 1000,
     };
-    const prices = new Map([[first.id, { min: 1000, mkt: 1000, listings: 5, sales: 1, asOf: 1000 }]]);
+    const prices = new Map([
+      [first.id, { min: 1000, mkt: 1000, listings: 5, sales: 1, asOf: 1000 }],
+    ]);
     live.house = house;
     live.state = "ok";
     live.rows.set(house.key, prices);
 
     const t1 = readyTotals(healer);
-    expect(t1.total).toBe(1000 * readyQty(healer.key, first));
+    expect(t1.total).toBe(1000);
     expect(t1.missing).toBeGreaterThan(0);
-
-    setReadyQty(healer.key, first.id, 10, first.qty ?? 1);
-    const t2 = readyTotals(healer);
-    expect(t2.total).toBe(10000);
 
     const html = renderIn("es", () => readyBox(healer));
     expect(html).toContain('aria-live="polite"');
-    expect(html).toContain("Sin precio");
-    expect(html).toContain("Restaurar");
+    expect(html).toContain("Total, uno de cada uno");
+    expect(html).toContain("sin precio");
     expect(html).toContain("Guardar en mis listas");
-    expect(html).toContain("Las cantidades son para calcular el total. En Agio entran los objetos.");
+    expect(html).not.toContain("data-rqty");
+    expect(html).not.toContain("Restaurar");
+    expect(html).not.toContain("Las cantidades son para calcular el total");
+    expect(html).not.toContain("<thead");
   });
 
   it("uses catalogue item data so ready list items render their real icon when loaded", () => {

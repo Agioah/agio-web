@@ -14,16 +14,23 @@ export function esc(s: unknown): string {
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Shows a short message in the #toast element for 3.2 seconds. */
+/** Shows a short message in the #toast element (and the Lists page footer slot, if present) for 3.2 seconds. */
 export function toast(text: string): void {
   const t = $("#toast");
-  if (!t) return;
-  t.textContent = text;
-  t.classList.add("on");
+  const lw = $("[data-lw-toast]");
+  if (!t && !lw) return;
+  for (const el of [t, lw]) {
+    if (!el) continue;
+    el.textContent = text;
+    el.classList.add("on");
+  }
   clearTimeout(toastTimer);
   // A long message stays longer, so there is time to read it (60 ms a letter, 12 s at most).
   const ms = Math.min(12000, Math.max(3200, text.length * 60));
-  toastTimer = setTimeout(() => t.classList.remove("on"), ms);
+  toastTimer = setTimeout(() => {
+    $("#toast")?.classList.remove("on");
+    $("[data-lw-toast]")?.classList.remove("on");
+  }, ms);
 }
 
 /** Copies the text to the clipboard and shows `done`; when the browser refuses, shows how to copy by hand. */

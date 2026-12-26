@@ -22,10 +22,10 @@ interface Drag {
 
 let drag: Drag | null = null;
 
-// The group rows under the pointer are marked while an item is carried over them.
+// The group containers under the pointer are marked while an item is carried over them.
 const mark = (at: string | null): void => {
   document
-    .querySelectorAll<HTMLElement>("tr[data-at]")
+    .querySelectorAll<HTMLElement>(".lw-grp[data-at]")
     .forEach((x) =>
       x.classList.toggle("drop", at !== null && x.dataset.at === at),
     );
@@ -33,6 +33,8 @@ const mark = (at: string | null): void => {
 
 const lift = (): void => {
   if (!drag) return;
+  window.getSelection()?.removeAllRanges();
+  document.body.classList.add("lw-dragging");
   const ghost = document.createElement("div");
   ghost.className = "ghost";
   ghost.innerHTML = item(liveItem(drag.id));
@@ -48,7 +50,7 @@ const follow = (): void => {
   const at =
     document
       .elementFromPoint(drag.x, drag.y)
-      ?.closest<HTMLElement>("tr[data-at]")?.dataset.at ?? null;
+      ?.closest<HTMLElement>("[data-at]")?.dataset.at ?? null;
   drag.at = at === drag.row.dataset.at ? null : at;
   mark(drag.at);
 };
@@ -58,6 +60,7 @@ const letGo = (put: boolean): void => {
   const { id, at, ghost, row, timer } = drag;
   drag = null;
   clearTimeout(timer);
+  document.body.classList.remove("lw-dragging");
   ghost?.remove();
   row.classList.remove("held");
   mark(null);
@@ -75,7 +78,7 @@ export function initDrag(): void {
     const target = e.target instanceof Element ? e.target : null;
     const row =
       e.button === 0 && target && !target.closest("button, input")
-        ? target.closest<HTMLElement>("tr[data-item]")
+        ? target.closest<HTMLElement>(".lw-row[data-item]")
         : null;
     if (!row || drag) return;
     drag = {

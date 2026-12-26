@@ -48,6 +48,7 @@ export type ImportResult =
       skipped: string[];
       shortened: number;
       saved: boolean;
+      qtys: Record<string, number>[];
     }
   | {
       ok: false;
@@ -159,5 +160,6 @@ export function importLists(raw: string): ImportResult {
     skipped: r.skipped,
     shortened: r.shortened,
     saved: save(),
+    qtys: r.qtys,
   };
 }
