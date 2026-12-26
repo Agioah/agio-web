@@ -66,7 +66,7 @@ export function problemsOf(lang, texts, wanted) {
       bad(en, `HTML tags differ: expected ${tagsEn.join(" ") || "none"}, found ${tagsText.join(" ") || "none"}`);
 
     // No straight double quote outside a tag (use « » or “ ”).
-    if (text.replace(TAG, "").includes('"'))
+    if (text.split(TAG).some((part) => part.includes('"')))
       bad(en, 'straight double quote (") outside a tag');
 
     // No < > & beyond what the English text has.
