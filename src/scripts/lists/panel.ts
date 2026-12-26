@@ -9,7 +9,7 @@ import { redraw } from "@/scripts/app/redraw";
 import { pageHref } from "@/scripts/app/view";
 import { auction } from "@/scripts/auction/state";
 import { $, esc, toast } from "@/scripts/lib/dom";
-import { L, currentLang } from "@/scripts/lib/i18n";
+import { L, nameIn } from "@/scripts/lib/i18n";
 import { item } from "@/scripts/lib/icons";
 import { store } from "@/scripts/lib/store";
 import { cash, type LiveItem, type Price } from "@/scripts/data/live";
@@ -134,7 +134,7 @@ export function toggleList(id: number, from: "ladd" | "tolist"): void {
 export function lpAdd(id: number, i: LiveItem): string {
   const l = (lists[cur] as List | undefined) ?? null;
   const inL = Boolean(l && has(l, id));
-  const nm = esc(i[currentLang()]);
+  const nm = esc(nameIn(i));
   const ln = esc(l?.name ?? "");
   const label = !l
     ? L(`Agregar «${nm}» a una lista`, `Add “${nm}” to a list`)
@@ -156,14 +156,13 @@ function newListForm(
   ps: PanelState,
 ): string {
   if (!form) return "";
-  const pn = pend ? esc(pend[currentLang()]) : "";
+  const pn = pend ? esc(nameIn(pend)) : "";
   return `<form class="lp-form" id="lpForm"><label>${L("Nombre de la lista", "List name")}<input id="lpName" maxlength="${NAME_MAX}" value="${esc(ps.name ?? listDefault())}" autocomplete="off"></label>${pend ? `<p class="note">${L(`Se agregará «${pn}» al crearla.`, `“${pn}” will be added when it is created.`)}</p>` : ""}<div class="row"><button class="main" type="submit">${L("Crear lista", "Create list")}</button>${lists.length ? `<button type="button" data-lpcancel="cancel">${L("Cancelar", "Cancel")}</button>` : ""}</div></form>`;
 }
 
 /** The panel: the open list's items by group (as the Lists page shows them), its total, and the list choice with the new-list form. */
 export function lpPanel(): string {
   const ps = panelState();
-  const lang = currentLang();
   const l = (lists[cur] as List | undefined) ?? null;
   const form = lpForm();
   const side = ps.side;
@@ -190,7 +189,7 @@ export function lpPanel(): string {
             .map((id) => {
               const i = liveItem(id);
               const p = priceOf(id);
-              const nm = esc(i[lang]);
+              const nm = esc(nameIn(i));
               if (p?.min != null) sum += p.min;
               else missing++;
               return `<tr data-item="${id}" data-at="${n}" data-lrow="${id}"${ps.flash === id ? ' class="lp-flash"' : ""}><td class="lp-grip" title="${L("Arrastra para cambiar de grupo", "Drag to change group")}" aria-hidden="true">${lpIcon("M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01", "lp-i lp-dots")}</td><td><button type="button" class="lp-pick" data-lpick="${id}" aria-pressed="${id === auction.picked}">${item(i)}</button></td><td>${settled(cash(p?.min))}</td><td><button type="button" class="quiet lp-x" data-lpdel="${id}" aria-label="${L("Quitar", "Remove")} ${nm}">×</button></td></tr>`;

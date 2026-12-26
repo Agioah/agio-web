@@ -3,7 +3,7 @@
 // Exports: ALL (the skins of the data file), isBuiltIn(s), heroSkin(), setHeroSkin(id), heroSkinOf(), NAVS, NavPos,
 // NavIcon, isNavPos(v), navPos(), setNavPos(v), navItems(), navIcon(k), menuRow(), wnd(s), dots(list, on), minOf(i).
 import { esc } from "@/scripts/lib/dom";
-import { currentLang, L } from "@/scripts/lib/i18n";
+import { L, nameIn } from "@/scripts/lib/i18n";
 import { store } from "@/scripts/lib/store";
 import { S, money } from "@/scripts/lib/money";
 import type { Item } from "@/scripts/lib/types";
@@ -106,10 +106,9 @@ export const minOf = (i: Item): number => i.min ?? 0;
 
 /** The sample window of a skin: its chrome, its menu, a small chart and the offers. */
 export function wnd(s: Skin): string {
-  const lang = currentLang();
   const pos = navPos();
   const rows = [0, 2, 5, 6, 9]
-    .map((n, i) => `<div class="ln${i ? "" : " on"}"><span>${esc(ITEMS[n][lang])}</span><span>${money(minOf(ITEMS[n]))}</span></div>`)
+    .map((n, i) => `<div class="ln${i ? "" : " on"}"><span>${esc(nameIn(ITEMS[n]))}</span><span>${money(minOf(ITEMS[n]))}</span></div>`)
     .join("");
   const offers = [[85, 98], [91, 105], [97, 112], [104, 120]]
     .map(([p, c], i) => `<div class="ln"><span class="${p < 100 ? "g" : "d"}">${p}%</span><span>${20 * (i + 1)}</span><span>${money(c * S)}</span><span class="bt">${L("Comprar", "Buy")}</span></div>`)
@@ -118,7 +117,7 @@ export function wnd(s: Skin): string {
     `<nav class="wnav ${at}" aria-hidden="true">${navItems()
       .map(([ic, name, short], i) => `<span class="${i ? "" : "on"}">${at === "tabs" ? "" : navIcon(ic)}${at === "rail" ? short : name}</span>`)
       .join("")}</nav>`;
-  return `<div class="wnd" data-shape="${s.shape}" data-menu="${pos}" data-css="${vars(s)}"><b><i class="lg">A</i>${L("Casa de subastas", "Auction House")}</b><div class="wbody">${pos === "tabs" ? "" : nav(pos)}<div class="wmain"><div class="in"><div class="pn">${rows}</div><div class="pn"><div class="ln"><b>${esc(ITEMS[0][lang])}</b><span class="d">${L("7 días", "7 days")}</span></div><svg class="wchart" viewBox="0 0 300 74" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9 V74 H0 Z" fill="var(--a)" opacity=".12"/><path d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9" fill="none" stroke="var(--a)" stroke-width="2"/><path d="M0 52 40 46 80 58 120 49 160 61 200 50 250 64 300 57" fill="none" stroke="var(--g)" stroke-width="2"/></svg>${offers}</div></div>${pos === "tabs" ? nav("tabs") : ""}</div></div></div>`;
+  return `<div class="wnd" data-shape="${s.shape}" data-menu="${pos}" data-css="${vars(s)}"><b><i class="lg">A</i>${L("Casa de subastas", "Auction House")}</b><div class="wbody">${pos === "tabs" ? "" : nav(pos)}<div class="wmain"><div class="in"><div class="pn">${rows}</div><div class="pn"><div class="ln"><b>${esc(nameIn(ITEMS[0]))}</b><span class="d">${L("7 días", "7 days")}</span></div><svg class="wchart" viewBox="0 0 300 74" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9 V74 H0 Z" fill="var(--a)" opacity=".12"/><path d="M0 24 40 18 80 27 120 15 160 21 200 12 250 20 300 9" fill="none" stroke="var(--a)" stroke-width="2"/><path d="M0 52 40 46 80 58 120 49 160 61 200 50 250 64 300 57" fill="none" stroke="var(--g)" stroke-width="2"/></svg>${offers}</div></div>${pos === "tabs" ? nav("tabs") : ""}</div></div></div>`;
 }
 
 /** The row of dots of the skins: each one is a button that chooses its skin in the hero. */

@@ -1,22 +1,36 @@
-// Fails when the built site (dist/, from `astro build`) is not what the search engines need. Every page (but the two 404
-// pages) has its language, one h1 and a real text in <main>, a title, a description and its own canonical address, the
-// language alternates (es, en, x-default) that point to each other, the Open Graph locales, valid structured data (JSON-LD),
-// internal links in its own language, and an entry in the sitemap with the same alternates. The 404 pages are not indexed:
-// /404.html is English and /es/404.html is Spanish. Each needs its language, one h1, its title, noindex, internal links in
-// its language, and no alternates and no sitemap entry.
+// Fails when the built site (dist/, from `astro build`) is not what the search engines need. Every page (but the 404 pages)
+// is one of the site's pages in one of its languages (src/config/paths.ts): the html lang is the language's tag, one h1 and a
+// real text in <main> (its words counted with Intl.Segmenter in that language), a title, a description and its own canonical
+// address. Each page has the language alternates of all the languages plus x-default (English), and every alternate points
+// back to it. Its Open Graph locale is its own, and each other language is one og:locale:alternate. Its structured data (JSON-LD)
+// is valid, its internal links are in its own language, and it has one entry in the sitemap with the same alternates.
+// Each language has its 404 page: English at /404.html, the others at /<code>/404.html (/es/404.html, /de/404.html...). The 404
+// pages are not indexed: each needs its language, one h1, its title, noindex, internal links in its language, and no alternates
+// and no sitemap entry.
 // Usage: node scripts/checks/seo.mjs [dist folder]   (the default is dist)
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import {
+  LANGS,
+  LANGUAGE,
+  langOf,
+  pageOf,
+  pathOf,
+} from "../../src/config/paths.ts";
 
 const DIST = process.argv[2] ?? "dist";
 const SITE = "https://agioah.com";
-// A page's main text has at least this many words. The shortest page (the report) has about 75.
-const MIN_WORDS = 50;
+// A page's main text has at least this many words, counted in its language (Intl.Segmenter, granularity "word"). The shortest
+// page (the report) has about 75 English words. Chinese and Korean have fewer words for the same text, so their minimum is lower.
+// PROVISIONAL: these minimums are set before the first real build; check them against the shortest page of each language.
+const MIN_WORDS = { default: 50, ko: 30, "zh-CN": 20, "zh-TW": 20 };
 const problems = [];
 const problem = (where, what) => problems.push(`${where}: ${what}`);
 
-/** The two 404 pages: English at the root, Spanish under /es. Not indexed, no alternates, not in the sitemap. */
-const NOT_FOUND_PAGES = new Set(["/404.html", "/es/404.html"]);
+/** The 404 page of each language: English at the root, the others under their code. Not indexed, no alternates, not in the sitemap. */
+const NOT_FOUND_PAGES = new Set(
+  LANGS.map((lang) => (lang === "en" ? "/404.html" : `/${lang}/404.html`)),
+);
 
 /** Every .html file under a folder, as paths with forward slashes, relative to the folder. */
 function htmlFiles(dir, prefix = "") {
@@ -27,9 +41,9 @@ function htmlFiles(dir, prefix = "") {
   });
 }
 
-/** The address of a built file: "index.html" is "/", "en.html" is "/en", "en/listas.html" is "/en/listas". */
+/** The address of a built file: "index.html" is "/", "de.html" is "/de", "de/lists.html" is "/de/lists", "de/404.html" is "/de/404.html". */
 function addressOf(rel) {
-  if (rel === "404.html" || rel === "es/404.html") return `/${rel}`;
+  if (/(^|\/)404\.html$/.test(rel)) return `/${rel}`;
   const a = `/${rel.replace(/\.html$/, "")}`;
   if (a === "/index") return "/";
   return a.endsWith("/index") ? a.slice(0, -"/index".length) : a;
@@ -39,31 +53,14 @@ function addressOf(rel) {
 const fileOf = (address) =>
   address === "/" ? "index.html" : `${address.slice(1)}.html`;
 
-/** The Spanish address of a page, and its English one: "/es/listas" is "/lists" in English, "/es/precios" is "/prices", "/es" is "/". */
-const TRANSLATED_TO_ES = {
-  "/lists": "/es/listas",
-  "/auction": "/es/subasta",
-  "/prices": "/es/precios",
-  "/account": "/es/cuenta",
-  "/privacy": "/es/privacidad",
-};
-const TRANSLATED_TO_EN = {
-  "/es/listas": "/lists",
-  "/es/subasta": "/auction",
-  "/es/precios": "/prices",
-  "/es/cuenta": "/account",
-  "/es/privacidad": "/privacy",
-};
-function pairOf(address, lang) {
-  if (lang === "es") {
-    const en =
-      TRANSLATED_TO_EN[address] ?? (address === "/es" ? "/" : address.slice(3));
-    return { es: address, en };
-  }
-  const es =
-    TRANSLATED_TO_ES[address] ?? (address === "/" ? "/es" : `/es${address}`);
-  return { es, en: address };
-}
+/** The words of a text in a language: what Intl.Segmenter counts as word-like, so Chinese (no spaces) is counted too. */
+const wordsIn = (text, tag) =>
+  [...new Intl.Segmenter(tag, { granularity: "word" }).segment(text)].filter(
+    (part) => part.isWordLike,
+  ).length;
+
+/** The minimum words of a page of a language. */
+const minWordsOf = (lang) => MIN_WORDS[LANGUAGE[lang].tag] ?? MIN_WORDS.default;
 
 /** The attributes of one tag, by name. */
 function attrs(tag) {
@@ -114,9 +111,9 @@ const pages = files.map((rel) => {
       .map((a) => ({ hreflang: a.hreflang, href: a.href })),
     ogLocale: attrs(/<meta property="og:locale"[^>]*>/.exec(head)?.[0] ?? "")
       .content,
-    ogAlternate: attrs(
-      /<meta property="og:locale:alternate"[^>]*>/.exec(head)?.[0] ?? "",
-    ).content,
+    ogAlternates: [
+      ...head.matchAll(/<meta property="og:locale:alternate"[^>]*>/g),
+    ].map((m) => attrs(m[0]).content),
     robots: /<meta name="robots"[^>]*>/.test(head)
       ? attrs(/<meta name="robots"[^>]*>/.exec(head)[0]).content
       : undefined,
@@ -125,15 +122,13 @@ const pages = files.map((rel) => {
 const byAddress = new Map(pages.map((p) => [p.address, p]));
 
 /** Internal links: each one is in the page's language and opens a built page. */
-function checkLinks(page, expected) {
+function checkLinks(page, lang) {
   for (const m of page.html.matchAll(/<a [^>]*>/g)) {
     const href = attrs(m[0]).href;
     if (!href || !href.startsWith("/") || href.startsWith("//")) continue;
     const address = href.split(/[?#]/)[0].replace(/\/$/, "") || "/";
-    if (expected === "en" && (address === "/es" || address.startsWith("/es/")))
-      problem(page.rel, `link ${href} leaves the English page for Spanish`);
-    if (expected === "es" && !(address === "/es" || address.startsWith("/es/")))
-      problem(page.rel, `link ${href} leaves the Spanish page for English`);
+    if (langOf(address) !== lang)
+      problem(page.rel, `link ${href} leaves the ${lang} page for another language`);
     if (!byAddress.has(address) && !files.includes(fileOf(address)))
       problem(page.rel, `link ${href} does not open a built page`);
   }
@@ -145,11 +140,12 @@ for (const page of pages) {
     problem(where, "the html element has no lang");
     continue;
   }
-  const expected =
-    page.address === "/es" || page.address.startsWith("/es/") ? "es" : "en";
-  if (page.lang !== expected)
-    problem(where, `lang is "${page.lang}", its address is ${expected}`);
+
+  // The 404 pages: one per language, not indexed, no alternates.
   if (NOT_FOUND_PAGES.has(page.address)) {
+    const lang = langOf(page.address);
+    if (page.lang !== LANGUAGE[lang].tag)
+      problem(where, `lang is "${page.lang}", its language is ${LANGUAGE[lang].tag}`);
     if (page.robots !== "noindex")
       problem(where, "the 404 page is not noindex");
     const notFoundH1 = (page.html.match(/<h1[\s>]/g) ?? []).length;
@@ -158,30 +154,40 @@ for (const page of pages) {
     if (!page.title) problem(where, "no title");
     if (page.alternates.length)
       problem(where, "the 404 page has hreflang alternates");
-    checkLinks(page, expected);
+    checkLinks(page, lang);
     continue;
   }
+
+  // The page is one of the site's pages, in its language, at the address the paths give it.
+  const lang = langOf(page.address);
+  const key = pageOf(page.address);
+  if (pathOf(key, lang) !== page.address) {
+    problem(where, `${page.address} is not an address of the site`);
+    continue;
+  }
+  if (page.lang !== LANGUAGE[lang].tag)
+    problem(where, `lang is "${page.lang}", its language is ${LANGUAGE[lang].tag}`);
 
   const h1 = (page.html.match(/<h1[\s>]/g) ?? []).length;
   if (h1 !== 1) problem(where, `${h1} h1 elements, one is needed`);
 
-  const words = textOf(page.html)
-    .split(" ")
-    .filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-  if (words < MIN_WORDS)
-    problem(where, `only ${words} words in main (at least ${MIN_WORDS})`);
+  const words = wordsIn(textOf(page.html), LANGUAGE[lang].tag);
+  if (words < minWordsOf(lang))
+    problem(where, `only ${words} words in main (at least ${minWordsOf(lang)} in ${LANGUAGE[lang].tag})`);
 
   if (!page.title) problem(where, "no title");
   if (!page.description) problem(where, "no description");
 
-  const pair = pairOf(page.address, expected);
   if (page.canonical !== `${SITE}${page.address}`)
     problem(where, `canonical is ${page.canonical}, not its own address`);
 
+  // The alternates: every language and x-default (English). Each one names the page of its language.
   const want = new Map([
-    ["en", `${SITE}${pair.en}`],
-    ["es", `${SITE}${pair.es}`],
-    ["x-default", `${SITE}${pair.en}`],
+    ...LANGS.map((code) => [
+      LANGUAGE[code].tag,
+      `${SITE}${pathOf(key, code)}`,
+    ]),
+    ["x-default", `${SITE}${pathOf(key, "en")}`],
   ]);
   const got = new Map(page.alternates.map((a) => [a.hreflang, a.href]));
   for (const [code, href] of want)
@@ -196,35 +202,31 @@ for (const page of pages) {
       `${page.alternates.length} hreflang links, expected ${want.size}`,
     );
 
-  // Each alternate points to a page that points back to this one.
-  for (const code of ["es", "en"]) {
-    const target = byAddress.get(pair[code]);
+  // Each alternate points to a built page that points back to this one with this page's language.
+  for (const code of LANGS) {
+    if (code === lang) continue;
+    const address = pathOf(key, code);
+    const target = byAddress.get(address);
     if (!target) {
-      problem(
-        where,
-        `hreflang ${code} points to ${pair[code]}, which is not built`,
-      );
+      problem(where, `hreflang ${LANGUAGE[code].tag} points to ${address}, which is not built`);
       continue;
     }
-    const back = target.alternates.find((a) => a.hreflang === expected);
+    const back = target.alternates.find((a) => a.hreflang === LANGUAGE[lang].tag);
     if (!back || back.href !== `${SITE}${page.address}`)
-      problem(
-        where,
-        `${pair[code]} does not link back with hreflang ${expected}`,
-      );
+      problem(where, `${address} does not link back with hreflang ${LANGUAGE[lang].tag}`);
   }
 
-  const locales = { es: "es_ES", en: "en_US" };
-  if (page.ogLocale !== locales[expected])
+  // The Open Graph locales: its own, and one alternate for each other language.
+  if (page.ogLocale !== LANGUAGE[lang].og)
+    problem(where, `og:locale is ${page.ogLocale}, expected ${LANGUAGE[lang].og}`);
+  const wantAlternates = LANGS.filter((code) => code !== lang)
+    .map((code) => LANGUAGE[code].og)
+    .sort();
+  const gotAlternates = [...page.ogAlternates].sort();
+  if (gotAlternates.join(" ") !== wantAlternates.join(" "))
     problem(
       where,
-      `og:locale is ${page.ogLocale}, expected ${locales[expected]}`,
-    );
-  const other = expected === "es" ? "en" : "es";
-  if (page.ogAlternate !== locales[other])
-    problem(
-      where,
-      `og:locale:alternate is ${page.ogAlternate}, expected ${locales[other]}`,
+      `og:locale:alternate is ${gotAlternates.join(" ") || "none"}, expected one for each other language: ${wantAlternates.join(" ")}`,
     );
 
   // Structured data: every JSON-LD block parses and has its context and type; "<" never appears in it.
@@ -233,7 +235,7 @@ for (const page of pages) {
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
     ),
   ].map((m) => m[1]);
-  const isHome = pair.en === "/";
+  const isHome = key === "inicio";
   if (isHome && blocks.length !== 3)
     problem(
       where,
@@ -255,8 +257,16 @@ for (const page of pages) {
     }
   }
 
-  checkLinks(page, expected);
+  checkLinks(page, lang);
 }
+
+// Every language has its home and its 404 page.
+for (const code of LANGS) {
+  if (!byAddress.has(pathOf("inicio", code)))
+    problem(pathOf("inicio", code), `the home of ${LANGUAGE[code].tag} is not built`);
+}
+for (const address of NOT_FOUND_PAGES)
+  if (!byAddress.has(address)) problem(address, "the 404 page is not built");
 
 // The sitemap: every indexable page, with its alternates, and no entry for a page that is not built.
 let sitemap = "";
@@ -300,5 +310,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `seo: ${indexable.length} pages in two languages, the two 404 pages are noindex, the sitemap lists the pages only.`,
+  `seo: ${indexable.length} pages in ${LANGS.length} languages, the ${NOT_FOUND_PAGES.size} 404 pages are noindex, the sitemap lists the pages only.`,
 );

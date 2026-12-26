@@ -7,7 +7,7 @@
 import { redraw } from "@/scripts/app/redraw";
 import { pageHref, pageOf } from "@/scripts/app/view";
 import { $, copy, esc, toast } from "@/scripts/lib/dom";
-import { L, currentLang } from "@/scripts/lib/i18n";
+import { L, baseLang, nameIn } from "@/scripts/lib/i18n";
 import { item } from "@/scripts/lib/icons";
 import { cash, exParts, live, type LiveItem } from "@/scripts/data/live";
 import { catalogue, liveItem } from "@/scripts/data/catalogue";
@@ -189,11 +189,10 @@ export function renderLists(): string {
     readyState.sel = READY[0].key;
   const rl = readyOf(readyState.sel);
   const l = rl ? null : ((lists[cur] as List | undefined) ?? null);
-  const lang = currentLang();
   const line = (id: number, at: number): string => {
     const i = liveItem(id);
     const p = priceOf(id);
-    return `<tr data-item="${id}" data-at="${at}"><td><span class="it">${item(i)}</span></td><td>${settled(cash(p?.min))}</td><td>${settled(pctCell(p))}</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(i[lang])}">×</button></td></tr>`;
+    return `<tr data-item="${id}" data-at="${at}"><td><span class="it">${item(i)}</span></td><td>${settled(cash(p?.min))}</td><td>${settled(pctCell(p))}</td><td><button class="quiet" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${esc(nameIn(i))}">×</button></td></tr>`;
   };
   const hits = query ? searchCatalogue(query).slice(0, 6) : [];
   return `<section class="band tool"><div class="head"><div><h1>${L("Listas de compra", "Buy lists")}</h1><p>${L("Se guardan en este navegador. Precios de la casa que elijas. Si borras los datos del navegador, se pierden: copia cada lista con «Copiar para Agio» como respaldo.", "Saved in this browser. Prices of the house you choose. Clearing the browser's data deletes them: copy each list with “Copy for Agio” as a backup.")}</p>${priceNote()}</div>
@@ -257,7 +256,7 @@ export function importFromHash(): void {
 // The copy of a ready-made list as an own list: its name is made unique, it is selected and saved; the others stay as they are.
 function saveReady(r: ReadyList): void {
   if (refuseIfFull()) return;
-  const base = r.name[currentLang()];
+  const base = L(r.name.es, r.name.en);
   let name = base;
   for (let n = 2; lists.some((x) => x.name === name); n++) {
     const tail = ` (${n})`;
@@ -268,7 +267,7 @@ function saveReady(r: ReadyList): void {
       {
         name,
         groups: r.groups.map((g) => ({
-          name: g.name[currentLang()],
+          name: L(g.name.es, g.name.en),
           items: [...new Set(g.items.map((i) => i.id))],
         })),
       },
@@ -379,7 +378,7 @@ export function initLists(): void {
       const r = readyOf(readyState.sel);
       if (r)
         void copy(
-          readyDocument(r, currentLang()),
+          readyDocument(r, baseLang()),
           L(
             "Lista copiada. Pégala en Agio.",
             "List copied. Paste it into Agio.",

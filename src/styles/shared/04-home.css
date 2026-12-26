@@ -3,7 +3,13 @@
 .hero-copy { grid-area: copy; display: grid; gap: 20px; align-content: start; }
 .hero-set { grid-area: set; display: grid; gap: 20px; align-content: start; }
 .hero-reel { grid-area: reel; min-width: 0; }
-@media (max-width: 820px) { .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "reel" "set"; } }
+/* Phones: the hero's title, text, buttons, colours and menus are centred; the sample window keeps its own alignment. */
+@media (max-width: 820px) {
+  .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "reel" "set"; }
+  .hero-copy { justify-items: center; text-align: center; }
+  .hero-copy .row, .hero-set .dots { justify-content: center; }
+  .hero-set { text-align: center; }
+}
 .hero p { font-size: 18px; }
 .feat { background: var(--shell); display: grid; gap: 28px; }
 /* Home reel: one window at a time, beside its title and one sentence; the picture keeps the window's own size. */

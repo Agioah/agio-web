@@ -1,12 +1,15 @@
 // The title and description of every page, in each language: the one table the build writes into each page's head. The
-// texts are the ones the pages have always shown. The 404 page has its own texts in each language (NOT_FOUND), and the noscript
-// line of the app pages is bilingual (one line for both languages).
-import type { Lang, PageKey } from "./paths";
+// texts are the ones the pages have always shown. The 404 page has its own texts (NOT_FOUND), and so has the
+// line for a visitor without JavaScript (NOSCRIPT). Each is written in Spanish and English; the functions give it in any language.
+//
+// Exports: Head, META, headOf(page, lang), NotFound, NOT_FOUND, notFoundOf(lang), noscriptOf(page, lang), textIn(lang, es, en).
+import { L, renderIn } from "@/scripts/lib/i18n";
+import type { BaseLang, Lang, PageKey } from "./paths";
 
 /** A page's title and description, in one language. */
 export type Head = readonly [title: string, description: string];
 
-export const META: Readonly<Record<PageKey, Readonly<Record<Lang, Head>>>> = {
+export const META: Readonly<Record<PageKey, Readonly<Record<BaseLang, Head>>>> = {
   inicio: {
     es: [
       "Agio: todo tu oro, en un solo addon",
@@ -89,6 +92,16 @@ export const META: Readonly<Record<PageKey, Readonly<Record<Lang, Head>>>> = {
   },
 };
 
+/** A text in a language, from its Spanish and English versions. */
+export const textIn = (lang: Lang, es: string, en: string): string =>
+  renderIn(lang, () => L(es, en));
+
+/** A page's title and description in a language. */
+export function headOf(page: PageKey, lang: Lang): Head {
+  const { es, en } = META[page];
+  return [textIn(lang, es[0], en[0]), textIn(lang, es[1], en[1])];
+}
+
 /** The texts of the 404 page, in one language: its title and description (the head) and the block the visitor reads. */
 export interface NotFound {
   title: string;
@@ -100,7 +113,7 @@ export interface NotFound {
 }
 
 /** The 404 page in each language. It is never indexed. */
-export const NOT_FOUND: Readonly<Record<Lang, NotFound>> = {
+export const NOT_FOUND: Readonly<Record<BaseLang, NotFound>> = {
   es: {
     title: "Agio: página no encontrada",
     description: "Esta dirección no existe o cambió de lugar.",
@@ -119,13 +132,38 @@ export const NOT_FOUND: Readonly<Record<Lang, NotFound>> = {
   },
 };
 
-/** The line a visitor without JavaScript sees on the app pages and on the report page. */
-export const NOSCRIPT = {
-  app: "Agio necesita JavaScript para mostrar esta página. / Agio needs JavaScript to show this page.",
-  precios:
-    "Agio necesita JavaScript para generar el archivo de precios. / Agio needs JavaScript to build the price file.",
-  cuenta:
-    "Agio necesita JavaScript para gestionar tu cuenta. / Agio needs JavaScript to manage your account.",
-  report:
-    "Agio necesita JavaScript para enviar el reporte. / Agio needs JavaScript to send the report.",
+/** The texts of the 404 page in a language. */
+export function notFoundOf(lang: Lang): NotFound {
+  const { es, en } = NOT_FOUND;
+  return {
+    title: textIn(lang, es.title, en.title),
+    description: textIn(lang, es.description, en.description),
+    heading: textIn(lang, es.heading, en.heading),
+    sentence: textIn(lang, es.sentence, en.sentence),
+    home: textIn(lang, es.home, en.home),
+    lists: textIn(lang, es.lists, en.lists),
+  };
+}
+
+const NOSCRIPT = {
+  app: {
+    es: "Agio necesita JavaScript para mostrar esta página.",
+    en: "Agio needs JavaScript to show this page.",
+  },
+  precios: {
+    es: "Agio necesita JavaScript para generar el archivo de precios.",
+    en: "Agio needs JavaScript to build the price file.",
+  },
+  cuenta: {
+    es: "Agio necesita JavaScript para gestionar tu cuenta.",
+    en: "Agio needs JavaScript to manage your account.",
+  },
+  report: {
+    es: "Agio necesita JavaScript para enviar el reporte.",
+    en: "Agio needs JavaScript to send the report.",
+  },
 } as const;
+
+/** The line a visitor without JavaScript sees on a page, in its language. */
+export const noscriptOf = (page: keyof typeof NOSCRIPT, lang: Lang): string =>
+  textIn(lang, NOSCRIPT[page].es, NOSCRIPT[page].en);

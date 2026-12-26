@@ -1,4 +1,4 @@
-// The app's own global listeners: the language list of the header, the height of the sticky header (--top), a shared
+// The app's own global listeners: the language list of the footer, the height of the sticky header (--top), a shared
 // link opened on the lists page, and the retry button of the auction and lists data. Every other key belongs to a feature.
 import { retryData } from "@/scripts/data/live";
 import { $ } from "@/scripts/lib/dom";
@@ -28,7 +28,10 @@ function onHashChange(): void {
 function onChange(e: Event): void {
   const t = e.target;
   if (!(t instanceof HTMLSelectElement) || t.id !== "lang") return;
-  chooseLanguage(t.value, getView());
+  void chooseLanguage(t.value, getView(), () => {
+    setTop();
+    draw(true);
+  });
 }
 
 // The retry button of a failed download: the failed entries are asked for again by the data module.

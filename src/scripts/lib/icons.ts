@@ -4,7 +4,7 @@
 // own, for the sample items; the sample items' icons are in src/data/sample-icons.json (scripts/icons/samples.mjs).
 import sampleIconsJson from "@/data/sample-icons.json";
 import iconSheets from "@/data/icon-sheets.json";
-import { currentLang } from "./i18n";
+import { nameIn } from "./i18n";
 import { esc } from "./dom";
 import type { Item } from "./types";
 
@@ -111,8 +111,7 @@ export function icon(i: Item): string {
 
 /** An icon and the item's name in the current language. */
 export function item(i: Item): string {
-  const lang = currentLang();
-  return `${icon(i)}<span class="q${i.q}n">${esc(i[lang])}</span>`;
+  return `${icon(i)}<span class="q${i.q}n">${esc(nameIn(i))}</span>`;
 }
 
 /** A sheet that failed: its icons are swapped for the generic drawing, with the same frame, and a later redraw asks again. */

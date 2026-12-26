@@ -12,7 +12,8 @@
 
 The website of [Agio](https://agioah.com), an Auction House and accounting addon for World of Warcraft: Forever. It
 shows public price data for the items of the game, lists to copy into the addon, the auction page and the skins of
-the addon. The page is in Spanish and English.
+the addon. The page is in ten languages: English, Spanish and eight translations (German, French, Italian, Portuguese,
+Russian, Korean, Simplified and Traditional Chinese).
 
 The site is made with [Astro](https://astro.build). It builds static files into `dist/`, which Cloudflare serves.
 
@@ -36,16 +37,17 @@ mise run check        # every check that CI runs
 
 ## Where things are
 
-| Folder                            | What it holds                                                                  |
-| --------------------------------- | ------------------------------------------------------------------------------ |
-| `src/pages/`                      | One file per address and language: Spanish at the root, English under `en/`.   |
-| `src/layouts/`, `src/components/` | The page frames, the header and the footer.                                    |
-| `src/scripts/`                    | The code that runs in the browser, one folder per area.                        |
-| `src/styles/`                     | The stylesheets: `shared/` for the whole site, `pages/` for one page.          |
-| `src/data/`, `src/config/`        | Sample data and the settings of the site (addresses, menu, languages, titles). |
-| `public/`                         | Files served as they are: icon, headers, `robots.txt`.                         |
-| `scripts/`                        | Tools that run on a computer: item catalogue, prices, icon sheets and checks.  |
-| `docs/`                           | This page, the deploy notes, the issue triage design and the trademarks.       |
+| Folder                            | What it holds                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| `src/pages/`                      | One file per address: English at the root, Spanish under `es/`, the others under `[lang]/`. |
+| `src/layouts/`, `src/components/` | The page frames, the header and the footer.                                                 |
+| `src/scripts/`                    | The code that runs in the browser, one folder per area.                                     |
+| `src/styles/`                     | The stylesheets: `shared/` for the whole site, `pages/` for one page.                       |
+| `src/texts/`                      | The translations of the eight languages written from English, one JSON per language.        |
+| `src/data/`, `src/config/`        | Sample data and the settings of the site (addresses, menu, languages, titles).              |
+| `public/`                         | Files served as they are: icon, headers, `robots.txt`.                                      |
+| `scripts/`                        | Tools that run on a computer: item catalogue, prices, icon sheets, translations and checks. |
+| `docs/`                           | This page, the deploy notes, the issue triage design and the trademarks.                    |
 
 Commands and rules for coding agents and contributors are in [AGENTS.md](../AGENTS.md). How to contribute is in
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md). Deploy notes are in [deploy.md](deploy.md).

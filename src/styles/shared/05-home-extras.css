@@ -16,7 +16,9 @@
 .ex-res mark { background: none; color: var(--a); font-weight: 700; }
 .ex-res .ic { width: 22px; height: 22px; padding: 3px; border-width: 1.5px; }
 .ex-none { grid-column: 1 / -1; color: var(--d); }
-.ex-lang-line { margin: 0; font-size: 15px; color: var(--t); }
+.ex-lang-line { margin: 0; font-size: 15px; color: var(--t); text-align: center; margin-inline: auto; }
+/* Home sections are centred: their titles, paragraphs and buttons. The sample windows and their captions keep their own alignment. */
+.extras-band > h2, .flow-band > h2 { text-align: center; }
 .ex-sample, .hero .ex-sample { font-size: 13px; }
 .fm { display: grid; gap: 4px; padding: 4px 0; }
 .fm-v { display: flex; align-items: baseline; gap: 0; font: 800 30px Manrope, Inter, sans-serif; color: var(--a); }
@@ -84,11 +86,14 @@
   .ex-res { grid-template-columns: minmax(0, 1fr); }
 }
 .privacy { background: var(--shell); border-top: 1px solid var(--line); }
-.privacy p { color: var(--text); }
+.privacy p { color: var(--text); margin-inline: auto; text-align: center; }
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 4vw, 56px); align-items: start; }
-.split > div { display: grid; gap: 14px; justify-items: start; }
+.split > div { display: grid; gap: 14px; justify-items: center; text-align: center; }
+/* The questions keep their own alignment: the accordion reads from the left. */
+.split details { text-align: left; }
+.split .row { justify-content: center; }
 .sync-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.sync-facts li { display: flex; align-items: center; gap: 10px; color: var(--text); }
+.sync-facts li { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text); }
 .sync-facts svg { width: 20px; height: 20px; flex: none; color: var(--acc); }
 .copper { background: var(--acc); color: var(--on); }
 .copper p { color: #2b1d13; }

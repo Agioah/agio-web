@@ -2,7 +2,7 @@
 // Frame for the Prices for Agio page (/precios and /en/prices).
 import "@/styles/prices.css";
 import Base from "@/layouts/Base.astro";
-import { NOSCRIPT } from "@/config/meta";
+import { noscriptOf } from "@/config/meta";
 import { structuredData } from "@/config/seo";
 import type { Lang } from "@/config/paths";
 import { renderIn } from "@/scripts/lib/i18n";
@@ -17,8 +17,9 @@ const html = renderIn(lang, () => pricesHTML(initialPricesState()));
 const schema = structuredData("precios", lang, []);
 ---
 
-<Base page="precios" lang={lang} html={html} noscript={NOSCRIPT.precios} schema={schema} />
+<Base page="precios" lang={lang} html={html} noscript={noscriptOf("precios", lang)} schema={schema} />
 <script>
   import { start } from "@/scripts/prices/start";
-  start();
+  import { loadTexts } from "@/texts/load";
+  loadTexts().then(start);
 </script>

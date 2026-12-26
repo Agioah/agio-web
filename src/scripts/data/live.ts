@@ -9,7 +9,7 @@
 
 import { redraw } from "@/scripts/app/redraw";
 import { getView } from "@/scripts/app/view";
-import { L, currentLang } from "@/scripts/lib/i18n";
+import { L, currentLang, currentTag } from "@/scripts/lib/i18n";
 import { money } from "@/scripts/lib/money";
 import { store } from "@/scripts/lib/store";
 import type { Item } from "@/scripts/lib/types";
@@ -127,8 +127,8 @@ export const live: {
   shown: null,
 };
 
-/** The locale of the dates and numbers: British English for English, Spanish otherwise. */
-export const locale = (): string => (currentLang() === "en" ? "en-GB" : "es");
+/** The locale of the dates and numbers: British English for English, else the page's language. */
+export const locale = (): string => (currentLang() === "en" ? "en-GB" : currentTag());
 export const hoursAgo = (hour: number): number =>
   Math.max(0, Math.floor(Date.now() / 36e5 - hour));
 export const num = (x: number | null | undefined, d = 1): string =>

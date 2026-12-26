@@ -3,7 +3,7 @@
 // Exports: ReelKey, reelFigs(skin), roll(digits) (the rolling digits, CSS only), itemByName(es), it(es).
 import { esc } from "@/scripts/lib/dom";
 import { G, S, money } from "@/scripts/lib/money";
-import { currentLang } from "@/scripts/lib/i18n";
+import { nameIn } from "@/scripts/lib/i18n";
 import { icon, item } from "@/scripts/lib/icons";
 import type { Item } from "@/scripts/lib/types";
 import { ITEMS } from "@/data/sample";
@@ -165,12 +165,11 @@ const illMail = (s: Skin): string => {
     ["sale", "Seda de araña", 14 * G],
     ["buy", "Cuero rugoso", 2],
   ];
-  const lang = currentLang();
   const total = letters.reduce((t, [kind, , v]) => (kind === "sale" ? t + v : t), 0);
   const rows = letters
     .map(([kind, n, v], i) => {
       const value = kind === "sale" ? money(v) : `${icon(itemByName(n))}<span class="ill-qty">×${v}</span>`;
-      return `<div class="ln"><span class="ill-subj">${tx(kind === "sale" ? "mail.sale" : "mail.buy")}: ${esc(itemByName(n)[lang])}</span><span class="ill-val">${value}</span><span class="ill-got" data-css="--i:${i}">${tx("mail.got")}</span></div>`;
+      return `<div class="ln"><span class="ill-subj">${tx(kind === "sale" ? "mail.sale" : "mail.buy")}: ${esc(nameIn(itemByName(n)))}</span><span class="ill-val">${value}</span><span class="ill-got" data-css="--i:${i}">${tx("mail.got")}</span></div>`;
     })
     .join("");
   const gold = String(Math.floor(total / G));

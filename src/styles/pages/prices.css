@@ -1,5 +1,7 @@
 /* Prices for Agio page: reuses .tool, .head, .box, .hbar and shared tokens. */
-.pr-stack { width: min(100%, 760px); display: grid; gap: 20px; }
+.pr-stack { width: min(100%, 760px); margin-inline: auto; display: grid; gap: 20px; }
+/* The download button and its note are centred in their card. */
+.pr-stack .row { justify-content: center; text-align: center; }
 .pr-stack .box h2 { font-size: clamp(19px, 2vw, 22px); }
 .pr-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .pr-stat { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--shell); }

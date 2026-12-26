@@ -1,18 +1,21 @@
 ---
-// The footer of every public page: the mark, the pages as icons with their name, and one legal line.
+// The footer of every public page: the mark, the pages as icons with their name, the language list (not on the
+// 404 page) and one legal line.
 // It is static (no script): the page's column keeps it at the end of the screen when the content is short (site.css).
 // The links are in the language of the page (config/paths.ts).
 import Mark from "./Mark.astro";
 import { FOOT_ICONS } from "./footer-icons";
-import { FOOTER_MENU } from "@/config/site";
+import { FOOTER_MENU, LANGUAGES } from "@/config/site";
+import { textIn } from "@/config/meta";
 import { pathOf, type Lang, type PageKey } from "@/config/paths";
 
 interface Props {
   current?: PageKey | "";
   lang: Lang;
+  withLanguage?: boolean;
 }
 
-const { current = "", lang } = Astro.props;
+const { current = "", lang, withLanguage = true } = Astro.props;
 ---
 
 <footer class="band foot">
@@ -21,9 +24,18 @@ const { current = "", lang } = Astro.props;
     FOOTER_MENU.map((item) => (
       <a href={pathOf(item.key, lang)} aria-current={item.key === current ? "page" : undefined}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={FOOT_ICONS[item.key]}></svg>
-        <span class="l-es">{item.es}</span><span class="l-en">{item.en}</span>
+        <span>{textIn(lang, item.es, item.en)}</span>
       </a>
     ))
   }</nav>
-  <p><span class="l-es">Proyecto independiente, sin relación con Blizzard Entertainment. Las marcas y los iconos de objetos son de sus dueños.</span><span class="l-en">An independent project, not affiliated with Blizzard Entertainment. Trademarks and item icons belong to their owners.</span></p>
+  {withLanguage && (
+    <span class="lang-pick">
+      <svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.5 2.6 3.6 5.6 3.6 9s-1.1 6.4-3.6 9c-2.5-2.6-3.6-5.6-3.6-9S9.5 5.6 12 3z"/></svg>
+      <select id="lang" aria-label="Idioma / Language" autocomplete="off">
+        {LANGUAGES.map(([id, es, en]) => <option value={id}>{id === "auto" ? textIn(lang, es, en) : en}</option>)}
+      </select>
+      <svg class="lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </span>
+  )}
+  <p>{textIn(lang, "Proyecto independiente, sin relación con Blizzard Entertainment. Las marcas y los iconos de objetos son de sus dueños.", "An independent project, not affiliated with Blizzard Entertainment. Trademarks and item icons belong to their owners.")}</p>
 </footer>

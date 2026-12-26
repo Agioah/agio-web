@@ -1,7 +1,7 @@
 // Markup and targeted DOM sync for the Account page (/cuenta and /en/account).
 // Uses stable containers so runtime updates never replace #view or drop focus on active controls.
 import { $, esc } from "@/scripts/lib/dom";
-import { L, currentLang } from "@/scripts/lib/i18n";
+import { L, baseLang, currentLang, currentTag } from "@/scripts/lib/i18n";
 import { pathOf } from "@/config/paths";
 import {
   authStartUrl,
@@ -76,7 +76,7 @@ function formatDate(iso: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return "—";
-  return d.toLocaleDateString(currentLang() === "en" ? "en-US" : "es-ES", {
+  return d.toLocaleDateString(currentLang() === "en" ? "en-US" : currentTag(), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -85,9 +85,9 @@ function formatDate(iso: string | null): string {
 
 export function accountHTML(_state: AccountViewState): string {
   const lang = currentLang();
-  const returnPath = pathOf("cuenta", lang);
-  const discordUrl = authStartUrl("discord", returnPath, lang);
-  const googleUrl = authStartUrl("google", returnPath, lang);
+  const returnPath = pathOf("cuenta", baseLang());
+  const discordUrl = authStartUrl("discord", returnPath, baseLang());
+  const googleUrl = authStartUrl("google", returnPath, baseLang());
   const privacyUrl = pathOf("privacidad", lang);
 
   return `<section class="band tool ac">
@@ -235,15 +235,14 @@ export function accountHTML(_state: AccountViewState): string {
 
 /** Updates only changed DOM elements on the Account page without replacing #view. */
 export function syncAccountDom(state: AccountViewState): void {
-  const lang = currentLang();
   const returnPath =
-    pathOf("cuenta", lang) +
+    pathOf("cuenta", baseLang()) +
     (state.linkCode ? `?link=${encodeURIComponent(state.linkCode)}` : "");
 
   const discordA = $<HTMLAnchorElement>("#ac-discord-link");
-  if (discordA) discordA.href = authStartUrl("discord", returnPath, lang);
+  if (discordA) discordA.href = authStartUrl("discord", returnPath, baseLang());
   const googleA = $<HTMLAnchorElement>("#ac-google-link");
-  if (googleA) googleA.href = authStartUrl("google", returnPath, lang);
+  if (googleA) googleA.href = authStartUrl("google", returnPath, baseLang());
 
   const okEl = $<HTMLElement>("#ac-signin-ok");
   if (okEl) okEl.hidden = !state.signInOk;

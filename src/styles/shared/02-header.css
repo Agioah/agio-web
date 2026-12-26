@@ -1,11 +1,13 @@
 
-.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px 24px; padding-block: 10px; background: var(--shell); border-bottom: 1px solid var(--line); }
-#lang { width: auto; margin-left: auto; min-height: 40px; padding: 6px 10px; font-size: 14px; }
+/* Three columns with equal sides, so the menu is in the centre of the page and not of the room beside the brand. */
+.top { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px 24px; padding-block: 10px; background: var(--shell); border-bottom: 1px solid var(--line); }
 .brand-mark { width: 36px; height: 36px; flex: none; color: var(--acc); }
 .brand { display: flex; align-items: center; gap: 10px; font: 800 21px Manrope, sans-serif; color: var(--text); text-decoration: none; }
-nav { display: flex; gap: 4px; margin-right: auto; }
+nav { display: flex; gap: 4px; }
 nav a { padding: 10px 12px; min-height: 44px; border-radius: 6px; color: var(--dim); text-decoration: none; font-weight: 500; }
 nav a:hover { color: var(--text); }
 nav a[aria-current] { color: var(--text); background: var(--raised); }
-/* The menu labels follow the page language (html lang); the footer repeats the header's menu. */
-html:not([lang="en"]) .l-en, html[lang="en"] .l-es { display: none; }
+/* The sign-in button: the last thing on the right of the header, marked while the account page is open. */
+.acc { position: relative; justify-self: end; color: var(--text); }
+.acc svg { width: 20px; height: 20px; flex: none; color: var(--acc); }
+.acc[aria-current] { border-color: var(--acc); background: var(--raised); }

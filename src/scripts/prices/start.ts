@@ -219,7 +219,7 @@ export function start(): void {
   document.addEventListener("click", onClick);
   document.addEventListener("change", (e) => {
     if (e.target instanceof HTMLSelectElement && e.target.id === "lang")
-      chooseLanguage(e.target.value, "precios");
+      void chooseLanguage(e.target.value, "precios", () => syncPricesDom(state));
   });
   void loadData();
 }

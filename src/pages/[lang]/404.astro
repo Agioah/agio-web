@@ -1,0 +1,14 @@
+---
+// The 404 page of every translated language (dist/de/404.html...). Cloudflare serves it for the unknown addresses under it.
+import Base from "@/layouts/Base.astro";
+import NotFound from "@/components/NotFound.astro";
+import { extraLanguagePaths } from "@/config/paths";
+import "@/styles/app.css";
+
+export const getStaticPaths = extraLanguagePaths;
+const { lang } = Astro.props;
+---
+
+<Base page="notFound" lang={lang}>
+  <NotFound lang={lang} />
+</Base>
