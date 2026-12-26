@@ -227,14 +227,25 @@ export function isValidHouseFile(v: unknown): v is HouseFile {
   return Array.isArray((v as Record<string, unknown>).rows);
 }
 
-async function fetchJson(url: string): Promise<unknown> {
-  const r = await fetch(url);
+async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
+  const r = signal ? await fetch(url, { signal }) : await fetch(url);
   if (!r.ok) throw new HttpError(r.status);
   return r.json();
 }
 
+const isAbortError = (error: unknown): boolean =>
+  error instanceof DOMException
+    ? error.name === "AbortError"
+    : error instanceof Error && error.name === "AbortError";
+
+const COMPARE_CONCURRENCY = 4;
 const inFlight = new Map<string, Promise<unknown>>();
 const retriedHouses = new Set<string>();
+const bgControllers = new Map<string, AbortController>();
+const bgQueue: { h: House; entry: Entry<HouseFile>; epoch: number; region: string }[] = [];
+let bgTimer: ReturnType<typeof setTimeout> | null = null;
+let bgRunning = 0;
+let regionEpoch = 0;
 let lastCheckAt = 0;
 let checking = false;
 let refreshStarted = false;
@@ -243,6 +254,92 @@ let ageTimer: ReturnType<typeof setInterval> | null = null;
 
 function finishRedraw(): void {
   if (dataViewOpen()) redraw(true);
+}
+
+/** Stops queued and in-flight background house downloads (e.g. comparison fetches when the region changes). */
+export function cancelBackgroundHouses(): void {
+  regionEpoch += 1;
+  if (bgTimer !== null) {
+    clearTimeout(bgTimer);
+    bgTimer = null;
+  }
+  while (bgQueue.length) {
+    const task = bgQueue.pop();
+    if (task && task.entry.state === "loading") {
+      live.cache.delete(`house:${task.h.key}`);
+    }
+  }
+  for (const [key, ctrl] of bgControllers) {
+    ctrl.abort();
+    const cached = live.cache.get(key);
+    if (cached && cached.state === "loading") live.cache.delete(key);
+  }
+  bgControllers.clear();
+}
+
+function scheduleHouseQueue(): void {
+  if (bgTimer !== null) return;
+  bgTimer = setTimeout(() => {
+    bgTimer = null;
+    drainHouseQueue();
+  }, 0);
+}
+
+function drainHouseQueue(): void {
+  while (bgRunning < COMPARE_CONCURRENCY && bgQueue.length) {
+    const task = bgQueue.shift();
+    if (!task) break;
+    const key = `house:${task.h.key}`;
+    if (
+      task.epoch !== regionEpoch ||
+      (live.house && task.region !== live.house.region)
+    ) {
+      if (task.entry.state === "loading") live.cache.delete(key);
+      continue;
+    }
+    const ctrl = new AbortController();
+    bgControllers.set(key, ctrl);
+    bgRunning += 1;
+    loadHouseFile(task.h, ctrl.signal)
+      .then(
+        ({ value, fromFallback }) => {
+          if (task.epoch !== regionEpoch || ctrl.signal.aborted) {
+            if (task.entry.state === "loading") live.cache.delete(key);
+            return;
+          }
+          if (fromFallback && (!live.house || live.house.region === task.h.region)) {
+            live.source = "data";
+            live.cache.set("index", { state: "ok", value: fromFallback, error: null });
+            live.rows.delete(task.h.key);
+          }
+          task.entry.value = value;
+          task.entry.state = "ok";
+          if (!live.house || live.house.region === task.h.region) finishRedraw();
+        },
+        (error: unknown) => {
+          if (
+            task.epoch !== regionEpoch ||
+            ctrl.signal.aborted ||
+            isAbortError(error)
+          ) {
+            if (task.entry.state === "loading") live.cache.delete(key);
+            return;
+          }
+          task.entry.error = error;
+          task.entry.state = "error";
+          console.error("agio: price data failed", {
+            file: task.h.file,
+            message: reasonOf(error),
+          });
+          if (!live.house || live.house.region === task.h.region) finishRedraw();
+        },
+      )
+      .finally(() => {
+        bgControllers.delete(key);
+        bgRunning = Math.max(0, bgRunning - 1);
+        drainHouseQueue();
+      });
+  }
 }
 
 // Loads /data/index.json once (shared by itemsEntry and any /live/ fallback).
@@ -361,7 +458,10 @@ export function itemsEntry(): Entry<ItemsFile> {
     : { state: entry.state, value: null, error: entry.error };
 }
 
-async function fetchFallbackHouse(h: House): Promise<{ index: IndexFile; file: HouseFile }> {
+async function fetchFallbackHouse(
+  h: House,
+  signal?: AbortSignal,
+): Promise<{ index: IndexFile; file: HouseFile }> {
   const dataIx = await loadDataIndex().promise;
   if (!isValidIndex(dataIx))
     throw new Error("Empty or malformed fallback index");
@@ -369,34 +469,41 @@ async function fetchFallbackHouse(h: House): Promise<{ index: IndexFile; file: H
     dataIx.houses.find((x) => x.key === h.key) ??
     houseOptions(dataIx, { region: h.region, type: h.type, faction: h.faction }).house;
   if (!target) throw new Error(`House ${h.key} missing from fallback index`);
-  const file = await fetchJson(`/data/${target.file}`);
+  const file = await fetchJson(`/data/${target.file}`, signal);
   if (!isValidHouseFile(file)) throw new Error("Malformed fallback house file");
   return { index: dataIx, file };
 }
 
-async function loadHouseFile(h: House): Promise<{ value: HouseFile; fromFallback?: IndexFile }> {
+async function loadHouseFile(
+  h: House,
+  signal?: AbortSignal,
+): Promise<{ value: HouseFile; fromFallback?: IndexFile }> {
   if (live.source === "data") {
-    const value = await fetchJson(`/data/${h.file}`);
+    const value = await fetchJson(`/data/${h.file}`, signal);
     if (!isValidHouseFile(value)) throw new Error("Malformed house file");
     return { value };
   }
   try {
-    const value = await fetchJson(`/live/${h.file}`);
+    const value = await fetchJson(`/live/${h.file}`, signal);
     if (!isValidHouseFile(value)) throw new Error("Malformed live house file");
     return { value };
   } catch (error: unknown) {
+    if (isAbortError(error) || signal?.aborted) throw error;
     if (error instanceof HttpError && error.status === 404 && !retriedHouses.has(h.key)) {
       retriedHouses.add(h.key);
       try {
-        const fresh = await fetchJson("/live/index.json");
+        const fresh = await fetchJson("/live/index.json", signal);
         if (!isValidIndex(fresh)) throw new Error("Empty or malformed live index");
         const updated = fresh.houses.find((x) => x.key === h.key);
         if (!updated) throw new Error(`House ${h.key} missing from reloaded live index`);
-        live.cache.set("index", { state: "ok", value: fresh, error: null });
-        const retried = await fetchJson(`/live/${updated.file}`);
+        if (!live.house || live.house.region === h.region) {
+          live.cache.set("index", { state: "ok", value: fresh, error: null });
+        }
+        const retried = await fetchJson(`/live/${updated.file}`, signal);
         if (!isValidHouseFile(retried)) throw new Error("Malformed retried live house file");
         return { value: retried };
       } catch (retryError: unknown) {
+        if (isAbortError(retryError) || signal?.aborted) throw retryError;
         console.warn("agio: live house retry failed, falling back to /data/", {
           house: h.key,
           reason: reasonOf(retryError),
@@ -408,41 +515,61 @@ async function loadHouseFile(h: House): Promise<{ value: HouseFile; fromFallback
         reason: reasonOf(error),
       });
     }
-    const { index, file } = await fetchFallbackHouse(h);
+    const { index, file } = await fetchFallbackHouse(h, signal);
     return { value: file, fromFallback: index };
   }
 }
 
-/** Price file for one house: /live/ when live index is active (with 404 reload-once and /data/ fallback), else /data/. */
-export function houseEntry(h: House): Entry<HouseFile> {
+/** Price file for one house: active houses load at once; other houses of the active region queue after draw (max 4). */
+export function houseEntry(
+  h: House,
+  opts?: { priority?: boolean },
+): Entry<HouseFile> {
   if (typeof document === "undefined")
     return { state: "loading", value: null, error: null };
   const key = `house:${h.key}`;
   const known = live.cache.get(key);
   if (known) return known as Entry<HouseFile>;
+
+  const isActive =
+    opts?.priority === true || live.house === null || live.house.key === h.key;
+
+  if (!isActive && live.house && h.region !== live.house.region) {
+    return { state: "loading", value: null, error: null };
+  }
+
   const e: Entry<HouseFile> = { state: "loading", value: null, error: null };
   live.cache.set(key, e);
-  loadHouseFile(h)
-    .then(
-      ({ value, fromFallback }) => {
-        if (fromFallback) {
-          live.source = "data";
-          live.cache.set("index", { state: "ok", value: fromFallback, error: null });
-          live.rows.delete(h.key);
-        }
-        e.value = value;
-        e.state = "ok";
-      },
-      (error: unknown) => {
-        e.error = error;
-        e.state = "error";
-        console.error("agio: price data failed", {
-          file: h.file,
-          message: reasonOf(error),
-        });
-      },
-    )
-    .then(finishRedraw);
+
+  if (!isActive) {
+    bgQueue.push({ h, entry: e, epoch: regionEpoch, region: h.region });
+    scheduleHouseQueue();
+    return e;
+  }
+
+  loadHouseFile(h).then(
+    ({ value, fromFallback }) => {
+      const isCurrent = !live.house || live.house.key === h.key;
+      if (fromFallback && isCurrent) {
+        live.source = "data";
+        live.cache.set("index", { state: "ok", value: fromFallback, error: null });
+        live.rows.delete(h.key);
+      }
+      e.value = value;
+      e.state = "ok";
+      if (isCurrent) finishRedraw();
+    },
+    (error: unknown) => {
+      const isCurrent = !live.house || live.house.key === h.key;
+      e.error = error;
+      e.state = "error";
+      console.error("agio: price data failed", {
+        file: h.file,
+        message: reasonOf(error),
+      });
+      if (isCurrent) finishRedraw();
+    },
+  );
   return e;
 }
 
@@ -575,6 +702,8 @@ export function resetLiveState(): void {
   live.source = "live";
   inFlight.clear();
   retriedHouses.clear();
+  cancelBackgroundHouses();
+  bgRunning = 0;
   lastCheckAt = 0;
   checking = false;
   if (refreshStarted && typeof document !== "undefined") {
@@ -626,9 +755,12 @@ export const hpref = (): HouseChoice =>
 export function setHouse(key: keyof HouseChoice, value: string): void {
   const e = indexEntry();
   if (e.state !== "ok" || !e.value) return;
-  const want: HouseChoice = { ...hpref(), [key]: value };
+  const prev = hpref();
+  const want: HouseChoice = { ...prev, [key]: value };
   const o = houseOptions(e.value, want);
+  if (prev.region !== o.region) cancelBackgroundHouses();
   store.set("house", { region: o.region, type: o.type, faction: o.faction });
+  redraw(true);
 }
 
 /** Forgets the downloads that failed, so that the next draw asks for them again. */

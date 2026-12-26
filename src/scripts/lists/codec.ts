@@ -15,9 +15,9 @@
 // - tidy(l, miss, isKnown): any stored or pasted list in the page's shape. The groups nested in a group are flattened into it
 //   (as the addon does), items without a group go to a first group, duplicates are dropped and unknown items are counted in
 //   `miss.n`.
-// - exportList(l): the agio-lists text of one list (JSON, fixed key order: the addon reads it byte for byte).
+// - exportList(l, qty?): the agio-lists text of one list (JSON, fixed key order: the addon reads it byte for byte).
 // - readLists(raw, isKnown, resolve, loaded): an agio-lists text as tidy lists, or the reason it is refused as a whole.
-// - encodeShare(value), decodeShare(hash), shareHash(l): the fragment of a shared link.
+// - encodeShare(value), decodeShare(hash), shareHash(l, qty?): the fragment of a shared link.
 
 import { L } from "@/scripts/lib/i18n";
 
@@ -50,10 +50,24 @@ export type ReadFailure =
   | "too_many_items"
   | "catalogue_loading";
 
-// The lists of a text, the names of the entries no item has (in order), and how many names were cut to NAME_MAX.
+// The lists of a text, the names of the entries no item has (in order), how many names were cut to NAME_MAX, and any valid
+// optional quantities (2..9999) per list aligned with `out`.
 export type ReadResult =
-  | { ok: true; out: List[]; skipped: string[]; shortened: number }
+  | {
+      ok: true;
+      out: List[];
+      skipped: string[];
+      shortened: number;
+      qtys: Record<string, number>[];
+    }
   | { ok: false; reason: ReadFailure };
+
+// Optional item quantity in agio-lists v1: a whole integer from 2 to 9999. Anything else is dropped (never clamped).
+export function validQty(v: unknown): number | undefined {
+  return typeof v === "number" && Number.isInteger(v) && v >= 2 && v <= 9999
+    ? v
+    : undefined;
+}
 
 type Loose = Record<string, unknown>;
 // The fields of a value read from JSON, or undefined for anything that is not an object (and for null).
@@ -132,8 +146,13 @@ export function tidy(l: unknown, miss: Miss, isKnown: IsKnown): List {
 }
 
 // The agio-lists text of one list. The key order is part of the format: do not reorder it.
-export function exportList(l: List): string {
-  const items = (a: ItemId[]) => a.map((id) => ({ id }));
+// Optional `qty` (2..9999) is written right after `id` only when over 1; without it, the output is byte for byte unchanged.
+export function exportList(l: List, qty?: Record<string, number>): string {
+  const items = (a: ItemId[]) =>
+    a.map((id) => {
+      const q = validQty(qty?.[String(id)]);
+      return q !== undefined ? { id, qty: q } : { id };
+    });
   return JSON.stringify({
     format: "agio-lists",
     version: 1,
@@ -158,8 +177,9 @@ function count(raw: unknown, total: { groups: number; items: number }): void {
   }
 }
 
-// A name-only entry resolved to an id; an id the known-item rule accepts is kept as it is. Nothing else is kept.
-type Norm = { name: unknown; items: { id: ItemId }[]; groups: Norm[] };
+// A name-only entry resolved to an id; an id the known-item rule accepts is kept as it is. Valid optional `qty` (2..9999) is kept.
+type NormItem = { id: ItemId; qty?: number };
+type Norm = { name: unknown; items: NormItem[]; groups: Norm[] };
 type Ctx = {
   isKnown: IsKnown;
   resolve: Resolve;
@@ -174,12 +194,13 @@ function normalize(raw: unknown, ctx: Ctx): Norm {
   if (typeof r.name === "string" || typeof r.name === "number") {
     if ([...cleanName(r.name, Infinity)].length > NAME_MAX) ctx.shortened++;
   }
-  const items: { id: ItemId }[] = [];
+  const items: NormItem[] = [];
   for (const e of arr(r.items)) {
     const o = rec(e);
     const id = o ? o.id : e;
+    const q = validQty(o?.qty);
     if (ctx.isKnown(id)) {
-      items.push({ id });
+      items.push(q !== undefined ? { id, qty: q } : { id });
       continue;
     }
     const name = o && typeof o.name === "string" ? cleanName(o.name, TERM_MAX) : "";
@@ -192,7 +213,7 @@ function normalize(raw: unknown, ctx: Ctx): Norm {
       continue;
     }
     const found = ctx.resolve(name);
-    if (found !== null) items.push({ id: found });
+    if (found !== null) items.push(q !== undefined ? { id: found, qty: q } : { id: found });
     else ctx.skipped.push(name);
   }
   return {
@@ -200,6 +221,25 @@ function normalize(raw: unknown, ctx: Ctx): Norm {
     items,
     groups: arr(r.groups).map((g) => normalize(g, ctx)),
   };
+}
+
+// Collects the valid optional quantities of a normalized list in the same first-seen order as tidy().
+function collectQtys(n: Norm): Record<string, number> {
+  const seen = new Set<ItemId>();
+  const out: Record<string, number> = {};
+  const take = (items: NormItem[]): void => {
+    for (const it of items) {
+      if (seen.has(it.id)) continue;
+      seen.add(it.id);
+      if (it.qty !== undefined) out[String(it.id)] = it.qty;
+    }
+  };
+  const walk = (node: Norm): void => {
+    take(node.items);
+    for (const g of node.groups) walk(g);
+  };
+  walk(n);
+  return out;
 }
 
 const fail = (reason: ReadFailure): ReadResult => ({ ok: false, reason });
@@ -243,7 +283,8 @@ export function readLists(
   if (ctx.waiting) return fail("catalogue_loading");
   const miss: Miss = { n: 0 };
   const out = norm.map((n) => tidy(n, miss, isKnown));
-  return { ok: true, out, skipped: ctx.skipped, shortened: ctx.shortened };
+  const qtys = norm.map((n) => collectQtys(n));
+  return { ok: true, out, skipped: ctx.skipped, shortened: ctx.shortened, qtys };
 }
 
 // The fragment of a shared link: the base64 of the UTF-8 bytes. The same expression the Lists page always used.
@@ -258,6 +299,6 @@ export function decodeShare(hash: string): string {
   );
 }
 
-export function shareHash(l: List): string {
-  return encodeShare(exportList(l));
+export function shareHash(l: List, qty?: Record<string, number>): string {
+  return encodeShare(exportList(l, qty));
 }
