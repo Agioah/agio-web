@@ -1,6 +1,7 @@
 // The entry of the public app pages (home, lists, auction, skins). Every page calls start() once its DOM is ready.
 import { initAuction } from "@/scripts/auction/page";
 import { initLiveRefresh } from "@/scripts/data/live";
+import { initServerPicker } from "@/scripts/data/server-picker";
 import { initHome } from "@/scripts/home/page";
 import { installIconErrors } from "@/scripts/lib/icons";
 import { initLists } from "@/scripts/lists/page";
@@ -27,6 +28,7 @@ export function start(): void {
   initLists();
   initPanel();
   initAuction();
+  initServerPicker();
   initEvents();
   initLiveRefresh();
   route();
