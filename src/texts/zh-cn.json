@@ -562,5 +562,8 @@
   "Retry download": "重试下载",
   "The service refused the file download.": "服务拒绝了文件下载。",
   "The price files are not in the expected format.": "价格文件格式不符合预期。",
-  "The browser ran out of memory while building the ZIP.": "浏览器在生成 ZIP 时内存不足。"
+  "The browser ran out of memory while building the ZIP.": "浏览器在生成 ZIP 时内存不足。",
+  "Buy me a coffee": "请我喝杯咖啡",
+  "Buy me a coffee (opens Ko-fi in a new tab)": "请我喝杯咖啡（在新标签页打开 Ko-fi）",
+  "Tips are optional and unlock nothing.": "打赏为自愿行为，不会解锁任何内容。"
 }

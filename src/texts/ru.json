@@ -562,5 +562,8 @@
   "Retry download": "Повторить загрузку",
   "The service refused the file download.": "Сервис отклонил загрузку файлов.",
   "The price files are not in the expected format.": "Файлы цен имеют неожиданный формат.",
-  "The browser ran out of memory while building the ZIP.": "Браузеру не хватило памяти для создания ZIP."
+  "The browser ran out of memory while building the ZIP.": "Браузеру не хватило памяти для создания ZIP.",
+  "Buy me a coffee": "Угостить кофе",
+  "Buy me a coffee (opens Ko-fi in a new tab)": "Угостить кофе (откроется Ko-fi в новой вкладке)",
+  "Tips are optional and unlock nothing.": "Пожертвования добровольные и ничего не открывают."
 }

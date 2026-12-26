@@ -562,5 +562,8 @@
   "Retry download": "Riprova download",
   "The service refused the file download.": "Il servizio ha rifiutato il download dei file.",
   "The price files are not in the expected format.": "I file dei prezzi non sono nel formato previsto.",
-  "The browser ran out of memory while building the ZIP.": "Il browser ha esaurito la memoria durante la creazione del ZIP."
+  "The browser ran out of memory while building the ZIP.": "Il browser ha esaurito la memoria durante la creazione del ZIP.",
+  "Buy me a coffee": "Offrimi un caffè",
+  "Buy me a coffee (opens Ko-fi in a new tab)": "Offrimi un caffè (apre Ko-fi in una nuova scheda)",
+  "Tips are optional and unlock nothing.": "Le donazioni sono facoltative e non sbloccano nulla."
 }

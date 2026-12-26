@@ -562,5 +562,8 @@
   "Retry download": "다시 다운로드",
   "The service refused the file download.": "서비스가 파일 다운로드를 거부했습니다.",
   "The price files are not in the expected format.": "가격 파일이 예상된 형식이 아닙니다.",
-  "The browser ran out of memory while building the ZIP.": "ZIP을 만드는 동안 브라우저 메모리가 부족했습니다."
+  "The browser ran out of memory while building the ZIP.": "ZIP을 만드는 동안 브라우저 메모리가 부족했습니다.",
+  "Buy me a coffee": "커피 한 잔 사주기",
+  "Buy me a coffee (opens Ko-fi in a new tab)": "커피 한 잔 사주기 (새 탭에서 Ko-fi 열기)",
+  "Tips are optional and unlock nothing.": "후원은 선택 사항이며 아무것도 잠금 해제되지 않습니다."
 }
