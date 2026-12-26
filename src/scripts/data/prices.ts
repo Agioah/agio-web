@@ -98,7 +98,7 @@ export function priceNote(): string {
     return `<div class="row"><p class="bad" role="alert">${L("No se pudieron cargar los precios.", "The prices could not be loaded.")}</p><button type="button" data-do="retry">${L("Reintentar", "Retry")}</button></div>`;
   if (live.state !== "ok")
     return `<p class="note" role="status">${L("Cargando precios…", "Loading prices…")}</p>`;
-  return `<p class="note">${live.house ? ageText(live.house) : ""}</p>`;
+  return `<p class="note" data-age-note>${live.house ? ageText(live.house) : ""}</p>`;
 }
 
 /** The house choice of Lists and Auction: region, server type and house, only the ones the index has. */

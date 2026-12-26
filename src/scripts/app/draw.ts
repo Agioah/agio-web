@@ -32,6 +32,8 @@ export function draw(keep = false): void {
   } catch {
     // Number fields have no selection: there is no caret to keep.
   }
+  const pageX = keep ? window.scrollX : 0;
+  const pageY = keep ? window.scrollY : 0;
   const scrolls = [
     ...document.querySelectorAll<HTMLElement>("[data-keep]"),
   ].map((x) => [x.dataset.keep ?? "", x.scrollTop] as const);
@@ -48,6 +50,7 @@ export function draw(keep = false): void {
     const x = $<HTMLElement>(`[data-keep="${key}"]`);
     if (x) x.scrollTop = y;
   }
+  if (keep) window.scrollTo(pageX, pageY);
   const back = focusId ? document.getElementById(focusId) : null;
   if (back) {
     back.focus({ preventScroll: true });

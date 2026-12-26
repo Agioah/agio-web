@@ -18,8 +18,9 @@ Nothing from those two folders is committed, and it must stay that way.
 ## The Worker
 
 `src/worker/index.ts` runs in front of the static files, and only for the addresses listed in `run_worker_first`
-(`wrangler.jsonc`): the English root pages and the legacy addresses. Scripts, stylesheets, fonts, icons, price files and
-the pages of the other languages are served by the assets alone, so they never reach the Worker. The Worker does three things:
+(`wrangler.jsonc`): the English root pages, the legacy addresses and `/live/*`. Scripts, stylesheets, fonts, icons,
+`/data/` price files and the pages of the other languages are served by the assets alone, so they never reach the Worker.
+The Worker does four things:
 
 - it moves `www.agioah.com` to `agioah.com` with a 301, keeping the path and the query;
 - it permanently redirects the legacy addresses (`/en/...`, `/listas`, `/precios`...) to their current ones (301);
@@ -27,7 +28,18 @@ the pages of the other languages are served by the assets alone, so they never r
   `Cache-Control: no-store`). The `agio_lang` cookie decides first (it holds a language code of the site; choosing "Automatic" clears it);
   without it, the browser's `Accept-Language` decides. Without that header, or with only `*`, nothing is redirected, so
   search engines index every language. An address that already names a language is never redirected, so an explicit link
-  is respected. The English root pages also get `Vary: Accept-Language, Cookie`, so a cache keeps one copy per language.
+  is respected. The English root pages also get `Vary: Accept-Language, Cookie`, so a cache keeps one copy per language;
+- it serves the hourly prices under `/live/` (`src/worker/live.ts`, `src/worker/live-serve.ts`): only
+  `/live/index.json` and `/live/prices-<house>-<10 hex>.json` (strict allowlist; anything else is 404, methods other
+  than `GET` and `HEAD` are 405), read from the private R2 bucket binding `PRICES` (bucket `agio-web`, no public
+  address, no custom domain, no `r2.dev`). It applies the `LIVE_RATE_LIMIT` binding (~60 requests per minute per client
+  IP, answering 429) and refuses requests with 403 (`no-store`) before the cache and R2 unless they come from a script
+  of the site's own pages (`Sec-Fetch-Site: same-origin`, `Sec-Fetch-Mode: cors|same-origin`, `Sec-Fetch-Dest: empty`,
+  or exact site `Origin`/`Referer` when `Sec-Fetch-*` headers are absent). Responses carry no CORS header,
+  `Cross-Origin-Resource-Policy: same-origin` and `X-Robots-Tag: noindex`, are excluded from `robots.txt` and the
+  sitemap, and use the edge cache (`index.json`: `public, max-age=300, must-revalidate` with ETag/304; price files:
+  `public, max-age=31536000, immutable`; errors: `no-store`). Missing bindings or bucket errors answer 503 with a JSON
+  log containing no IP addresses. The data a page shows can always be copied by its visitor.
 
 The list of English root pages is in `src/worker/routing.ts` (`ENGLISH_PAGES`) and in `run_worker_first`: a page added to
 one is added to the other. The decisions are pure functions, tested with `mise run test`.
@@ -68,8 +80,9 @@ the pull request; each push updates the same address, and closing the pull reque
 no preview, because they get no secrets.
 
 The previews live in the Worker `agio-site-preview`, which has no domain. Its token reaches only that Worker, so a pull
-request can never publish agioah.com. Agio Vault accepts only agioah.com, so sign in and price downloads do not work in a
-preview.
+request can never publish agioah.com. Previews are deployed without the `PRICES` and `LIVE_RATE_LIMIT` bindings
+(`"previews": {}` in `wrangler.jsonc`), so `/live/` answers 503 there and the Auction and Lists pages fall back to
+`/data/`. Agio Vault accepts only agioah.com, so sign in and price downloads do not work in a preview.
 
 It is off until the owner sets it up: the secrets `CLOUDFLARE_API_TOKEN` (role `Editor`, limited to the Worker
 `agio-site-preview`) and `CLOUDFLARE_ACCOUNT_ID` in the environment `preview`, and the repository variable
