@@ -1,11 +1,11 @@
 // The home page's extras: the search of the addon's item finder, the farm counter and the tooltip (the "extras" band),
-// the addons flow (TSM or Agio Sync, the Agio window, another addon's tooltip), and the miniatures of the addon's own
+// the addons flow (the price sources, the Agio window, another addon's tooltip), and the miniatures of the addon's own
 // windows, painted with the hero's skin. Inline styles are never written into the markup: data-css holds them and
 // hydrate() sets them with CSSOM after each render.
 // Exports: exParts, exRows(q), markName, EX_IDS, hydrate(root), frameSkins(), extrasHTML(), flowHTML(), homeBind(),
-// homeLeave(). The flow and the farm replay on a hover or a tap; homeLeave removes those listeners.
+// homeLeave(). The flow loops once it is on the screen; the farm replays on a hover or a tap; homeLeave removes those listeners.
 import { esc } from "@/scripts/lib/dom";
-import { currentLang } from "@/scripts/lib/i18n";
+import { nameIn } from "@/scripts/lib/i18n";
 import { item, icon } from "@/scripts/lib/icons";
 import { money } from "@/scripts/lib/money";
 import { liveItem } from "@/scripts/data/catalogue";
@@ -54,11 +54,10 @@ export function markName(name: string, parts: readonly string[]): string {
 
 /** The rows of the finder for a search: the matching items with their icon and marked name, or the "no item" row. */
 export function exRows(q: string): string {
-  const lang = currentLang();
   const parts = exParts(q);
-  const hits = EX_IDS.map((id) => itemOf(id)).filter((i) => !parts.length || parts.some((p) => foldAll(i[lang]).includes(p)));
+  const hits = EX_IDS.map((id) => itemOf(id)).filter((i) => !parts.length || parts.some((p) => foldAll(nameIn(i)).includes(p)));
   if (!hits.length) return `<li class="ex-none">${tx("ex.none")}</li>`;
-  return hits.map((i) => `<li>${icon(i)}<span>${markName(i[lang], parts)}</span></li>`).join("");
+  return hits.map((i) => `<li>${icon(i)}<span>${markName(nameIn(i), parts)}</span></li>`).join("");
 }
 
 // The skin variables of the frames: the hero's skin.
@@ -76,6 +75,9 @@ const ROW = 14047;
 const LOW = 9800;
 const MKT = 11500;
 const NPC = 1200;
+// The other sources of the flow's left column: TSM's price and the player's own scans (they are not the best source).
+const TSM_PRICE = 10100;
+const SCANS_PRICE = 10400;
 
 /** The extras band: the finder, the farm counter and the tooltip, with the line under them. */
 export function extrasHTML(): string {
@@ -95,14 +97,17 @@ export function extrasHTML(): string {
   );
 }
 
-/** The addons flow: TSM or Agio Sync, the Agio window (the main piece) and another addon's tooltip, on one line. */
+/** The addons flow: the price sources (the best one picked), the Agio window (the main piece) and another addon's tooltip, on one line. */
 export function flowHTML(): string {
   return frame(
     "flow-band",
     `<h2>${tx("flow.h")}</h2>
       <div class="flow" id="flow">
-        <div class="fl-side fl-p1"><p class="fl-name"><span>${tx("flow.tsm")}</span> <span class="fl-tag">${tx("flow.test")}</span> <span>${tx("flow.sync")}</span></p>
-          <div class="fl-panel"><div class="fl-row"><span class="it">${item(itemOf(ROW))}</span><span>${money(LOW)}</span></div></div></div>
+        <div class="fl-side fl-p1"><p class="fl-name">${tx("flow.src")}</p>
+          <div class="fl-panel fl-srcs"><div class="fl-row"><span class="it">${item(itemOf(ROW))}</span></div>
+            <div class="fl-row fl-s fl-pick"><span>Agio Sync</span><span>${money(LOW)}</span></div>
+            <div class="fl-row fl-s"><span>TSM <span class="fl-tag">${tx("flow.test")}</span></span><span>${money(TSM_PRICE)}</span></div>
+            <div class="fl-row fl-s"><span>${tx("flow.scans")}</span><span>${money(SCANS_PRICE)}</span></div></div></div>
         <div class="fl-link l1"><span class="fl-chip">${money(LOW)}</span><p class="fl-cap">${tx("flow.l1")}</p></div>
         <div class="fl-main">${winFr(tx("win.ah"), `<div class="fl-row"><span class="it">${item(itemOf(ROW))}</span><span>${money(LOW)}</span></div><p class="fl-src">${tx("flow.origin")}</p>`)}</div>
         <div class="fl-link l2"><span class="fl-chip">${money(LOW)}</span><p class="fl-cap">${tx("flow.l2")}</p></div>
@@ -112,8 +117,9 @@ export function flowHTML(): string {
   );
 }
 
-// The demos of the flow and the farm: each plays once when its block enters the screen, and again on a hover (mouse) or a
-// tap (touch, pen). Reduced motion: no demo and no listener, the final state stays.
+// The demos of the flow and the farm: each starts when its block enters the screen (the flow then keeps travelling, the farm
+// plays once), and the farm plays again on a hover (mouse) or a tap (touch, pen). Reduced motion: no demo and no listener, the
+// final state stays.
 const DEMOS: Readonly<Record<string, string>> = { flow: "in", farm: "go" };
 let homeIO: IntersectionObserver | null = null;
 let homeAbort: AbortController | null = null;

@@ -3,5 +3,5 @@
 .nf-code { margin: 0; font: 800 14px Manrope, Inter, sans-serif; letter-spacing: .12em; color: var(--acc); }
 .nf > p { text-align: center; }
 .nf-actions { justify-content: center; margin-top: 8px; }
-/* While the Spanish page loads, the English page stays hidden (no flash of English), see scripts/not-found/swap.ts. */
+/* While the page of the visitor's language loads, the English page stays hidden (no flash of English), see scripts/not-found/swap.ts. */
 .nf-wait header, .nf-wait main, .nf-wait footer { visibility: hidden; }

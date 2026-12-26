@@ -1,6 +1,8 @@
 .tool { display: grid; gap: 22px; padding-top: clamp(22px, 3vw, 40px); }
-.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; }
-.head > div:first-child { display: grid; gap: 8px; }
+/* Every page is centred: its title and its actions, then its column. */
+.head { display: grid; justify-items: center; gap: 16px; text-align: center; }
+.head > div:first-child { display: grid; justify-items: center; gap: 8px; }
+.head .row { justify-content: center; }
 .head h1 { font-size: clamp(28px, 4vw, 40px); }
 .cols { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
 .cols.right { grid-template-columns: minmax(0, 1fr) 380px; }

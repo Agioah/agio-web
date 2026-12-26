@@ -1,0 +1,10 @@
+---
+// The privacy page in every translated language (/de/privacy, /fr/privacy...). The markup and the head are in the layout.
+import PrivacyPage from "@/layouts/PrivacyPage.astro";
+import { extraLanguagePaths } from "@/config/paths";
+
+export const getStaticPaths = extraLanguagePaths;
+const { lang } = Astro.props;
+---
+
+<PrivacyPage lang={lang} />

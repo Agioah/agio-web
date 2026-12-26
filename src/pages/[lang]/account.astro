@@ -1,0 +1,10 @@
+---
+// The account page in every translated language (/de/account, /fr/account...). The markup and the head are in the layout.
+import AccountPage from "@/layouts/AccountPage.astro";
+import { extraLanguagePaths } from "@/config/paths";
+
+export const getStaticPaths = extraLanguagePaths;
+const { lang } = Astro.props;
+---
+
+<AccountPage lang={lang} />

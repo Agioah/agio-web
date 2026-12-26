@@ -1,6 +1,6 @@
 ---
-// The English 404 page (dist/404.html). Cloudflare serves it for every unknown address outside /es. A visitor who wants
-// Spanish gets the Spanish page in place of this one by the script below (scripts/not-found/swap.ts), at the same address.
+// The English 404 page (dist/404.html). Cloudflare serves it for every unknown address outside the languages' folders. A visitor who
+// wants another language gets its page in place of this one by the script below (scripts/not-found/swap.ts), at the same address.
 import Base from "@/layouts/Base.astro";
 import NotFound from "@/components/NotFound.astro";
 import "@/styles/app.css";
@@ -11,6 +11,6 @@ import "@/styles/app.css";
 </Base>
 
 <script>
-  import { showSpanishNotFound } from "@/scripts/not-found/swap";
-  showSpanishNotFound();
+  import { showWantedNotFound } from "@/scripts/not-found/swap";
+  showWantedNotFound();
 </script>

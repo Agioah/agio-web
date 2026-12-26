@@ -1,0 +1,10 @@
+---
+// The auction page in every translated language (/de/auction, /fr/auction...). The markup and the head are in the layout.
+import AppPage from "@/layouts/AppPage.astro";
+import { extraLanguagePaths } from "@/config/paths";
+
+export const getStaticPaths = extraLanguagePaths;
+const { lang } = Astro.props;
+---
+
+<AppPage page="subasta" lang={lang} />

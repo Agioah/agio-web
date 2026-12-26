@@ -109,7 +109,7 @@ export function houseBar(opt: HouseOptions | null): string {
     key: keyof HouseChoice,
     list: readonly Choice[],
   ): string =>
-    `<div class="seg" role="group" aria-label="${esc(name)}">${list.map(([k, es, en]) => `<button type="button" data-hpick="${key}:${k}" aria-pressed="${k === opt[key]}">${L(es, en)}</button>`).join("")}</div>`;
+    `<div class="seg" role="group" aria-label="${esc(name)}">${list.map(([k, es, en]) => `<button type="button" data-hpick="${key}:${k}" aria-pressed="${k === opt[key]}">${key === "region" ? en : L(es, en)}</button>`).join("")}</div>`;
   const regions: Choice[] = opt.regions.map((r): Choice => [
     r,
     r.toUpperCase(),

@@ -6,7 +6,7 @@
 
 import { money } from "@/scripts/lib/money";
 import { esc } from "@/scripts/lib/dom";
-import { L, currentLang } from "@/scripts/lib/i18n";
+import { L } from "@/scripts/lib/i18n";
 import type { Bilingual } from "@/scripts/lib/types";
 import {
   READY_LISTS,
@@ -18,7 +18,7 @@ import { cash, foldAll, live } from "@/scripts/data/live";
 import { priceOf, settled } from "@/scripts/data/prices";
 import { item } from "@/scripts/lib/icons";
 
-const nameOf = (o: Bilingual): string => o[currentLang()];
+const nameOf = (o: Bilingual): string => L(o.es, o.en);
 
 export const READY: readonly ReadyList[] = [...READY_LISTS].sort(
   (x, y) => (y.cheap ? 1 : 0) - (x.cheap ? 1 : 0),

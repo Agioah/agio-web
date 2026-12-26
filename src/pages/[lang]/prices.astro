@@ -1,0 +1,10 @@
+---
+// The prices page in every translated language (/de/prices, /fr/prices...). The markup and the head are in the layout.
+import PricesPage from "@/layouts/PricesPage.astro";
+import { extraLanguagePaths } from "@/config/paths";
+
+export const getStaticPaths = extraLanguagePaths;
+const { lang } = Astro.props;
+---
+
+<PricesPage lang={lang} />

@@ -1,7 +1,7 @@
 ---
-// The block of the 404 page, in the language of the page (the English page and the Spanish one, src/pages/404.astro and
-// src/pages/es/404.astro). The primary action goes to the home page, the secondary link to the lists page.
-import { NOT_FOUND } from "@/config/meta";
+// The block of the 404 page, in the language of the page (src/pages/404.astro, src/pages/es/404.astro and
+// src/pages/[lang]/404.astro). The primary action goes to the home page, the secondary link to the lists page.
+import { notFoundOf } from "@/config/meta";
 import { pathOf, type Lang } from "@/config/paths";
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-const text = NOT_FOUND[lang];
+const text = notFoundOf(lang);
 ---
 
 <main class="band nf">

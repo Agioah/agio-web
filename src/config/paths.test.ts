@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { langOf, otherLang, pageOf, pathOf, PAGE_KEYS } from "./paths";
+import * as paths from "./paths";
+import { LANGS, langOf, pageOf, pathOf, PAGE_KEYS } from "./paths";
 
 describe("langOf", () => {
   it("reads Spanish from the /es prefix and English from every other address", () => {
@@ -12,9 +13,19 @@ describe("langOf", () => {
     expect(langOf("/es/index.html")).toBe("es");
   });
 
-  it("does not take a word that only starts with es for the prefix", () => {
+  it("reads each translated language from its own code", () => {
+    expect(langOf("/de")).toBe("de");
+    expect(langOf("/de/lists")).toBe("de");
+    expect(langOf("/pt/prices")).toBe("pt");
+    expect(langOf("/zh-cn/prices")).toBe("zh-cn");
+    expect(langOf("/zh-tw")).toBe("zh-tw");
+  });
+
+  it("does not take a word that only starts with a language code for the prefix", () => {
     expect(langOf("/eslistas")).toBe("en");
     expect(langOf("/espanol")).toBe("en");
+    expect(langOf("/deutsch/lists")).toBe("en");
+    expect(langOf("/fra")).toBe("en");
   });
 
   it("ignores the query and the hash", () => {
@@ -32,7 +43,7 @@ describe("pageOf", () => {
     expect(pageOf("/lists/extra")).toBe("inicio");
   });
 
-  it("finds each page in both languages, with or without a trailing slash or .html", () => {
+  it("finds each page in English and Spanish, with or without a trailing slash or .html", () => {
     expect(pageOf("/lists")).toBe("listas");
     expect(pageOf("/lists/")).toBe("listas");
     expect(pageOf("/lists.html")).toBe("listas");
@@ -52,6 +63,13 @@ describe("pageOf", () => {
     expect(pageOf("/es/cuenta")).toBe("cuenta");
     expect(pageOf("/es/privacidad")).toBe("privacidad");
     expect(pageOf("/es/report")).toBe("report");
+  });
+
+  it("finds a page under a translated language code by its English slug", () => {
+    expect(pageOf("/de/lists")).toBe("listas");
+    expect(pageOf("/fr/auction")).toBe("subasta");
+    expect(pageOf("/zh-tw/account")).toBe("cuenta");
+    expect(pageOf("/ko")).toBe("inicio");
   });
 
   it("ignores the query and the hash", () => {
@@ -82,9 +100,19 @@ describe("pathOf", () => {
     expect(pathOf("report", "es")).toBe("/es/report");
   });
 
-  it("round-trips with pageOf and langOf for every page and language", () => {
+  it("writes the English slugs under the code of a translated language", () => {
+    expect(pathOf("inicio", "de")).toBe("/de");
+    expect(pathOf("listas", "de")).toBe("/de/lists");
+    expect(pathOf("subasta", "fr")).toBe("/fr/auction");
+    expect(pathOf("precios", "pt")).toBe("/pt/prices");
+    expect(pathOf("report", "zh-cn")).toBe("/zh-cn/report");
+    expect(pathOf("inicio", "zh-tw")).toBe("/zh-tw");
+  });
+
+  it("round-trips with pageOf and langOf for every page and every language", () => {
+    expect(LANGS).toHaveLength(10);
     for (const page of PAGE_KEYS)
-      for (const lang of ["en", "es"] as const) {
+      for (const lang of LANGS) {
         const path = pathOf(page, lang);
         expect(pageOf(path)).toBe(page);
         expect(langOf(path)).toBe(lang);
@@ -92,9 +120,8 @@ describe("pathOf", () => {
   });
 });
 
-describe("otherLang", () => {
-  it("returns the other language", () => {
-    expect(otherLang("es")).toBe("en");
-    expect(otherLang("en")).toBe("es");
+describe("removed helpers", () => {
+  it("has no otherLang: a language is never the other one of two", () => {
+    expect("otherLang" in paths).toBe(false);
   });
 });

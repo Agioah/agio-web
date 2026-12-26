@@ -4,5 +4,6 @@
 ---
 <script>
   import { start } from "@/scripts/app/start";
-  start();
+  import { loadTexts } from "@/texts/load";
+  loadTexts().then(start);
 </script>

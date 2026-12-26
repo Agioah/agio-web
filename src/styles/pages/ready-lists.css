@@ -1,9 +1,16 @@
-/* The ready-made lists in the Lists page (prototype only, issue #260). Uses the site's own classes (band, tool, box, pick, seg, cols). */
+/* The Lists page's left column: the player's lists and the ready-made ones (issue #260). Uses the site's own classes (band, box, pick, cols). */
 .rl-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .rl-side input { width: 100%; }
-.rl-head { font-size: 15px; color: var(--dim); margin-top: 8px; }
+.rl-head { font-size: 13px; font-weight: 600; color: var(--dim); margin-top: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.rl-side > input + .rl-head { margin-top: 4px; }
+.rl-side .pick button { align-items: center; gap: 10px; padding-block: 6px; }
+/* The count of items (or lists) on the right of a row, in a pill. */
+.rl-side .pick button > small { flex: none; min-width: 30px; padding: 1px 8px; border-radius: 999px; background: var(--field); color: var(--dim); font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+.rl-side .pick button[aria-pressed="true"] > small { background: var(--panel); color: var(--text); }
+@media (min-width: 821px) { .cols:has(> .rl-side) { grid-template-columns: 290px minmax(0, 1fr); } }
 .rl-name { display: grid; gap: 2px; min-width: 0; text-align: left; }
-.rl-sub { font-size: 12px; color: var(--dim); font-weight: 400; }
+/* A subtitle is one line: the rest of it is cut with an ellipsis. */
+.rl-sub { font-size: 12px; color: var(--dim); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rl-sub .money { color: var(--text); }
 .rl-box { align-content: start; }
 .rl-title { font-size: 26px; }

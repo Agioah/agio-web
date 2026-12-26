@@ -6,7 +6,7 @@
 
 import { redraw } from "@/scripts/app/redraw";
 import { $, esc } from "@/scripts/lib/dom";
-import { L, currentLang } from "@/scripts/lib/i18n";
+import { L, currentTag, nameIn } from "@/scripts/lib/i18n";
 import { icon } from "@/scripts/lib/icons";
 import { lists, cur, has } from "@/scripts/lists/store";
 import { lpEdge, lpPanel, lpRow, lpShut, panelState } from "@/scripts/lists/panel";
@@ -46,7 +46,6 @@ interface Row {
 // Every item of the house the page lists: a search (any ";" part of either name), else a category or the best sellers;
 // then the quality and the order.
 function liveRows(m: Map<number, Price>): Row[] {
-  const lang = currentLang();
   const parts = exParts(auction.find);
   let rows: Row[] = [...m].map(([id, p]) => ({ id, p, i: liveItem(id) }));
   if (parts.length)
@@ -58,7 +57,7 @@ function liveRows(m: Map<number, Price>): Row[] {
   if (auction.quality !== "")
     rows = rows.filter(({ i }) => String(i.q) === auction.quality);
   if (auction.order === "name")
-    rows.sort((a, b) => a.i[lang].localeCompare(b.i[lang], lang));
+    rows.sort((a, b) => nameIn(a.i).localeCompare(nameIn(b.i), currentTag()));
   else if (auction.order === "price") rows.sort((a, b) => a.p.min - b.p.min);
   else if (auction.order === "pct")
     rows.sort(
@@ -117,7 +116,6 @@ function liveBrowse(rows: Row[]): string {
 function livePanel(id: number | null): string {
   if (id === null)
     return `<p class="none">${L("Elige un objeto para ver sus precios.", "Choose an item to see its prices.")}</p>`;
-  const lang = currentLang();
   const i = liveItem(id);
   const p = priceOf(id);
   const l = (lists[cur] as List | undefined) ?? null;
@@ -149,7 +147,7 @@ function livePanel(id: number | null): string {
   const other = auction.compareOn
     ? compareTable(id)
     : `<div class="row"><button type="button" data-do="compare">${L("Comparar con las otras casas de la región", "Compare with the other houses of the region")}</button></div>`;
-  return `<div class="phead"><div class="it">${icon(i)}<h2 class="q${i.q}n">${esc(i[lang])}</h2></div><button class="main" type="button" data-tolist="${id}">${add}</button></div>${factsHtml}<h3>${L("Otras casas de la región", "Other houses of the region")}</h3>${other}`;
+  return `<div class="phead"><div class="it">${icon(i)}<h2 class="q${i.q}n">${esc(nameIn(i))}</h2></div><button class="main" type="button" data-tolist="${id}">${add}</button></div>${factsHtml}<h3>${L("Otras casas de la región", "Other houses of the region")}</h3>${other}`;
 }
 
 /** The Auction page's markup: the house bar, the browse column, the item's panel and the buy lists beside them. */

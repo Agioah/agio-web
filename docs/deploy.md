@@ -17,19 +17,20 @@ Nothing from those two folders is committed, and it must stay that way.
 
 ## The Worker
 
-`src/worker/index.ts` runs in front of the static files, and only for the page addresses (`run_worker_first` in
-`wrangler.jsonc`): the five Spanish pages and their `/en` versions. Scripts, stylesheets, fonts, icons and price files
-are served by the assets alone, so they never reach the Worker. The Worker does three things:
+`src/worker/index.ts` runs in front of the static files, and only for the addresses listed in `run_worker_first`
+(`wrangler.jsonc`): the English root pages and the legacy addresses. Scripts, stylesheets, fonts, icons, price files and
+the pages of the other languages are served by the assets alone, so they never reach the Worker. The Worker does three things:
 
 - it moves `www.agioah.com` to `agioah.com` with a 301, keeping the path and the query;
-- it sends a visitor who wants English from a Spanish page to the English page (302, `Cache-Control: no-store`). The
-  `agio_lang` cookie (`es` or `en`) decides first; without it, the browser's `Accept-Language` decides. Without that
-  header, or with only `*`, nothing is redirected, so search engines index both languages. English addresses are never
-  redirected, so an explicit link is respected;
-- it adds `Vary: Accept-Language, Cookie` to the Spanish pages, so a cache keeps one copy per language.
+- it permanently redirects the legacy addresses (`/en/...`, `/listas`, `/precios`...) to their current ones (301);
+- it sends a visitor who wants another language from an English root page to that language's address (302,
+  `Cache-Control: no-store`). The `agio_lang` cookie decides first (it holds a language code of the site; choosing "Automatic" clears it);
+  without it, the browser's `Accept-Language` decides. Without that header, or with only `*`, nothing is redirected, so
+  search engines index every language. An address that already names a language is never redirected, so an explicit link
+  is respected. The English root pages also get `Vary: Accept-Language, Cookie`, so a cache keeps one copy per language.
 
-The list of Spanish pages is in the Worker (`SPANISH_PAGES`) and in `run_worker_first`: a page added to one is added to
-the other. The decisions are pure functions, tested with `mise run test`.
+The list of English root pages is in `src/worker/routing.ts` (`ENGLISH_PAGES`) and in `run_worker_first`: a page added to
+one is added to the other. The decisions are pure functions, tested with `mise run test`.
 
 ## The Publish workflow
 

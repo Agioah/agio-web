@@ -8,6 +8,15 @@ main { flex: 1 0 auto; }
 .foot nav a { display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 88px; padding: 10px 8px; font-size: 13px; line-height: 1.25; text-align: center; }
 .foot nav svg { width: 22px; height: 22px; color: var(--acc); }
 .foot nav a:hover { background: var(--panel); }
+/* The language list is a pill: a globe at the left, a chevron at the right, no native arrow. */
+.lang-pick { position: relative; display: inline-flex; align-items: center; }
+.lang-pick > svg { position: absolute; pointer-events: none; }
+.lang-globe { left: 14px; width: 18px; height: 18px; color: var(--acc); }
+.lang-chev { right: 14px; width: 14px; height: 14px; color: var(--dim); }
+#lang { -webkit-appearance: none; appearance: none; width: auto; min-height: 44px; padding: 8px 40px 8px 42px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: 500 14px Inter, sans-serif; cursor: pointer; }
+#lang:hover { border-color: var(--acc); }
+#lang:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#lang option { background: var(--panel); color: var(--text); }
 .foot p { max-width: none; font-size: 12.5px; text-align: center; opacity: .8; text-wrap: balance; }
 .give { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .give p { font-size: 16px; color: var(--text); }

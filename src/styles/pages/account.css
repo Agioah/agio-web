@@ -1,11 +1,7 @@
 /* Account page: reuses .tool, .head, .box and shared tokens. */
-.ac-stack { width: min(100%, 720px); display: grid; gap: 20px; }
+.ac-stack { width: min(100%, 720px); margin-inline: auto; display: grid; gap: 20px; }
 .ac-stack .box h2 { font-size: clamp(19px, 2vw, 22px); }
 .ac-auth-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
-.ac-btn-discord { background: #5865f2; color: #ffffff; border-color: #5865f2; }
-.ac-btn-discord:hover { background: #4752c4; border-color: #4752c4; }
-.ac-btn-google { background: #ffffff; color: #1f1f1f; border-color: #747775; }
-.ac-btn-google:hover { background: #f2f2f2; border-color: #1f1f1f; }
 .ac-limits th, .ac-limits td { text-align: left; }
 .ac-devices { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .ac-device { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--shell); }

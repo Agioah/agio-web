@@ -1,6 +1,6 @@
 /* The house bar of Lists and Auction: region, server type and house, one row that wraps on a narrow screen. */
-.hbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
-.hbar .seg { flex-wrap: wrap; max-width: 100%; }
+.hbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; align-items: center; }
+.hbar .seg { flex-wrap: wrap; justify-content: center; max-width: 100%; }
 
 button, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); color: var(--text); font: 600 15px Inter, sans-serif; cursor: pointer; text-decoration: none; }
 button:hover, .btn:hover { border-color: var(--acc); }

@@ -1,5 +1,8 @@
 # Security headers and caching of agioah.com (Cloudflare Static Assets `_headers`).
 # The page loads only its own files: no inline script, no inline style, no eval (see scripts/checks/csp.mjs).
+# Cloudflare allows 100 rules, and a request that matches several rules gets all their headers joined. So no address
+# matches two rules that set the same header, except where the later rule first removes it with "! Name".
+# A placeholder (:lang) matches one path segment: /:lang/report is every language's report page, Spanish included.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
   X-Content-Type-Options: nosniff
@@ -17,11 +20,11 @@
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
-# The Spanish report page (/es/report) has the same policy as /report.
-/es/report
+# The report page of every other language (/de/report, /es/report...) has the same policy as /report.
+/:lang/report
   ! Content-Security-Policy
 
-/es/report
+/:lang/report
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
@@ -33,6 +36,13 @@
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+/:lang/prices
+  ! Content-Security-Policy
+
+/:lang/prices
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 /es/precios
   ! Content-Security-Policy
 
@@ -44,6 +54,13 @@
   ! Content-Security-Policy
 
 /account
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/:lang/account
+  ! Content-Security-Policy
+
+/:lang/account
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vault.agioah.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
@@ -87,6 +104,20 @@
 /privacy
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+# The translated pages of every language (/de/lists, /fr/skins...) have the same cache as the English ones. The Spanish pages
+# have their own slugs (/es/listas, /es/subasta, /es/privacidad, below), and /es/skins is covered by /:lang/skins.
+/:lang/lists
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/:lang/auction
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/:lang/skins
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/:lang/privacy
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 # The Spanish pages: the same cache as their English versions.
 /es
   Cache-Control: public, max-age=0, must-revalidate, no-transform
@@ -97,15 +128,38 @@
 /es/subasta
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
-/es/skins
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-
 /es/privacidad
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
-# The two 404 pages: English at the root, Spanish under /es. The Spanish one is also fetched by the English page (scripts/not-found).
+# The home of each translated language. One rule each: "/:lang" would also match the files at the root (/lists, /404.html).
+/de
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/fr
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/it
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/pt
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/ru
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/ko
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/zh-cn
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/zh-tw
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# The 404 pages: English at the root, and one under each language code (/es/404.html, /de/404.html...). The Spanish one is
+# also fetched by the English page (scripts/not-found).
 /404.html
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
-/es/404.html
+/:lang/404.html
   Cache-Control: public, max-age=0, must-revalidate, no-transform

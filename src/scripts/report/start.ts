@@ -20,6 +20,18 @@ function onClick(e: Event): void {
   document.getElementById("rp-text")?.focus();
 }
 
+// After a language change the server's empty form is in place. The page is painted again only when the state holds more than
+// that, so the typed text survives (it is in the state already) and the focus stays where the switch puts it.
+function repaint(): void {
+  const empty =
+    rep.status === "idle" &&
+    !rep.text &&
+    !rep.desc &&
+    !rep.contact &&
+    Object.keys(rep.err).length === 0;
+  if (!empty) render();
+}
+
 /** Starts the report page: a visitor whose language choice is another one is moved first; otherwise its listeners start. */
 export function start(): void {
   if (alignLanguage("report")) return;
@@ -37,6 +49,6 @@ export function start(): void {
   });
   document.addEventListener("change", (e) => {
     if (e.target instanceof HTMLSelectElement && e.target.id === "lang")
-      chooseLanguage(e.target.value, "report");
+      void chooseLanguage(e.target.value, "report", repaint);
   });
 }

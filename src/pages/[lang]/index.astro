@@ -1,0 +1,10 @@
+---
+// The home page in every translated language (/de, /fr...). The markup and the head are in the layout.
+import AppPage from "@/layouts/AppPage.astro";
+import { extraLanguagePaths } from "@/config/paths";
+
+export const getStaticPaths = extraLanguagePaths;
+const { lang } = Astro.props;
+---
+
+<AppPage page="inicio" lang={lang} />

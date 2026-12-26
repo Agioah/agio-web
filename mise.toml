@@ -59,9 +59,13 @@ run = "gitleaks git . --no-banner --redact"
 description = "The sample icon map in src/data/ is the one the generator makes from the sample data"
 run = "node scripts/icons/samples.mjs --check"
 
+[tasks."check:texts"]
+description = "Every translated text (src/texts) is there, not empty, and keeps the placeholders, tags, quotes and spaces of the English text"
+run = "node scripts/texts/check.mjs"
+
 [tasks.check]
-description = "Every check: types, unit tests, sample icons, build, policy, search metadata, Cloudflare configuration, format, secret scan"
-depends = ["check:types", "test", "check:samples", "check:csp", "check:seo", "check:wrangler", "check:format", "check:secrets"]
+description = "Every check: types, unit tests, sample icons, texts, build, policy, search metadata, Cloudflare configuration, format, secret scan"
+depends = ["check:types", "test", "check:samples", "check:texts", "check:csp", "check:seo", "check:wrangler", "check:format", "check:secrets"]
 
 [tasks.deploy]
 description = "Publish agioah.com to Cloudflare (owner approval first)"

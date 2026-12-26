@@ -1,39 +1,33 @@
-// The English 404 page for a visitor who wants Spanish (see language.ts): its header, main and footer are replaced by the
-// Spanish 404 page's (/es/404, same origin, not a Worker run), and its title, description and html lang follow. The address
-// bar keeps the address the visitor typed, and the status stays 404. While the Spanish page loads, the English one is hidden
-// (class nf-wait, see not-found.css), so it does not flash. Without a Spanish page, or on any failure, the English page stays.
-import { wantsSpanish } from "./language";
+// The English 404 page for a visitor who wants another language (see language.ts): its header, main and footer are replaced by
+// the ones of that language's 404 page (/de/404, same origin, not a Worker run), and its title, description and html lang follow. The address
+// bar keeps the address the visitor typed, and the status stays 404. While that page loads, the English one is hidden
+// (class nf-wait, see not-found.css), so it does not flash. Without that page, or on any failure, the English page stays.
+import { LANGUAGE } from "@/config/paths";
+import { partsOf, swapParts } from "@/scripts/lib/page-parts";
+import { wantedOnNotFound } from "./language";
 
-/** The Spanish 404 page: the nearest one up the path for every address under /es (Cloudflare not_found_handling). */
-export const SPANISH_NOT_FOUND = "/es/404";
 /** How long the English page stays hidden before it is shown again. */
 const WAIT_MS = 4000;
 const WAITING = "nf-wait";
-const PARTS = ["header", "main", "footer"] as const;
 
-/** Shows the Spanish 404 page in place of the English one when the visitor wants Spanish. Returns true when it did. */
-export async function showSpanishNotFound(): Promise<boolean> {
-  if (!wantsSpanish(document.cookie, navigator.language)) return false;
+/** Shows the 404 page of the visitor's language in place of the English one. Returns true when it did. */
+export async function showWantedNotFound(): Promise<boolean> {
+  const lang = wantedOnNotFound(document.cookie, navigator.language);
+  if (lang === "en") return false;
+  const { tag } = LANGUAGE[lang];
   const root = document.documentElement;
   root.classList.add(WAITING);
   try {
-    const response = await fetch(SPANISH_NOT_FOUND, {
+    const response = await fetch(`/${lang}/404`, {
       signal: AbortSignal.timeout(WAIT_MS),
     });
     const incoming = new DOMParser().parseFromString(
       await response.text(),
       "text/html",
     );
-    if (incoming.documentElement.lang !== "es")
-      throw new Error("the page at /es/404 is not in Spanish");
-    const pairs = PARTS.map((part) => ({
-      now: document.querySelector(part),
-      next: incoming.querySelector(part),
-    }));
-    if (pairs.some(({ now, next }) => !now || !next))
-      throw new Error("a part of the page is missing");
-    for (const { now, next } of pairs)
-      now?.replaceWith(document.importNode(next as Element, true));
+    if (incoming.documentElement.lang !== tag)
+      throw new Error(`the page at /${lang}/404 is not in ${tag}`);
+    swapParts(partsOf(incoming));
     document.title = incoming.title;
     document
       .querySelector('meta[name="description"]')
@@ -43,10 +37,10 @@ export async function showSpanishNotFound(): Promise<boolean> {
           .querySelector('meta[name="description"]')
           ?.getAttribute("content") ?? "",
       );
-    root.lang = "es";
+    root.lang = tag;
     return true;
   } catch (error) {
-    console.warn("agio: Spanish 404 page not shown, the English one stays", {
+    console.warn("agio: translated 404 page not shown, the English one stays", {
       name: error instanceof Error ? error.name : undefined,
     });
     return false;
