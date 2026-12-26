@@ -25,7 +25,7 @@ import type {
   WorkerHouseTask,
   WorkerRequest,
   WorkerResponse,
-} from "./worker";
+} from "./price-worker";
 
 const state = initialPricesState();
 
@@ -80,7 +80,7 @@ function runDownload(): void {
   state.progressLabel = L("Descargando precios…", "Downloading prices…");
   syncPricesDom(state);
 
-  const worker = new Worker(new URL("./worker.ts", import.meta.url), {
+  const worker = new Worker(new URL("./price-worker.ts", import.meta.url), {
     type: "module",
   });
 
