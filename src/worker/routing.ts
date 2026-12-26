@@ -1,9 +1,10 @@
 // The decisions of the Worker in front of the static assets of agioah.com: pure functions, so the tests check them without
 // a runtime. A module of the Worker may export only its handler (index.ts), so the logic lives here.
-// The Worker moves www.agioah.com to agioah.com, permanently redirects legacy paths, sends a visitor who wants another
+// The Worker answers /live/ itself (live.ts, live-serve.ts), moves www.agioah.com to agioah.com, permanently redirects legacy paths, sends a visitor who wants another
 // language from an English root address to the address of that language, and marks the English root pages as varying by language and cookie.
 
 import { isLang, pageOf, pathOf, type Lang } from "../config/paths";
+import { isLivePath } from "./live";
 
 export type Route =
   | {
@@ -12,7 +13,9 @@ export type Route =
       location: string;
       headers: Record<string, string>;
     }
-  | { kind: "asset"; vary: boolean };
+  | { kind: "asset"; vary: boolean }
+  // The price files under /live/ (live.ts decides which exist and who may read them).
+  | { kind: "live" };
 
 export const CANONICAL_HOST = "agioah.com";
 export const WWW_HOST = "www.agioah.com";
@@ -132,6 +135,7 @@ export function routeFor(request: Request): Route {
       headers: {},
     };
   }
+  if (isLivePath(url.pathname)) return { kind: "live" };
   if (!ENGLISH_PAGES.includes(url.pathname))
     return { kind: "asset", vary: false };
   const readsPage = request.method === "GET" || request.method === "HEAD";
