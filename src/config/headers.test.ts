@@ -60,12 +60,16 @@ describe("public/_headers", () => {
     }
   });
 
-  it("only the report and prices pages reach the Vault, and no other address does", () => {
+  it("only the report, prices, account pages and the prices worker reach the Vault", () => {
     for (const rule of policies) {
       const csp = rule.headers.get("Content-Security-Policy") ?? "";
       const reachesVault = csp.split(/[\s;]+/).some((source) => source === "https://vault.agioah.com");
-      const page = /(report|prices|precios|account|cuenta)$/.test(rule.address);
-      if (reachesVault) expect(page, rule.address).toBe(true);
+      const allowed = /(report|prices|precios|account|cuenta)$/.test(rule.address) || rule.address === "/assets/price-worker-*";
+      if (reachesVault) expect(allowed, rule.address).toBe(true);
     }
+    const workerDetach = rules.find((r) => r.address === "/assets/price-worker-*" && r.headers.get("Content-Security-Policy") === "");
+    const workerPolicy = policies.find((r) => r.address === "/assets/price-worker-*");
+    expect(workerDetach, "/assets/price-worker-* removes general CSP").toBeDefined();
+    expect(workerPolicy?.headers.get("Content-Security-Policy")).toContain("connect-src 'self' https://vault.agioah.com");
   });
 });

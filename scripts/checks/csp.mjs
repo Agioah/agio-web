@@ -34,6 +34,7 @@ const REPORT_RULES = [
   "/account",
   "/:lang/account",
   "/es/cuenta",
+  "/assets/price-worker-*",
 ];
 const JSON_LD = 'type="application/ld+json"';
 const problems = [];
@@ -243,6 +244,45 @@ for (const page of pages.filter((p) => !REPORT_PAGES.includes(p))) {
       problems.push(`${page}: loads the report script ${file}`);
 }
 
+// Ensure every built prices Web Worker asset matches a _headers rule that removes the general CSP and opens Vault.
+const matchesHeaderPattern = (pattern, path) =>
+  pattern.endsWith("*")
+    ? path.startsWith(pattern.slice(0, -1))
+    : path === pattern;
+const workerAssets = new Set();
+for (const file of allowedVaultFiles) {
+  if (!files.includes(file)) continue;
+  const js = read(file);
+  for (const [, workerRel] of js.matchAll(
+    /new\s+Worker\(\s*new\s+URL\(\s*["'`]([^"'`]+\.js)["'`]\s*,\s*(?:["'`]{2}\s*\+\s*)?import\.meta\.url\s*\)/g,
+  )) {
+    const resolved = new URL(workerRel, `https://local/${file}`).pathname;
+    workerAssets.add(resolved);
+  }
+}
+if (!workerAssets.size) {
+  problems.push("no built Web Worker found in Vault-connected scripts");
+} else {
+  const vaultWorkerPatterns = REPORT_RULES.filter((p) =>
+    p.startsWith("/assets/"),
+  );
+  for (const workerPath of workerAssets) {
+    const matching = vaultWorkerPatterns.filter((p) =>
+      matchesHeaderPattern(p, workerPath),
+    );
+    if (!matching.length) {
+      problems.push(
+        `built worker ${workerPath} does not match any Vault _headers rule (${vaultWorkerPatterns.join(", ")})`,
+      );
+    }
+    if (!files.includes(workerPath.slice(1))) {
+      problems.push(
+        `built worker ${workerPath} is referenced but missing in ${DIST}/`,
+      );
+    }
+  }
+}
+
 // The price files: hashed ones are cached for a year; the index, whose name never changes, must drop that cache.
 const indexLines = rules
   .filter((r) => r.pattern === "/data/index.json")
@@ -266,4 +306,7 @@ console.log(
 );
 console.log(
   `ok   the report script is the only one that sends to ${REPORT_ORIGIN}`,
+);
+console.log(
+  `ok   built worker(s) match Vault _headers rules: ${[...workerAssets].join(", ")}`,
 );
