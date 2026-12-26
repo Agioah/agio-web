@@ -4,7 +4,7 @@
 
 export const SITE = "https://agioah.com";
 
-import type { PageKey } from "./paths";
+import { LANGS, LANGUAGE, type PageKey } from "./paths";
 export type { PageKey };
 
 // The one switch of the Auction page: false removes its menu entry, its sitemap entry and its page.
@@ -31,11 +31,14 @@ export const MENU: readonly PageLink[] = [
     : []),
   { key: "skins", es: "Skins", en: "Skins" },
   { key: "precios", es: "Precios", en: "Prices" },
-  { key: "cuenta", es: "Cuenta", en: "Account" },
 ];
+
+// The account page: a button at the right end of the header (its label is "Sign in"), and an entry of the footer menu.
+export const ACCOUNT: PageLink = { key: "cuenta", es: "Cuenta", en: "Account" };
 
 export const FOOTER_MENU: readonly PageLink[] = [
   ...MENU,
+  ACCOUNT,
   {
     key: "privacidad",
     es: "Privacidad",
@@ -48,9 +51,11 @@ export const FOOTER_MENU: readonly PageLink[] = [
   },
 ];
 
-// The language list of the header: the stored value, and its label in Spanish and English. "auto" follows the browser.
+// The language list of the footer: the stored value, and its label (each language has its own name). "auto" follows the browser.
 export const LANGUAGES: readonly (readonly [id: string, es: string, en: string])[] = [
   ["auto", "Automático", "Automatic"],
-  ["es", "Español", "Español"],
-  ["en", "English", "English"],
+  ...LANGS.map((lang) => {
+    const { name } = LANGUAGE[lang];
+    return [lang, name, name] as const;
+  }),
 ];

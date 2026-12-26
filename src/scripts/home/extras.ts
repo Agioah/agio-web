@@ -5,7 +5,7 @@
 // Exports: exParts, exRows(q), markName, EX_IDS, hydrate(root), frameSkins(), extrasHTML(), flowHTML(), homeBind(),
 // homeLeave(). The flow and the farm replay on a hover or a tap; homeLeave removes those listeners.
 import { esc } from "@/scripts/lib/dom";
-import { currentLang } from "@/scripts/lib/i18n";
+import { nameIn } from "@/scripts/lib/i18n";
 import { item, icon } from "@/scripts/lib/icons";
 import { money } from "@/scripts/lib/money";
 import { liveItem } from "@/scripts/data/catalogue";
@@ -54,11 +54,10 @@ export function markName(name: string, parts: readonly string[]): string {
 
 /** The rows of the finder for a search: the matching items with their icon and marked name, or the "no item" row. */
 export function exRows(q: string): string {
-  const lang = currentLang();
   const parts = exParts(q);
-  const hits = EX_IDS.map((id) => itemOf(id)).filter((i) => !parts.length || parts.some((p) => foldAll(i[lang]).includes(p)));
+  const hits = EX_IDS.map((id) => itemOf(id)).filter((i) => !parts.length || parts.some((p) => foldAll(nameIn(i)).includes(p)));
   if (!hits.length) return `<li class="ex-none">${tx("ex.none")}</li>`;
-  return hits.map((i) => `<li>${icon(i)}<span>${markName(i[lang], parts)}</span></li>`).join("");
+  return hits.map((i) => `<li>${icon(i)}<span>${markName(nameIn(i), parts)}</span></li>`).join("");
 }
 
 // The skin variables of the frames: the hero's skin.

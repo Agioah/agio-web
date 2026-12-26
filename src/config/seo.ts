@@ -1,34 +1,39 @@
 // The search metadata the build writes: the language alternates of a page, the structured data (JSON-LD) of each page and
 // the sitemap. Only the build uses this file; the browser never reads it.
 //
-// Exports: absolute(path), alternatesOf(page), OG_LOCALE, Question, jsonLd(data), structuredData(page, lang, questions),
+// Exports: absolute(path), alternatesOf(page), Question, jsonLd(data), structuredData(page, lang, questions),
 // sitemapXml().
 import { AUCTION, FOOTER_MENU, SITE } from "./site";
-import { LANGS, PAGE_KEYS, pathOf, type Lang, type PageKey } from "./paths";
-import { META } from "./meta";
+import {
+  LANGS,
+  LANGUAGE,
+  PAGE_KEYS,
+  pathOf,
+  type Lang,
+  type PageKey,
+} from "./paths";
+import { headOf, textIn } from "./meta";
+// Every page of the build uses this file, so the translated texts are registered here.
+import "@/texts/all";
 
 /** The absolute address of a path of the site. */
 export const absolute = (path: string): string => `${SITE}${path}`;
 
 export interface Alternate {
-  hreflang: "es" | "en" | "x-default";
+  hreflang: string;
   href: string;
 }
 
-/** The language alternates of a page: English, Spanish, and x-default, which is the English address. All of them absolute. */
+/** The language alternates of a page: every language, and x-default, which is the English address. All of them absolute. */
 export function alternatesOf(page: PageKey): Alternate[] {
   return [
-    { hreflang: "en", href: absolute(pathOf(page, "en")) },
-    { hreflang: "es", href: absolute(pathOf(page, "es")) },
+    ...LANGS.map((lang) => ({
+      hreflang: LANGUAGE[lang].tag,
+      href: absolute(pathOf(page, lang)),
+    })),
     { hreflang: "x-default", href: absolute(pathOf(page, "en")) },
   ];
 }
-
-/** The Open Graph locale of each language. */
-export const OG_LOCALE: Readonly<Record<Lang, string>> = {
-  es: "es_ES",
-  en: "en_US",
-};
 
 /** A question and its answer, as the home page shows them. */
 export type Question = readonly [question: string, answer: string];
@@ -57,13 +62,13 @@ export function structuredData(
         "@type": "WebSite",
         name: "Agio",
         url: home,
-        inLanguage: lang,
+        inLanguage: LANGUAGE[lang].tag,
       },
       {
         "@context": CONTEXT,
         "@type": "SoftwareApplication",
         name: "Agio",
-        description: META.inicio[lang][1],
+        description: headOf("inicio", lang)[1],
         applicationCategory: "GameApplication",
       },
       {
@@ -87,13 +92,13 @@ export function structuredData(
         {
           "@type": "ListItem",
           position: 1,
-          name: homeEntry[lang],
+          name: textIn(lang, homeEntry.es, homeEntry.en),
           item: home,
         },
         {
           "@type": "ListItem",
           position: 2,
-          name: here[lang],
+          name: textIn(lang, here.es, here.en),
           item: absolute(pathOf(page, lang)),
         },
       ],
@@ -101,7 +106,7 @@ export function structuredData(
   ];
 }
 
-/** The sitemap: every public page in both languages, each with its alternates (the Auction page only while it is on). */
+/** The sitemap: every public page in every language, each with its alternates (the Auction page only while it is on). */
 export function sitemapXml(): string {
   const pages = PAGE_KEYS.filter((p) => AUCTION || p !== "subasta");
   const urls = pages.flatMap((page) =>

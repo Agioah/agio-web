@@ -1,5 +1,5 @@
 /* Account page: reuses .tool, .head, .box and shared tokens. */
-.ac-stack { width: min(100%, 720px); display: grid; gap: 20px; }
+.ac-stack { width: min(100%, 720px); margin-inline: auto; display: grid; gap: 20px; }
 .ac-stack .box h2 { font-size: clamp(19px, 2vw, 22px); }
 .ac-auth-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 .ac-btn-discord { background: #5865f2; color: #ffffff; border-color: #5865f2; }

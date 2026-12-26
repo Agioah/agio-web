@@ -1,0 +1,10 @@
+---
+// The report page in every translated language (/de/report, /fr/report...). The markup and the head are in the layout.
+import ReportPage from "@/layouts/ReportPage.astro";
+import { extraLanguagePaths } from "@/config/paths";
+
+export const getStaticPaths = extraLanguagePaths;
+const { lang } = Astro.props;
+---
+
+<ReportPage lang={lang} />

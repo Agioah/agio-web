@@ -1,7 +1,7 @@
 // Ready-made lists (issue #260): the lists the site offers to copy into Agio. The public site prices them with the real
 // lowest price of the chosen house; the reference prices (approximate, copper, of 2026-12-24) are the prototype's sample.
 // Ids and names come from the game client. Quantities (qty) exist only in the dungeon lists.
-import type { Lang } from "@/scripts/lib/i18n";
+import type { BaseLang } from "@/scripts/lib/i18n";
 import type { Bilingual, Item } from "@/scripts/lib/types";
 import { ITEMS } from "./sample";
 
@@ -1491,7 +1491,7 @@ for (const list of READY_LISTS) {
 // The list and each group also carry `names`, their name in both languages, right after `name` (which is the page's
 // language). Only this copy has them: a list the visitor creates, or a ready-made list saved to their own lists, keeps
 // only `name` (see saveReady in ../scripts/lists/page.ts).
-export const readyDocument = (list: ReadyList, lang: Lang): string =>
+export const readyDocument = (list: ReadyList, lang: BaseLang): string =>
   JSON.stringify(
     {
       format: "agio-lists",

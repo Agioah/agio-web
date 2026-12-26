@@ -1,7 +1,7 @@
 // Fails when the built site (dist/, from `astro build`) needs anything the strict Content-Security-Policy in public/_headers
 // would refuse: inline scripts or styles, style attributes, inline event handlers, eval, a policy that allows unsafe sources,
-// or a page that loads a file it does not have. The report pages (/report and its English /en/report) are the only pages
-// that may reach the report service; their policy is the strict one plus that origin.
+// or a page that loads a file it does not have. The report, prices and account pages of every language (/report, /de/report,
+// /es/precios...) are the only pages that may reach the report service; their policy is the strict one plus that origin.
 // An inline <script type="application/ld+json"> is data, not code: it is allowed only with that exact type and valid JSON.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
@@ -9,6 +9,8 @@ const REPORT_ORIGIN = "https://vault.agioah.com";
 const SITE_ORIGIN = "https://agioah.com";
 const DIST = "dist";
 // The pages that may reach the Vault service, and the _headers rules that name them.
+// The eight translated languages use the English slugs under their code (de/report.html, zh-cn/prices.html).
+const TRANSLATED = ["de", "fr", "it", "pt", "ru", "ko", "zh-cn", "zh-tw"];
 const REPORT_PAGES = [
   "report.html",
   "es/report.html",
@@ -16,13 +18,21 @@ const REPORT_PAGES = [
   "es/precios.html",
   "account.html",
   "es/cuenta.html",
+  ...TRANSLATED.flatMap((lang) => [
+    `${lang}/report.html`,
+    `${lang}/prices.html`,
+    `${lang}/account.html`,
+  ]),
 ];
+// The _headers rules of those pages. /:lang/report is one placeholder rule, and it covers /es/report too.
 const REPORT_RULES = [
   "/report",
-  "/es/report",
+  "/:lang/report",
   "/prices",
+  "/:lang/prices",
   "/es/precios",
   "/account",
+  "/:lang/account",
   "/es/cuenta",
 ];
 const JSON_LD = 'type="application/ld+json"';
@@ -69,7 +79,7 @@ if (
   problems.push(`img-src must be 'self' data:`);
 
 // The report rules: each one's own policy replaces the general one (the "! " line removes it), and only the connect
-// source differs. The Spanish and the English report page are checked the same way.
+// source differs. Every language's report, prices and account page is checked the same way.
 for (const pattern of REPORT_RULES) {
   const lines = rules
     .filter((r) => r.pattern === pattern)

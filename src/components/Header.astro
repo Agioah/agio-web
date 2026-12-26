@@ -1,17 +1,18 @@
 ---
-// The top band of every public page: the brand, the menu (the current page marked) and, except on the 404 page, the language list.
+// The top band of every public page: the brand on the left, the sign-in button (the account page) on the right, and the
+// menu in the centre of the page (the current page marked). On a phone the brand and the button share the first row.
 // The links are in the language of the page: each one is the address of its page in `lang` (config/paths.ts).
 import Mark from "./Mark.astro";
-import { LANGUAGES, MENU } from "@/config/site";
+import { MENU } from "@/config/site";
+import { textIn } from "@/config/meta";
 import { pathOf, type Lang, type PageKey } from "@/config/paths";
 
 interface Props {
   current?: PageKey | "";
   lang: Lang;
-  withLanguage?: boolean;
 }
 
-const { current = "", lang, withLanguage = true } = Astro.props;
+const { current = "", lang } = Astro.props;
 ---
 
 <header class="band top">
@@ -19,13 +20,12 @@ const { current = "", lang, withLanguage = true } = Astro.props;
   <nav id="nav" aria-label="Agio">{
     MENU.map((item) => (
       <a href={pathOf(item.key, lang)} aria-current={item.key === current ? "page" : undefined}>
-        <span class="l-es">{item.es}</span><span class="l-en">{item.en}</span>
+        {textIn(lang, item.es, item.en)}
       </a>
     ))
   }</nav>
-  {withLanguage && (
-    <select id="lang" aria-label="Idioma / Language" autocomplete="off">
-      {LANGUAGES.map(([id, es, en]) => <option value={id}>{lang === "en" ? en : es}</option>)}
-    </select>
-  )}
+  <a class="btn acc" id="account" href={pathOf("cuenta", lang)} aria-current={current === "cuenta" ? "page" : undefined}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20.5a7.5 7.5 0 0115 0"/></svg>
+    <span class="acc-label">{textIn(lang, "Iniciar sesión", "Sign in")}</span>
+  </a>
 </header>

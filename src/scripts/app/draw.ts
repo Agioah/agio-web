@@ -1,6 +1,6 @@
 // The page drawer. draw() paints the open view into #view and keeps the focus and the scroll of the page while it is
 // drawn again; route() opens the page of the address. The steps and their order are the prototype's (site.js, draw).
-// The title, the language and the header's list are set by the build (each page is in its own language), so the drawer
+// The title, the language and the footer's list are set by the build (each page is in its own language), so the drawer
 // paints only the view.
 import { hydrate } from "@/scripts/home/extras";
 import { afterDrawHome, enterHome } from "@/scripts/home/page";

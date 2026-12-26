@@ -1,31 +1,39 @@
 import { describe, it, expect } from "vitest";
-import { wantsSpanish } from "./language";
+import { wantedOnNotFound } from "./language";
 
-describe("wantsSpanish", () => {
+describe("wantedOnNotFound", () => {
   it("follows the language cookie first", () => {
-    expect(wantsSpanish("agio_lang=es", "en-US")).toBe(true);
-    expect(wantsSpanish("agio_lang=en", "es-CL")).toBe(false);
+    expect(wantedOnNotFound("agio_lang=es", "en-US")).toBe("es");
+    expect(wantedOnNotFound("agio_lang=en", "es-CL")).toBe("en");
+    expect(wantedOnNotFound("agio_lang=de", "es-CL")).toBe("de");
   });
 
   it("finds the cookie among other cookies", () => {
-    expect(wantsSpanish("theme=dark; agio_lang=es; x=1", "en-US")).toBe(true);
-    expect(wantsSpanish("theme=dark; agio_lang=en", "es-ES")).toBe(false);
+    expect(wantedOnNotFound("theme=dark; agio_lang=es; x=1", "en-US")).toBe("es");
+    expect(wantedOnNotFound("theme=dark; agio_lang=en", "es-ES")).toBe("en");
   });
 
-  it("falls back to the browser's language when the cookie is absent or names neither language", () => {
-    expect(wantsSpanish("", "es-CL")).toBe(true);
-    expect(wantsSpanish("theme=dark", "es")).toBe(true);
-    expect(wantsSpanish("agio_lang=fr", "es-MX")).toBe(true);
-    expect(wantsSpanish("", "en-US")).toBe(false);
-    expect(wantsSpanish("", "fr-FR")).toBe(false);
+  it("falls back to the browser's language when the cookie is absent or names no language of the site", () => {
+    expect(wantedOnNotFound("", "es-CL")).toBe("es");
+    expect(wantedOnNotFound("theme=dark", "es")).toBe("es");
+    expect(wantedOnNotFound("agio_lang=ja", "es-MX")).toBe("es");
+    expect(wantedOnNotFound("", "en-US")).toBe("en");
   });
 
-  it("is not Spanish when nothing says so", () => {
-    expect(wantsSpanish("", "")).toBe(false);
-    expect(wantsSpanish("agio_lang=auto", "")).toBe(false);
+  it("gives the language of the browser when it is one of the site's", () => {
+    expect(wantedOnNotFound("", "fr-FR")).toBe("fr");
+    expect(wantedOnNotFound("", "pt-PT")).toBe("pt");
+    expect(wantedOnNotFound("", "zh-Hant-TW")).toBe("zh-tw");
+    expect(wantedOnNotFound("", "zh-CN")).toBe("zh-cn");
+  });
+
+  it("is English when nothing says otherwise", () => {
+    expect(wantedOnNotFound("", "")).toBe("en");
+    expect(wantedOnNotFound("agio_lang=auto", "")).toBe("en");
+    expect(wantedOnNotFound("", "ja-JP")).toBe("en");
   });
 
   it("does not read a language that only contains the letters of es", () => {
-    expect(wantsSpanish("", "esperanto")).toBe(false);
+    expect(wantedOnNotFound("", "esperanto")).toBe("en");
   });
 });

@@ -2,6 +2,7 @@
 import {
   alignLanguage,
   chooseLanguage,
+  keepLanguage,
   syncLanguageList,
 } from "@/scripts/app/language";
 import { L } from "@/scripts/lib/i18n";
@@ -86,6 +87,12 @@ async function loadAccount(): Promise<void> {
 }
 
 async function onClick(e: Event): Promise<void> {
+  // The sign in comes back to /account (or /es/cuenta): the cookie then brings the visitor to the language of this page.
+  if (
+    e.target instanceof Element &&
+    e.target.closest("#ac-discord-link, #ac-google-link")
+  )
+    keepLanguage();
   const btn = e.target instanceof Element ? e.target.closest("button") : null;
   if (!btn) return;
 
@@ -201,7 +208,7 @@ export function start(): void {
   document.addEventListener("submit", (e) => void onSubmit(e));
   document.addEventListener("change", (e) => {
     if (e.target instanceof HTMLSelectElement && e.target.id === "lang")
-      chooseLanguage(e.target.value, "cuenta");
+      void chooseLanguage(e.target.value, "cuenta", () => syncAccountDom(state));
   });
   void loadAccount();
 }

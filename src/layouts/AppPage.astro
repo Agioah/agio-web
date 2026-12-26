@@ -1,11 +1,11 @@
 ---
 // The frame of an app page (home, lists, auction, skins). The page's markup is rendered here, at build time, in the page's
 // language (renderIn): the same functions the browser draws with, so the HTML already has the text and the browser then
-// draws over it. Each address has a thin page file (src/pages, src/pages/en) that names its page and its language.
+// draws over it. Each address has a thin page file (src/pages, src/pages/es, src/pages/[lang]) that names its page and its language.
 import "@/styles/app.css";
 import AppScript from "@/components/AppScript.astro";
 import Base from "@/layouts/Base.astro";
-import { NOSCRIPT } from "@/config/meta";
+import { noscriptOf } from "@/config/meta";
 import { structuredData } from "@/config/seo";
 import type { Lang } from "@/config/paths";
 import { RENDER } from "@/scripts/app/render";
@@ -23,5 +23,5 @@ const html = renderIn(lang, () => RENDER[page]());
 const schema = structuredData(page, lang, renderIn(lang, () => questions()));
 ---
 
-<Base page={page} lang={lang} html={html} noscript={NOSCRIPT.app} schema={schema} />
+<Base page={page} lang={lang} html={html} noscript={noscriptOf("app", lang)} schema={schema} />
 <AppScript />

@@ -6,7 +6,6 @@ import {
   languageFromAcceptLanguage,
   languageFromCookie,
   routeFor,
-  spanishPath,
 } from "./routing";
 
 const SITE = "https://agioah.com";
@@ -100,8 +99,13 @@ describe("language from the cookie", () => {
     expect(languageFromCookie("theme=dark; agio_lang=en; x=1")).toBe("en");
   });
 
+  it("reads a translated language", () => {
+    expect(languageFromCookie("agio_lang=de")).toBe("de");
+    expect(languageFromCookie("x=1; agio_lang=zh-tw")).toBe("zh-tw");
+  });
+
   it("returns null for an unknown value, an absent cookie or no header", () => {
-    expect(languageFromCookie("agio_lang=fr")).toBeNull();
+    expect(languageFromCookie("agio_lang=ja")).toBeNull();
     expect(languageFromCookie("agio_lang=")).toBeNull();
     expect(languageFromCookie("other=en")).toBeNull();
     expect(languageFromCookie(null)).toBeNull();
@@ -115,8 +119,19 @@ describe("language from Accept-Language", () => {
     ["es-ES;q=0.9, en;q=0.8", "es"],
     ["en-US", "en"],
     ["en-US,en;q=0.9,es;q=0.8", "en"],
-    ["fr-FR,fr;q=0.9,es;q=0.5", "en"],
-    ["de", "en"],
+    ["fr-FR,fr;q=0.9,es;q=0.5", "fr"],
+    ["ko-KR,ko;q=0.9,es;q=0.5", "ko"],
+    ["de", "de"],
+    ["fr", "fr"],
+    ["pt-PT", "pt"],
+    ["pt-BR;q=0.9, en;q=0.5", "pt"],
+    ["zh-TW", "zh-tw"],
+    ["zh-HK", "zh-tw"],
+    ["zh-Hant", "zh-tw"],
+    ["zh-CN", "zh-cn"],
+    ["zh", "zh-cn"],
+    ["ja", "en"],
+    ["ja, de;q=0.5", "en"],
     ["en;q=0.4, es;q=0.8", "es"],
     ["es;q=0.2, en;q=0.9", "en"],
     ["es;q=0, en", "en"],
@@ -162,15 +177,52 @@ describe("routing of the English root pages", () => {
     ]);
   });
 
-  it("maps each page to its Spanish address", () => {
-    expect(spanishPath("/")).toBe("/es");
-    expect(spanishPath("/lists")).toBe("/es/listas");
-    expect(spanishPath("/auction")).toBe("/es/subasta");
-    expect(spanishPath("/skins")).toBe("/es/skins");
-    expect(spanishPath("/prices")).toBe("/es/precios");
-    expect(spanishPath("/account")).toBe("/es/cuenta");
-    expect(spanishPath("/privacy")).toBe("/es/privacidad");
-    expect(spanishPath("/report")).toBe("/es/report");
+  it("sends each English root page to its address in the preferred language", () => {
+    const toSpanish = ENGLISH_PAGES.map(
+      (path) =>
+        routeFor(req(path, { headers: { "Accept-Language": "es" } })),
+    );
+    expect(toSpanish.map((r) => (r.kind === "redirect" ? r.location : null)))
+      .toEqual([
+        "/es",
+        "/es/listas",
+        "/es/subasta",
+        "/es/skins",
+        "/es/precios",
+        "/es/cuenta",
+        "/es/privacidad",
+        "/es/report",
+      ]);
+  });
+
+  it("sends a translated language to its own address, with the English slugs", () => {
+    expect(
+      routeFor(req("/", { headers: { "Accept-Language": "fr" } })),
+    ).toMatchObject({ kind: "redirect", status: 302, location: "/fr" });
+    expect(
+      routeFor(req("/lists", { headers: { "Accept-Language": "de" } })),
+    ).toMatchObject({ kind: "redirect", location: "/de/lists" });
+    expect(
+      routeFor(req("/prices", { headers: { "Accept-Language": "pt-PT" } })),
+    ).toMatchObject({ kind: "redirect", location: "/pt/prices" });
+    expect(
+      routeFor(req("/", { headers: { "Accept-Language": "zh-HK" } })),
+    ).toMatchObject({ kind: "redirect", location: "/zh-tw" });
+    expect(
+      routeFor(req("/", { headers: { "Accept-Language": "zh" } })),
+    ).toMatchObject({ kind: "redirect", location: "/zh-cn" });
+  });
+
+  it("sends a German cookie to the German address", () => {
+    expect(
+      routeFor(req("/lists", { headers: { Cookie: "agio_lang=de" } })),
+    ).toMatchObject({ kind: "redirect", location: "/de/lists" });
+  });
+
+  it("sends a Japanese preference to English, so no redirect", () => {
+    expect(
+      routeFor(req("/lists", { headers: { "Accept-Language": "ja" } })),
+    ).toEqual({ kind: "asset", vary: true });
   });
 
   it("sends a Spanish Accept-Language to the Spanish address", () => {
@@ -197,12 +249,9 @@ describe("routing of the English root pages", () => {
     });
   });
 
-  it("does not redirect an English or third-language preference", () => {
+  it("does not redirect an English preference", () => {
     expect(
       routeFor(req("/auction", { headers: { "Accept-Language": "en-US" } })),
-    ).toEqual({ kind: "asset", vary: true });
-    expect(
-      routeFor(req("/auction", { headers: { "Accept-Language": "fr" } })),
     ).toEqual({ kind: "asset", vary: true });
   });
 
@@ -243,14 +292,14 @@ describe("routing of the English root pages", () => {
     expect(
       routeFor(
         req("/", {
-          headers: { Cookie: "agio_lang=fr", "Accept-Language": "es" },
+          headers: { Cookie: "agio_lang=ja", "Accept-Language": "es" },
         }),
       ),
     ).toMatchObject({ kind: "redirect", location: "/es" });
     expect(
       routeFor(
         req("/", {
-          headers: { Cookie: "agio_lang=fr", "Accept-Language": "en" },
+          headers: { Cookie: "agio_lang=ja", "Accept-Language": "en" },
         }),
       ),
     ).toEqual({ kind: "asset", vary: true });

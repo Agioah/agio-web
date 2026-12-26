@@ -1,9 +1,9 @@
 // The decisions of the Worker in front of the static assets of agioah.com: pure functions, so the tests check them without
 // a runtime. A module of the Worker may export only its handler (index.ts), so the logic lives here.
-// The Worker moves www.agioah.com to agioah.com, permanently redirects legacy paths, sends a visitor who wants Spanish
-// from an English root address to its Spanish address, and marks the English root pages as varying by language and cookie.
+// The Worker moves www.agioah.com to agioah.com, permanently redirects legacy paths, sends a visitor who wants another
+// language from an English root address to the address of that language, and marks the English root pages as varying by language and cookie.
 
-export type Language = "es" | "en";
+import { isLang, pageOf, pathOf, type Lang } from "../config/paths";
 
 export type Route =
   | {
@@ -19,7 +19,7 @@ export const WWW_HOST = "www.agioah.com";
 export const LANGUAGE_COOKIE = "agio_lang";
 export const VARY = "Accept-Language, Cookie";
 
-// The root pages in English. Their Spanish versions are under /es. wrangler.jsonc lists the same
+// The root pages in English. The other languages are under their code (/es, /de). wrangler.jsonc lists the same
 // addresses in run_worker_first: a page added here is added there too.
 export const ENGLISH_PAGES: readonly string[] = [
   "/",
@@ -31,15 +31,6 @@ export const ENGLISH_PAGES: readonly string[] = [
   "/privacy",
   "/report",
 ];
-
-// English root pages whose Spanish URL uses a translated slug.
-const SPANISH_SLUGS: Readonly<Record<string, string>> = {
-  "/lists": "/es/listas",
-  "/auction": "/es/subasta",
-  "/prices": "/es/precios",
-  "/account": "/es/cuenta",
-  "/privacy": "/es/privacidad",
-};
 
 // Legacy paths permanently redirected (301) to the English-primary canonical URLs.
 export const LEGACY_REDIRECTS: Readonly<Record<string, string>> = {
@@ -65,32 +56,30 @@ const LANGUAGE_TAG = /^[a-z]{1,8}(?:-[a-z0-9]{1,8})*$/i;
 // A quality value as RFC 9110 allows it: 0 to 1 with at most three decimals.
 const QUALITY = /^(?:0(?:\.\d{1,3})?|1(?:\.0{1,3})?)$/;
 
-/** The address of the Spanish version of an English root page: / becomes /es, /prices becomes /es/precios, /skins becomes /es/skins. */
-export function spanishPath(path: string): string {
-  if (path === "/") return "/es";
-  return SPANISH_SLUGS[path] ?? `/es${path}`;
-}
-
-/** The language a cookie names; null when the cookie is absent or names neither "es" nor "en". */
-export function languageFromCookie(header: string | null): Language | null {
+/** The language a cookie names; null when the cookie is absent or names no language of the site. */
+export function languageFromCookie(header: string | null): Lang | null {
   if (!header) return null;
   for (const part of header.split(";")) {
     const eq = part.indexOf("=");
     if (eq === -1 || part.slice(0, eq).trim() !== LANGUAGE_COOKIE) continue;
     const value = part.slice(eq + 1).trim();
-    return value === "es" || value === "en" ? value : null;
+    return isLang(value) ? value : null;
   }
   return null;
 }
 
+// The script and the regions that write Chinese in Traditional characters.
+const TRADITIONAL = new Set(["hant", "tw", "hk", "mo"]);
+
 /**
  * The language the browser prefers, from Accept-Language: the entry with the highest q (the first one on a tie). Entries
  * with q=0, the "*" wildcard and malformed entries are ignored. Null when no entry is left, so no language is wanted.
- * A primary subtag of "es" (es, es-MX) is Spanish; any other language is English.
+ * Its primary subtag decides (es-MX is Spanish, pt-PT is Brazilian Portuguese); Chinese is Traditional for Taiwan, Hong Kong,
+ * Macau and the Hant script, else Simplified. A language the site does not have is English.
  */
 export function languageFromAcceptLanguage(
   header: string | null,
-): Language | null {
+): Lang | null {
   if (!header) return null;
   let best: { tag: string; q: number } | null = null;
   for (const item of header.split(",")) {
@@ -109,12 +98,14 @@ export function languageFromAcceptLanguage(
     if (!best || q > best.q) best = { tag, q };
   }
   if (!best) return null;
-  const primary = best.tag.split("-")[0]?.toLowerCase() ?? "";
-  return primary === "es" ? "es" : "en";
+  const [primary = "", ...rest] = best.tag.toLowerCase().split("-");
+  if (primary === "zh")
+    return rest.some((x) => TRADITIONAL.has(x)) ? "zh-tw" : "zh-cn";
+  return isLang(primary) ? primary : "en";
 }
 
 /** The language a visitor wants: the cookie when it names one, otherwise the browser's Accept-Language. */
-export function wantedLanguage(request: Request): Language | null {
+export function wantedLanguage(request: Request): Lang | null {
   return (
     languageFromCookie(request.headers.get("Cookie")) ??
     languageFromAcceptLanguage(request.headers.get("Accept-Language"))
@@ -144,11 +135,12 @@ export function routeFor(request: Request): Route {
   if (!ENGLISH_PAGES.includes(url.pathname))
     return { kind: "asset", vary: false };
   const readsPage = request.method === "GET" || request.method === "HEAD";
-  if (readsPage && wantedLanguage(request) === "es") {
+  const lang = wantedLanguage(request) ?? "en";
+  if (readsPage && lang !== "en") {
     return {
       kind: "redirect",
       status: 302,
-      location: `${spanishPath(url.pathname)}${url.search}`,
+      location: `${pathOf(pageOf(url.pathname), lang)}${url.search}`,
       headers: { "Cache-Control": "no-store", Vary: VARY },
     };
   }
