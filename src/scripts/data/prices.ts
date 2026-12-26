@@ -1,14 +1,12 @@
 // The prices of the public pages: the rows of each house, the price of an item in the chosen house, the lines that show a
 // price (a wait while it loads, a dash on an error), the house bar, and what a public page needs before it is drawn.
 //
-// Exports: wantLive(), dataState(), rowsOf(house), priceOf(id), pctPrice(p), pctCell(p), WAIT, settled(html), priceNote(),
-// houseBar(opt).
+// Exports: wantLive(), dataState(), rowsOf(house), priceOf(id), pctPrice(p), pctCell(p), WAIT, settled(html), priceNote().
 
-import { esc } from "@/scripts/lib/dom";
 import { L } from "@/scripts/lib/i18n";
 import { READY_ITEMS } from "@/data/ready";
 import { catalogue } from "./catalogue";
-import { ageText, hpref, houseEntry, houseOptions, indexEntry, itemsEntry, live, type Choice, type DataState, type Entry, type House, type HouseChoice, type HouseOptions, type Price } from "./live";
+import { ageText, hpref, houseEntry, houseOptions, indexEntry, itemsEntry, live, type DataState, type Entry, type House, type HouseOptions, type Price } from "./live";
 
 /** Ids of a house with no catalogue entry: counted and logged once per house (no names, no user data). */
 function warnMissing(h: House): void {
@@ -99,21 +97,4 @@ export function priceNote(): string {
   if (live.state !== "ok")
     return `<p class="note" role="status">${L("Cargando precios…", "Loading prices…")}</p>`;
   return `<p class="note" data-age-note>${live.house ? ageText(live.house) : ""}</p>`;
-}
-
-/** The house choice of Lists and Auction: region, server type and house, only the ones the index has. */
-export function houseBar(opt: HouseOptions | null): string {
-  if (!opt) return "";
-  const group = (
-    name: string,
-    key: keyof HouseChoice,
-    list: readonly Choice[],
-  ): string =>
-    `<div class="seg" role="group" aria-label="${esc(name)}">${list.map(([k, es, en]) => `<button type="button" data-hpick="${key}:${k}" aria-pressed="${k === opt[key]}">${key === "region" ? en : L(es, en)}</button>`).join("")}</div>`;
-  const regions: Choice[] = opt.regions.map((r): Choice => [
-    r,
-    r.toUpperCase(),
-    r.toUpperCase(),
-  ]);
-  return `<div class="hbar">${group(L("Región", "Region"), "region", regions)}${group(L("Tipo de servidor", "Server type"), "type", opt.types)}${group(L("Casa", "House"), "faction", opt.factions)}</div>`;
 }

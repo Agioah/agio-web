@@ -94,14 +94,24 @@ describe("applyItemDrop", () => {
     expect(res.lists[0].groups[0].items).toEqual([55]);
   });
 
-  it("increments quantity by +1 when item already exists in target list", () => {
+  it("keeps quantity untouched and reports already when item exists and no index is given", () => {
+    const q: QtyMap = { "Mi raid": { "20": 2 } };
+    const res = applyItemDrop(sampleLists(), 0, q, 20, null, null, "Mi lista");
+    expect(res.outcome.action).toBe("already");
+    expect(res.outcome.changed).toBe(false);
+    expect(res.outcome.newQty).toBe(2);
+    expect(res.qtyMap["Mi raid"]?.["20"]).toBe(2);
+    expect(res.lists[0].groups[0].items).toEqual([10, 20, 30]);
+  });
+
+  it("reorders an existing item without changing its stored quantity when dropped at a new position", () => {
     const q: QtyMap = { "Mi raid": { "20": 2 } };
     const res = applyItemDrop(sampleLists(), 0, q, 20, null, 0, "Mi lista");
-    expect(res.outcome.action).toBe("bumped");
-    expect(res.outcome.newQty).toBe(3);
-    expect(res.qtyMap["Mi raid"]?.["20"]).toBe(3);
-    // Original list order unchanged
-    expect(res.lists[0].groups[0].items).toEqual([10, 20, 30]);
+    expect(res.outcome.action).toBe("reordered");
+    expect(res.outcome.changed).toBe(true);
+    expect(res.outcome.newQty).toBe(2);
+    expect(res.qtyMap["Mi raid"]?.["20"]).toBe(2);
+    expect(res.lists[0].groups[0].items).toEqual([20, 10, 30]);
   });
 
   it("drops into another list selected from the menu", () => {

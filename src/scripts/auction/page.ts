@@ -1,47 +1,40 @@
-// The new Auction page: one full-width Agio window with title bar (search + server),
-// three equal-height scrollable areas (categories / best sellers, sortable items with
-// in-place expanded detail, and the active buy list with drag-and-drop, quantities,
-// inline list creation, undo, and copy for Agio).
+// The Auction page: one Agio window matching the Lists page (1240 px width, title bar with mark and single server picker),
+// three equal-height scrollable areas (categories / best sellers, sortable items with in-place real detail, and the active
+// buy list with compact single-line rows, drag-and-drop, quantities, inline list creation, undo, and copy for Agio).
 
 import { redraw } from "@/scripts/app/redraw";
 import { $, copy, esc } from "@/scripts/lib/dom";
 import { L, currentTag, nameIn } from "@/scripts/lib/i18n";
 import { item } from "@/scripts/lib/icons";
-import {
-  PAGE_SIZE,
-  cash,
-  exParts,
-  foldAll,
-  live,
-  setHouse,
-  type HouseChoice,
-  type LiveItem,
-  type Price,
-} from "@/scripts/data/live";
+import { PAGE_SIZE, cash, exParts, foldAll, live, type LiveItem, type Price } from "@/scripts/data/live";
 import { CATS, catCounts, inLiveCat, liveItem } from "@/scripts/data/catalogue";
-import { houseBar, pctCell, pctPrice, priceNote, rowsOf, settled } from "@/scripts/data/prices";
+import { pctCell, pctPrice, priceNote, rowsOf, settled } from "@/scripts/data/prices";
+import { serverPicker } from "@/scripts/data/server-picker";
 import { exportList, type List } from "@/scripts/lists/codec";
 import { count, cur, has, lists, setCur } from "@/scripts/lists/store";
 import { lpEdge, lpPanel, lpShut, panelState } from "@/scripts/lists/panel";
 import { renderDetail } from "./detail";
 import {
   applyUndoNow,
-  changeListQty,
-  getQtyMap,
   initAuctionDrag,
   quickAddItem,
   removeListItem,
   shouldSuppressClick,
+  singleTotals,
 } from "./drag";
-import { listTotals } from "./qty";
+import { renderUndoBar } from "./actions";
 import { nextSort, sortAuctionRows, type SortCol } from "./sort";
-import { auction, readAuctionUrl, writeAuctionUrl, type ChartPeriod } from "./state";
+import { auction, readAuctionUrl, writeAuctionUrl } from "./state";
 
 interface Row {
   id: number;
   p: Price;
   i: LiveItem;
 }
+
+// Same geometric Agio mark as Lists (unique mask ID so it never clashes with the header or Lists).
+const agioMark =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="auc-mark" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><mask id="agio-knock-auc" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path d="M30,46L48.51,27.49" fill="none" stroke="#000" stroke-width="12"/></mask><path mask="url(#agio-knock-auc)" d="M30.83,6L33.17,6L54,56L45,56L32,24.8L19,56L10,56Z"/><path d="M17,46L30,46L48.51,27.49" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="miter"/><path d="M42.15,22.54L57,19L53.46,33.85Z"/></svg>';
 
 const gripIcon = (): string =>
   `<svg class="auc-grip-i" viewBox="0 0 12 16" aria-hidden="true"><circle cx="3.5" cy="3" r="1.2"/><circle cx="8.5" cy="3" r="1.2"/><circle cx="3.5" cy="8" r="1.2"/><circle cx="8.5" cy="8" r="1.2"/><circle cx="3.5" cy="13" r="1.2"/><circle cx="8.5" cy="13" r="1.2"/></svg>`;
@@ -138,15 +131,17 @@ function renderItemRow(id: number, i: LiveItem, p: Price): string {
   const addLabel = !l
     ? L(`Agregar «${nm}» a una lista`, `Add “${nm}” to a list`)
     : inL
-      ? L(`Sumar +1 «${nm}» en «${ln}»`, `Add +1 “${nm}” in “${ln}”`)
+      ? L(`«${nm}» ya está en «${ln}»`, `“${nm}” is already in “${ln}”`)
       : L(`Agregar «${nm}» a «${ln}»`, `Add “${nm}” to “${ln}”`);
 
   const rowHtml = `<div class="auc-row${isPicked ? " is-open" : ""}" data-auc-row="${id}">
     <button type="button" class="auc-grip" data-kb-grip="${id}" data-kb-source="auction" aria-label="${L("Mover", "Move")} ${nm}">${gripIcon()}</button>
     <button type="button" class="auc-row-main" data-pick="${id}" aria-expanded="${isPicked}">
       <span class="auc-it">${item(i)}</span>
-      <span class="auc-row-price">${settled(cash(p.min))}</span>
-      <span class="auc-row-pct">${settled(pctCell(p))}</span>
+      <span class="auc-row-nums">
+        <span class="auc-row-price">${settled(cash(p.min))}</span>
+        <span class="auc-row-pct">${settled(pctCell(p))}</span>
+      </span>
     </button>
     <button type="button" class="auc-row-add${inL ? " in" : ""}" data-ladd="${id}" aria-label="${addLabel}">${plusIcon(inL)}</button>
   </div>`;
@@ -187,11 +182,11 @@ function renderPhoneBar(): string {
   const l = (lists[cur] as List | undefined) ?? null;
   const n = l ? count(l) : 0;
   const totals = l
-    ? listTotals(l, getQtyMap(), (id) => {
+    ? singleTotals(l, (id) => {
         const m = live.shown ? rowsOf(live.shown) : null;
         return m?.get(id)?.min ?? null;
       })
-    : { sum: 0, units: 0 };
+    : { sum: 0 };
   const label = l ? esc(l.name) : L("Listas", "Lists");
   return `<button type="button" class="auc-phone-bar" id="aucPhoneBar" data-auc-sheet="toggle" aria-expanded="${auction.sheetOpen}">
     <span class="auc-pb-name">${label}</span>
@@ -199,15 +194,7 @@ function renderPhoneBar(): string {
   </button>`;
 }
 
-function renderUndoBar(): string {
-  const u = auction.undo;
-  return `<div class="auc-undo" id="aucUndoBar" role="status" aria-live="polite"${u ? "" : " hidden"}>
-    <span class="auc-undo-msg">${u ? esc(u.message) : ""}</span>
-    <button type="button" class="auc-undo-btn" data-auc-undo="1">${L("Deshacer", "Undo")}</button>
-  </div>`;
-}
-
-/** The Auction page's markup: one full-width Agio window. */
+/** The Auction page's markup: one Agio window matching Lists (1240 px width). */
 export function renderAuction(): string {
   if (!auction.urlReady) readAuctionUrl();
 
@@ -215,17 +202,17 @@ export function renderAuction(): string {
   const rows = liveRows(m);
   const open = !lpShut();
   const side = panelState().side;
-  const beside = open ? lpPanel() : lpEdge();
+  const beside = open || auction.sheetOpen ? lpPanel() : lpEdge();
 
   const titleBar = `<header class="auc-titlebar">
     <div class="auc-brand">
-      <span class="auc-logo" aria-hidden="true">A</span>
-      <h1>${L("Subasta", "Auction")}</h1>
+      ${agioMark}
+      <span class="auc-bar-title">${L("Subasta", "Auction")}</span>
     </div>
     <div class="auc-search-wrap">
       <input id="find" type="search" value="${esc(auction.find)}" autocomplete="off" placeholder="${L("Buscar objeto…", "Search item…")}" aria-label="${L("Buscar un objeto", "Search for an item")}">
     </div>
-    <div class="auc-server-wrap">${houseBar(live.opt)}</div>
+    <div class="auc-server-wrap">${serverPicker(live.opt)}</div>
   </header>`;
 
   const body = `<div class="auc-body${open ? " lp-open" : " lp-shut"}${side === "left" ? " lp-l" : " lp-r"}${auction.sheetOpen ? " sheet-open" : ""}">
@@ -234,13 +221,17 @@ export function renderAuction(): string {
     ${beside}
   </div>`;
 
-  const note = `<div class="auc-meta">${priceNote()}<p class="auc-hint">${L("Haz clic en un objeto para ver su gráfico y niveles de precio, ordena tocando los encabezados y arrastra filas a tu lista para agregarlas o reordenarlas.", "Click any item to view its chart and price levels, sort by clicking column headers, and drag rows into your list to add or reorder them.")}</p></div>`;
+  const note = `<div class="auc-meta">
+    ${renderUndoBar("phone")}
+    ${priceNote()}
+    <p class="auc-hint">${L("Haz clic en un objeto para ver sus precios y comparar entre casas, ordena tocando los encabezados y arrastra filas a tu lista para agregarlas o reordenarlas.", "Click any item to view its prices and compare across houses, sort by clicking column headers, and drag rows into your list to add or reorder them.")}</p>
+  </div>`;
 
-  return `<section class="auc-band">
+  return `<section class="band auc-band">
+    <h1 class="auc-heading">${L("Subasta", "Auction")}</h1>
     <div class="auc-win">${titleBar}${body}</div>
     ${note}
     ${renderPhoneBar()}
-    ${renderUndoBar()}
     <div class="auc-sr" aria-live="polite" id="aucLive">${esc(auction.announcement)}</div>
   </section>`;
 }
@@ -277,15 +268,6 @@ export function initAuction(): void {
       writeAuctionUrl();
       redraw(true);
       $<HTMLElement>(`[data-sort="${d.sort}"]`)?.focus({ preventScroll: true });
-    } else if (d.period) {
-      auction.chartPeriod = d.period as ChartPeriod;
-      redraw(true);
-      $<HTMLElement>(`[data-period="${d.period}"]`)?.focus({ preventScroll: true });
-    } else if (d.hpick) {
-      const [k, v] = d.hpick.split(":");
-      setHouse(k as keyof HouseChoice, v);
-      redraw(true);
-      $<HTMLElement>(`[data-hpick="${d.hpick}"]`)?.focus({ preventScroll: true });
     } else if (d.mode) {
       auction.listMode = d.mode as "cats" | "top";
       auction.find = "";
@@ -316,15 +298,12 @@ export function initAuction(): void {
       quickAddItem(Number(d.ladd));
     } else if (d.tolist) {
       quickAddItem(Number(d.tolist));
-    } else if (d.qty) {
-      const [op, rawId] = d.qty.split(":");
-      changeListQty(Number(rawId), op === "inc" ? 1 : -1);
     } else if (d.lpdel) {
       removeListItem(Number(d.lpdel));
     } else if (d.aucUndo) {
       applyUndoNow();
     } else if (d.aucSheet) {
-      auction.sheetOpen = !auction.sheetOpen;
+      auction.sheetOpen = d.aucSheet === "close" ? false : !auction.sheetOpen;
       redraw(true);
     } else if (d.aucCopy) {
       const l = lists[cur] as List | undefined;

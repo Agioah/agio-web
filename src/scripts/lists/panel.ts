@@ -1,11 +1,10 @@
 // The buy list panel beside the Auction page: active list menu, inline list creation,
-// item rows with quantity (- / +), remove, dashed drop zone, total, Copy for Agio, and fold toggle.
-// Stored lists stay 100% compatible with the Lists page and Agio addon (quantities live separately).
+// compact item rows (icon, name, remove button ONLY), dashed drop zone, total (one of each),
+// Copy for Agio, and fold toggle. Hidden quantities stay in "listQty" for exportList JSON.
 
 import { redraw } from "@/scripts/app/redraw";
 import { pageHref } from "@/scripts/app/view";
-import { getQtyMap } from "@/scripts/auction/drag";
-import { getQty, listTotals } from "@/scripts/auction/qty";
+import { renderUndoBar, singleTotals } from "@/scripts/auction/actions";
 import { auction } from "@/scripts/auction/state";
 import { $, esc } from "@/scripts/lib/dom";
 import { L, nameIn } from "@/scripts/lib/i18n";
@@ -72,14 +71,6 @@ export function reveal(id: number): void {
   box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
 }
 
-// Kept for compatibility; Auction page uses quickAddItem().
-export function toggleList(id: number, _from: "ladd" | "tolist"): void {
-  const l = lists[cur] as List | undefined;
-  if (!l) return;
-  void id;
-  redraw();
-}
-
 export function lpAdd(id: number, i: LiveItem): string {
   const nm = esc(nameIn(i));
   return `<button type="button" class="auc-row-add" data-ladd="${id}" aria-label="${L(`Agregar «${nm}»`, `Add “${nm}”`)}">${lpIcon("M12 5v14M5 12h14")}</button>`;
@@ -121,7 +112,6 @@ function listMenu(): string {
 export function lpPanel(): string {
   const ps = panelState();
   const l = (lists[cur] as List | undefined) ?? null;
-  const qMap = getQtyMap();
   const listTitle = l ? esc(l.name) : L("Mi lista", "My list");
 
   let rowsHtml = "";
@@ -129,7 +119,7 @@ export function lpPanel(): string {
   let missHtml = "";
 
   if (l) {
-    const totals = listTotals(l, qMap, (id) => priceOf(id)?.min ?? null);
+    const totals = singleTotals(l, (id) => priceOf(id)?.min ?? null);
     totalHtml = settled(cash(totals.sum));
     if (totals.missing) {
       missHtml = `<p class="auc-list-miss">${settled(L(`faltan ${totals.missing} precios`, `${totals.missing} prices missing`))}</p>`;
@@ -138,25 +128,12 @@ export function lpPanel(): string {
     rowsHtml = items
       .map((id) => {
         const i = liveItem(id);
-        const p = priceOf(id);
-        const qty = getQty(qMap, l.name, id);
         const nm = esc(nameIn(i));
         const flashCls = auction.flashId === id ? " auc-flash" : "";
         return `<div class="auc-lrow${flashCls}" data-lrow="${id}">
-          <div class="auc-lrow-top">
-            <button type="button" class="auc-lgrip" data-kb-grip="${id}" data-kb-source="list" aria-label="${L("Reordenar", "Reorder")} ${nm}">${gripMini()}</button>
-            <button type="button" class="auc-lpick" data-lpick="${id}"><span class="auc-it">${item(i)}</span></button>
-            <button type="button" class="auc-ldel quiet" data-lpdel="${id}" aria-label="${L("Quitar", "Remove")} ${nm}">×</button>
-          </div>
-          <div class="auc-lrow-sub">
-            <div class="auc-qty" aria-label="${L("Cantidad", "Quantity")}">
-              <button type="button" data-qty="dec:${id}" aria-label="${L("Restar uno", "Decrease quantity")}"${qty <= 1 ? " disabled" : ""}>−</button>
-              <span>×${qty}</span>
-              <button type="button" data-qty="inc:${id}" aria-label="${L("Sumar uno", "Increase quantity")}">+</button>
-            </div>
-            <span class="auc-lprice">${settled(cash(p ? p.min * qty : null))}</span>
-          </div>
-          <span class="auc-dup-badge" aria-hidden="true">+1</span>
+          <button type="button" class="auc-lgrip" data-kb-grip="${id}" data-kb-source="list" aria-label="${L("Reordenar", "Reorder")} ${nm}">${gripMini()}</button>
+          <button type="button" class="auc-lpick" data-lpick="${id}"><span class="auc-it">${item(i)}</span></button>
+          <button type="button" class="auc-ldel quiet" data-lpdel="${id}" aria-label="${L("Quitar", "Remove")} ${nm}">×</button>
         </div>`;
       })
       .join("");
@@ -187,7 +164,8 @@ export function lpPanel(): string {
     </div>
     ${removeHint}
     <div class="auc-list-foot">
-      <p class="auc-total"><span>${L("Total", "Total")}</span><strong id="aucTotalValue">${totalHtml}</strong></p>
+      ${renderUndoBar("desk")}
+      <p class="auc-total"><span>${L("Total, uno de cada uno", "Total, one of each")}</span><strong id="aucTotalValue">${totalHtml}</strong></p>
       ${missHtml}
       <button type="button" class="main auc-copy-btn" data-auc-copy="1"${l ? "" : " disabled"}>${L("Copiar para Agio", "Copy for Agio")}</button>
       <a class="auc-manage-link" href="${pageHref("listas")}">${L("Administrar listas", "Manage lists")}</a>

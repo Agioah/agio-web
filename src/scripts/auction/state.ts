@@ -6,11 +6,10 @@ import { buildAuctionSearch, parseAuctionUrl, type SortCol, type SortDir } from 
 import type { ListSnapshot } from "./drag-logic";
 
 export type ListMode = "cats" | "top";
-export type ChartPeriod = "24h" | "7d" | "30d";
 
 export interface UndoEntry {
   message: string;
-  snapshot: ListSnapshot;
+  snapshot: ListSnapshot | null;
 }
 
 export const auction: {
@@ -23,7 +22,6 @@ export const auction: {
   more: number;
   compareOn: boolean;
   opened: Set<number>;
-  chartPeriod: ChartPeriod;
   listMenuOpen: boolean;
   sheetOpen: boolean;
   flashId: number | null;
@@ -40,7 +38,6 @@ export const auction: {
   more: PAGE_SIZE,
   compareOn: false,
   opened: new Set(),
-  chartPeriod: "7d",
   listMenuOpen: false,
   sheetOpen: false,
   flashId: null,

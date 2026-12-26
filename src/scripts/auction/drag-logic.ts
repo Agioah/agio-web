@@ -2,7 +2,7 @@
 // No DOM access here so every rule can be unit-tested cleanly.
 
 import { newGroup, type List } from "@/scripts/lists/codec";
-import { bumpQty, cloneQtyMap, removeQty, setQty, type QtyMap } from "./qty";
+import { cloneQtyMap, removeQty, setQty, type QtyMap } from "./qty";
 
 export interface RowRect {
   top: number;
@@ -17,7 +17,7 @@ export interface ListSnapshot {
 
 export interface DropOutcome {
   changed: boolean;
-  action: "added" | "bumped" | "reordered" | "removed" | "created";
+  action: "added" | "already" | "reordered" | "removed" | "created";
   listIndex: number;
   listName: string;
   itemId: number;
@@ -128,19 +128,35 @@ export function applyItemDrop(
 
   const existing = findItemPosition(target, itemId);
   if (existing) {
-    const nextQtyMap = bumpQty(qtyMap, target.name, itemId, 1);
-    const newQty = (nextQtyMap[target.name]?.[String(itemId)] ?? 1);
+    const keptQty = qtyMap[target.name]?.[String(itemId)] ?? 1;
+    if (insertIndex === null) {
+      return {
+        lists: nextLists,
+        cur: nextCur,
+        qtyMap,
+        outcome: {
+          changed: false,
+          action: "already",
+          listIndex: nextCur,
+          listName: target.name,
+          itemId,
+          newQty: keptQty,
+          snapshot,
+        },
+      };
+    }
+    const reordered = applyReorder(nextLists, nextCur, qtyMap, itemId, insertIndex);
     return {
-      lists: nextLists,
+      lists: reordered.lists,
       cur: nextCur,
-      qtyMap: nextQtyMap,
+      qtyMap,
       outcome: {
-        changed: true,
-        action: "bumped",
+        changed: reordered.outcome.changed,
+        action: reordered.outcome.changed ? "reordered" : "already",
         listIndex: nextCur,
         listName: target.name,
         itemId,
-        newQty,
+        newQty: keptQty,
         snapshot,
       },
     };

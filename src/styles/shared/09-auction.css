@@ -1,72 +1,78 @@
-/* Browse auctions: the layout of the addon's window, categories and items on the left, the price panel on the right. */
-.browse { position: relative; display: grid; grid-template-columns: 320px minmax(0, 1fr); background: var(--shell); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.side { display: grid; gap: 12px; padding: 16px; align-content: start; background: var(--panel); border-right: 1px solid var(--line); }
-.panel { display: grid; gap: 14px; padding: 20px; align-content: start; }
+/* Shared helpers kept from the original auction stylesheet (used by Auction comparison, Skins, and Lists). */
 .wide { display: flex; }
 .wide button { flex: 1; }
-.browse .seg button[aria-pressed="true"] { background: var(--acc); color: var(--on); }
-.inl { display: flex; align-items: center; gap: 10px; }
-.inl.end { justify-content: flex-end; }
-.inl select { width: auto; min-height: 40px; font-size: 14px; }
-.tree, .list { background: var(--field); border: 1px solid var(--line); border-radius: 6px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--acc) transparent; }
-.tree { height: 264px; }
-.list { height: 300px; }
-.tr { display: flex; }
-.tr:nth-child(even), .li:nth-child(even) { background: #ffffff08; }
-.tree button, .list button { min-height: 36px; border: 0; border-radius: 0; background: none; font-weight: 500; font-size: 14px; }
-.tree [data-cat] { flex: 1; justify-content: space-between; text-align: left; padding: 6px 12px 6px 2px; }
-.tree .sub [data-cat] { padding-left: 52px; color: var(--dim); }
-.tree .pm { width: 36px; flex: none; padding: 0; color: var(--dim); }
-.tree small { color: var(--dim); font-size: 13px; }
-.browse [data-cat]:hover, .browse [data-pick]:hover { background: #ffffff10; }
-.browse [data-cat][aria-pressed="true"], .browse [data-pick][aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: inset 3px 0 var(--acc); }
-.list button { width: 100%; min-height: 44px; padding: 6px 10px; text-align: left; font-variant-numeric: tabular-nums; }
-.list .ic { width: 28px; height: 28px; }
 /* A number still loading: a soft bar in its place, as wide as a price, so nothing moves when it arrives. */
 .wait { display: inline-block; width: 56px; max-width: 100%; height: 12px; border-radius: 4px; background: var(--line); vertical-align: middle; }
 .wait.line { width: 100%; margin: 16px 10px; }
-.tree .wait, .list button > span:last-child .wait { width: 30px; }
 @media (prefers-reduced-motion: no-preference) { .wait { animation: wait 1.2s ease-in-out infinite alternate; } }
 @keyframes wait { from { opacity: 1; } to { opacity: .4; } }
-.cmp { table-layout: fixed; }
-.cmp th:first-child { width: 40%; }
-.cmp tr.now { background: var(--raised); box-shadow: inset 3px 0 var(--acc); }
-.list .p { margin-left: auto; }
-.list button > span:last-child { width: 42px; text-align: right; flex: none; }
-.none { padding: 32px 20px; text-align: center; margin: auto; font-size: 14px; }
-.phead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-.phead h2 { font-size: 22px; }
-.phead .ic { width: 44px; height: 44px; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px; }
-.legend button { background: none; border-color: transparent; font-weight: 500; font-size: 14px; padding-inline: 10px; }
-.legend button[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
-.legend i { width: 14px; height: 3px; border-radius: 2px; }
-.facts { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.facts > div { display: grid; gap: 10px; }
-.facts h3 { font-size: 14px; color: var(--dim); }
-.facts dl { padding: 12px; font-size: 14px; gap: 8px; }
-.facts dd { font-weight: 600; font-variant-numeric: tabular-nums; }
-.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; display: grid; gap: 2px; font-size: 14px; }
-.card small { color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card small i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
-/* The collection: cards fill each row like a grid; a short last row is centred. */
+/* Screen-reader helper used by skin filters and labels. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Restore banner shown in the editor when previewing a skin from the collection. */
+.sk-restore { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 1px solid var(--acc); border-radius: 8px; background: color-mix(in srgb, var(--acc) 12%, var(--panel)); font-size: 14px; color: var(--text); }
+.sk-restore button { min-height: 36px; padding: 4px 10px; font-size: 13px; }
+/* Filter bar above the skins collection. */
+.sk-filters { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 12px; }
+.sk-fbar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.sk-search { flex: 1 1 240px; min-width: 0; }
+.sk-search input { min-height: 40px; font-size: 15px; }
+.sk-count { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sk-clear { min-height: 40px; padding-inline: 12px; font-size: 14px; }
+.sk-fbar-groups { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.sk-fgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.sk-fgroup > .note { font-size: 13px; font-weight: 600; color: var(--dim); }
+.sk-seg { flex-wrap: wrap; max-width: 100%; position: relative; }
+.sk-seg button { min-height: 38px; padding: 4px 10px; font-size: 13px; gap: 5px; }
+.sk-seg button .cnt, .sk-tone .cnt { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sk-seg button[aria-pressed="true"] .cnt, .sk-tone[aria-pressed="true"] .cnt { color: var(--text); opacity: .85; }
+.sk-tones { display: flex; flex-wrap: wrap; gap: 6px; position: relative; }
+.sk-tone { position: relative; min-height: 38px; padding: 4px 10px; font-size: 13px; gap: 6px; background: none; border-radius: 6px; }
+.sk-tone[aria-pressed="true"] { background: var(--raised); border-color: var(--acc); color: var(--text); }
+.sk-tone i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #ffffff40; flex: none; }
+.sk-empty { display: grid; justify-items: center; gap: 12px; padding: 36px 16px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; }
+.gal-credit { text-align: center; justify-self: center; font-size: 13px; }
+/* The collection: uniform CSS grid of equal-height cards so the last row never stretches. */
 .feat > h3 { text-align: center; }
-.gal { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
-.gal > div { flex: 1 1 250px; max-width: 360px; display: grid; gap: 10px; align-content: start; }
-/* The name and the label each have their own line, so they never touch; the buttons share the line below. */
-.gal .row { flex-wrap: wrap; justify-content: center; gap: 8px; text-align: center; }
-.gal .row > h3, .gal .row > .note { flex: 1 0 100%; overflow-wrap: anywhere; }
-.gal h3 { font-size: 16px; }
-.gal button { padding-inline: 11px; font-size: 14px; }
+.gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; align-items: stretch; }
+.gal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.gal-card:focus-visible, .gal-card:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gal-meta { display: grid; gap: 6px; min-width: 0; }
+.gal-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 22px; }
+.gal-title h3 { font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.sk-tag { flex: none; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--acc); color: var(--acc); background: color-mix(in srgb, var(--acc) 12%, transparent); white-space: nowrap; }
+.gal-sub { font-size: 13px; }
+.sk-swatches { display: flex; align-items: center; gap: 6px; }
+.sk-swatches i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #ffffff38; flex: none; }
+.gal-acts { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 4px; }
+.gal-acts button { min-height: 40px; padding: 6px 10px; font-size: 14px; }
+.sk-more-wrap { display: flex; justify-content: center; margin-top: 16px; }
+.sk-more { min-height: 44px; padding-inline: 22px; font-size: 15px; }
+/* Faithful miniature Agio window used inside collection cards. Same height across all shapes. */
 .mini { border-radius: var(--r); background: var(--b); color: var(--t); border: 1px solid #ffffff1f; overflow: hidden; display: grid; grid-template-columns: 2fr 3fr; gap: 8px; padding-bottom: 8px; }
 .mini > b { grid-column: 1 / -1; }
-.mini span { background: var(--p); border-radius: var(--r); padding: 10px; display: grid; gap: 7px; align-content: start; }
-.mini span:nth-of-type(1) { margin-left: 8px; }
-.mini span:nth-of-type(2) { margin-right: 8px; }
-.mini span i { height: 6px; border-radius: 3px; background: var(--d); width: 80%; }
-.mini span i.a { background: var(--a); height: 16px; width: 58px; max-width: 100%; border-radius: var(--r); }
-.mini span i.g { background: var(--g); width: 45%; }
+.mini.card-win { display: flex; flex-direction: column; gap: 0; padding-bottom: 0; height: 174px; --tbh: 28px; --row: 28px; }
+.mini.card-win > b { height: var(--tbh); padding: 0 8px; font-size: 11.5px; gap: 6px; flex: none; }
+.mini.card-win[data-shape="recta"] > b { font-size: 10.5px; }
+.mini.card-win[data-shape="redondeada"] > b { font-size: 12px; }
+.mini.card-win .lg { width: 15px; height: 15px; font-size: 8.5px; }
+.cw-body { display: grid; grid-template-columns: 28px minmax(0, 1fr); flex: 1; min-height: 0; }
+.cw-nav { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 3px; border-right: 1px solid #ffffff14; background: var(--b); }
+.cw-nav i { width: 20px; height: 20px; display: grid; place-items: center; border-radius: calc(var(--r) * .6); color: var(--d); font-style: normal; }
+.cw-nav i.on { color: var(--a); background: color-mix(in srgb, var(--a) 16%, transparent); }
+.cw-nav svg { width: 12px; height: 12px; display: block; }
+.cw-main { padding: 6px 7px; display: grid; gap: 4px; align-content: start; background: var(--b); min-width: 0; }
+.cw-chart { width: 100%; height: 28px; display: block; border-radius: calc(var(--r) * .4); background: var(--p); border: 1px solid #ffffff10; }
+.cw-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 5px; height: var(--row); padding: 0 6px; border-radius: calc(var(--r) * .5); background: var(--p); font-size: 10.5px; line-height: 1.1; }
+.cw-row.on { background: var(--p2); }
+.cw-it { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t); min-width: 0; }
+.cw-pr { white-space: nowrap; font-size: 10px; font-variant-numeric: tabular-nums; color: var(--t); }
+.cw-bt { background: var(--a); color: var(--o); border-radius: calc(var(--r) * .6); font-size: 10px; font-weight: 700; line-height: 1; padding: 4px 6px; white-space: nowrap; }
+.mini:not(.card-win) span { background: var(--p); border-radius: var(--r); padding: 10px; display: grid; gap: 7px; align-content: start; }
+.mini:not(.card-win) span:nth-of-type(1) { margin-left: 8px; }
+.mini:not(.card-win) span:nth-of-type(2) { margin-right: 8px; }
+.mini:not(.card-win) span i { height: 6px; border-radius: 3px; background: var(--d); width: 80%; }
+.mini:not(.card-win) span i.a { background: var(--a); height: 16px; width: 58px; max-width: 100%; border-radius: var(--r); }
+.mini:not(.card-win) span i.g { background: var(--g); width: 45%; }
 .shapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .shapes button { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 8px; padding: 8px; background: none; font-size: 14px; align-content: space-between; }
 .shapes button[aria-pressed="true"] { background: var(--raised); border-color: var(--acc); }
