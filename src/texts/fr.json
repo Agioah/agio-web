@@ -557,5 +557,10 @@
   "Link anyway": "Lier quand même",
   "Too many tries in a row. Try again later.": "Trop de tentatives d'affilée. Réessaie plus tard.",
   "Sign out in every browser": "Se déconnecter dans tous les navigateurs",
-  "The session lasts at most 30 days, or 7 days without use.": "La session dure au maximum 30 jours, ou 7 jours sans l'utiliser."
+  "The session lasts at most 30 days, or 7 days without use.": "La session dure au maximum 30 jours, ou 7 jours sans l'utiliser.",
+  "You reached the download limit. Next update: ": "Vous avez atteint la limite de téléchargements. Prochaine mise à jour : ",
+  "Retry download": "Réessayer le téléchargement",
+  "The service refused the file download.": "Le service a refusé le téléchargement des fichiers.",
+  "The price files are not in the expected format.": "Les fichiers de prix ne sont pas au format attendu.",
+  "The browser ran out of memory while building the ZIP.": "Le navigateur a manqué de mémoire lors de la création du ZIP."
 }

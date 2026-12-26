@@ -36,12 +36,11 @@ export async function compressDeflateRaw(
   try {
     const cs = new CompressionStream("deflate-raw");
     const writer = cs.writable.getWriter();
-    const copy = new Uint8Array(data.byteLength);
-    copy.set(data);
-    void writer.write(copy);
-    void writer.close();
-    const chunks: Uint8Array[] = [];
     const reader = cs.readable.getReader();
+    const writePromise = writer
+      .write(data as Uint8Array<ArrayBuffer>)
+      .then(() => writer.close());
+    const chunks: Uint8Array[] = [];
     let total = 0;
     for (;;) {
       const { value, done } = await reader.read();
@@ -51,6 +50,7 @@ export async function compressDeflateRaw(
         total += value.byteLength;
       }
     }
+    await writePromise;
     if (total >= data.byteLength) {
       return { compressed: data, method: 0 };
     }
@@ -61,7 +61,8 @@ export async function compressDeflateRaw(
       offset += c.byteLength;
     }
     return { compressed: out, method: 8 };
-  } catch {
+  } catch (err) {
+    if (err instanceof RangeError) throw err;
     return { compressed: data, method: 0 };
   }
 }

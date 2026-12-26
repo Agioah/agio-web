@@ -557,5 +557,10 @@
   "Link anyway": "仍然連結",
   "Too many tries in a row. Try again later.": "連續嘗試次數過多，請稍後再試。",
   "Sign out in every browser": "在所有瀏覽器中登出",
-  "The session lasts at most 30 days, or 7 days without use.": "工作階段最長保持 30 天，或在 7 天未使用後失效。"
+  "The session lasts at most 30 days, or 7 days without use.": "工作階段最長保持 30 天，或在 7 天未使用後失效。",
+  "You reached the download limit. Next update: ": "已達到下載上限。下次更新： ",
+  "Retry download": "重試下載",
+  "The service refused the file download.": "服務拒絕了檔案下載。",
+  "The price files are not in the expected format.": "價格檔案格式不符合預期。",
+  "The browser ran out of memory while building the ZIP.": "瀏覽器在建立 ZIP 時記憶體不足。"
 }
