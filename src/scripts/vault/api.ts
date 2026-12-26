@@ -1,6 +1,7 @@
 // Shared client for the Vault account and web price download API.
 // Uses one constant for the origin and never embeds dev mocks in production builds.
 import type { Faction, Region, Ruleset } from "@/scripts/prices/lua";
+import { isLinkCode } from "./shape";
 
 export const VAULT_ORIGIN = "https://vault.agioah.com";
 export const REQUEST_TIMEOUT_MS = 20_000;
@@ -31,6 +32,10 @@ export type AccountState =
       access: AccessInfo;
       devices: LinkedDevice[];
       max_devices: number;
+      /** False when the last sign in is old: the Vault then asks for a new sign in before a link or a delete. */
+      recent_sign_in?: boolean;
+      /** When the session ends (ISO). */
+      session_expires_at?: string;
     };
 
 export interface WebPriceFile {
@@ -149,10 +154,21 @@ export async function signOut(): Promise<ApiResult<{ ok: boolean }>> {
   });
 }
 
-export async function deleteAccount(): Promise<ApiResult<{ ok: boolean }>> {
+export async function signOutEverywhere(): Promise<ApiResult<{ ok: boolean }>> {
   if (import.meta.env.DEV) {
     const { maybeMockOk } = await import("./mock");
     const mocked = maybeMockOk();
+    if (mocked) return mocked;
+  }
+  return requestJson<{ ok: boolean }>("/v1/account/signout-all", {
+    method: "POST",
+  });
+}
+
+export async function deleteAccount(): Promise<ApiResult<{ ok: boolean }>> {
+  if (import.meta.env.DEV) {
+    const { maybeMockAccountDelete } = await import("./mock");
+    const mocked = maybeMockAccountDelete();
     if (mocked) return mocked;
   }
   return requestJson<{ ok: boolean }>("/v1/account", { method: "DELETE" });
@@ -172,18 +188,28 @@ export async function removeDevice(
   );
 }
 
+/**
+ * Links this PC with its code. A code of another shape is not sent. `differentNetworkOk` is sent only after the visitor
+ * pressed the second button that the Vault's "different_network" answer asks for: the first request never has it.
+ */
 export async function confirmLink(
   code: string,
+  differentNetworkOk = false,
 ): Promise<ApiResult<{ ok: boolean }>> {
+  if (!isLinkCode(code))
+    return { ok: false, offline: false, status: 400, error: "invalid_code" };
   if (import.meta.env.DEV) {
     const { maybeMockLinkConfirm } = await import("./mock");
-    const mocked = maybeMockLinkConfirm();
+    const mocked = maybeMockLinkConfirm(differentNetworkOk);
     if (mocked) return mocked;
   }
+  const body = differentNetworkOk
+    ? { code, different_network_ok: true }
+    : { code };
   return requestJson<{ ok: boolean }>("/v1/link/confirm", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
+    body: JSON.stringify(body),
   });
 }
 

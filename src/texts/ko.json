@@ -430,7 +430,6 @@
   "Send report": "리포트 보내기",
   "Could not send the report. Try again later.": "리포트를 보내지 못했습니다. 나중에 다시 시도해 주세요.",
   "Connect this PC?": "이 PC를 연결할까요?",
-  "Compare this code with the one shown in Agio Sync before confirming.": "확인하기 전에 이 코드가 Agio Sync에 표시된 코드와 같은지 비교하세요.",
   "Connect this PC": "이 PC 연결",
   "Sign in below to link this PC to your account.": "이 PC를 계정에 연결하려면 아래에서 로그인하세요.",
   "This PC is now linked to your account.": "이 PC가 계정에 연결되었습니다.",
@@ -546,5 +545,16 @@
   "Your scans": "내 스캔",
   "It does not blend prices: it uses the best source.": "가격을 섞지 않습니다. 가장 좋은 출처의 가격을 사용합니다.",
   "The account is optional: it lets your prices update more often.": "계정은 선택 사항입니다. 계정이 있으면 가격이 더 자주 업데이트됩니다.",
-  "With an account, your prices update more often.": "계정이 있으면 가격이 더 자주 업데이트됩니다."
+  "With an account, your prices update more often.": "계정이 있으면 가격이 더 자주 업데이트됩니다.",
+  "For safety, sign in again": "보안을 위해 다시 로그인해 주세요",
+  "Sign in again before you continue. Then press the action's button again: nothing is done by itself.": "계속하기 전에 다시 로그인해 주세요. 그다음 작업 버튼을 다시 눌러 주세요. 자동으로 실행되지 않습니다.",
+  "Sign in with Discord": "Discord로 로그인",
+  "Sign in with Google": "Google로 로그인",
+  "Confirm only if you just pressed “Sign in” in Agio Sync, on your PC, and the code is the same.": "방금 PC의 Agio Sync에서 “로그인”을 눌렀고 코드가 같을 때만 확인하세요.",
+  "If somebody sent you this link, do not confirm it.": "누군가 이 링크를 보냈다면 확인하지 마세요.",
+  "This PC seems to be on another network than the browser where you asked for the code. Link it only if it is yours.": "이 PC는 코드를 요청한 브라우저와 다른 네트워크에 있는 것 같습니다. 본인의 PC인 경우에만 연결하세요.",
+  "Link anyway": "그래도 연결",
+  "Too many tries in a row. Try again later.": "연속으로 너무 많이 시도했습니다. 나중에 다시 시도해 주세요.",
+  "Sign out in every browser": "모든 브라우저에서 로그아웃",
+  "The session lasts at most 30 days, or 7 days without use.": "세션은 최대 30일, 또는 7일 동안 사용하지 않으면 종료됩니다."
 }

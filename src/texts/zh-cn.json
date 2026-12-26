@@ -430,7 +430,6 @@
   "Send report": "发送报告",
   "Could not send the report. Try again later.": "报告发送失败，请稍后再试。",
   "Connect this PC?": "连接这台电脑？",
-  "Compare this code with the one shown in Agio Sync before confirming.": "确认前，请核对此代码与 Agio Sync 中显示的代码一致。",
   "Connect this PC": "连接这台电脑",
   "Sign in below to link this PC to your account.": "在下方登录以将这台电脑绑定到你的账号。",
   "This PC is now linked to your account.": "这台电脑已绑定到你的账号。",
@@ -546,5 +545,16 @@
   "Your scans": "你的扫描",
   "It does not blend prices: it uses the best source.": "不混合价格，而是使用最优来源的价格。",
   "The account is optional: it lets your prices update more often.": "账号是可选的，有了账号，你的价格会更频繁地更新。",
-  "With an account, your prices update more often.": "有了账号，你的价格会更频繁地更新。"
+  "With an account, your prices update more often.": "有了账号，你的价格会更频繁地更新。",
+  "For safety, sign in again": "为了安全，请重新登录",
+  "Sign in again before you continue. Then press the action's button again: nothing is done by itself.": "继续之前请重新登录。然后再次点击操作按钮，不会自动执行任何操作。",
+  "Sign in with Discord": "使用 Discord 登录",
+  "Sign in with Google": "使用 Google 登录",
+  "Confirm only if you just pressed “Sign in” in Agio Sync, on your PC, and the code is the same.": "只有当你刚在自己电脑的 Agio Sync 中点击了“登录”，并且代码相同时才确认。",
+  "If somebody sent you this link, do not confirm it.": "如果这个链接是别人发给你的，请不要确认。",
+  "This PC seems to be on another network than the browser where you asked for the code. Link it only if it is yours.": "这台电脑似乎与你请求代码的浏览器不在同一网络。只有确定是你自己的电脑时才连接。",
+  "Link anyway": "仍然连接",
+  "Too many tries in a row. Try again later.": "连续尝试次数过多，请稍后再试。",
+  "Sign out in every browser": "在所有浏览器中退出登录",
+  "The session lasts at most 30 days, or 7 days without use.": "会话最长保持 30 天，或在 7 天未使用后失效。"
 }

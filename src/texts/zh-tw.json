@@ -430,7 +430,6 @@
   "Send report": "傳送回報",
   "Could not send the report. Try again later.": "回報傳送失敗，請稍後再試。",
   "Connect this PC?": "連結這台電腦？",
-  "Compare this code with the one shown in Agio Sync before confirming.": "確認前，請核對此代碼與 Agio Sync 中顯示的代碼一致。",
   "Connect this PC": "連結這台電腦",
   "Sign in below to link this PC to your account.": "在下方登入以將這台電腦連結到你的帳號。",
   "This PC is now linked to your account.": "這台電腦已連結到你的帳號。",
@@ -546,5 +545,16 @@
   "Your scans": "你的掃描",
   "It does not blend prices: it uses the best source.": "不混合價格，而是使用最優來源的價格。",
   "The account is optional: it lets your prices update more often.": "帳號是選用的，有了帳號，你的價格會更頻繁地更新。",
-  "With an account, your prices update more often.": "有了帳號，你的價格會更頻繁地更新。"
+  "With an account, your prices update more often.": "有了帳號，你的價格會更頻繁地更新。",
+  "For safety, sign in again": "為了安全，請重新登入",
+  "Sign in again before you continue. Then press the action's button again: nothing is done by itself.": "繼續之前請重新登入。然後再次點擊操作按鈕，不會自動執行任何動作。",
+  "Sign in with Discord": "使用 Discord 登入",
+  "Sign in with Google": "使用 Google 登入",
+  "Confirm only if you just pressed “Sign in” in Agio Sync, on your PC, and the code is the same.": "只有當你剛在自己電腦的 Agio Sync 中點擊了「登入」，並且代碼相同時才確認。",
+  "If somebody sent you this link, do not confirm it.": "如果這個連結是別人傳給你的，請不要確認。",
+  "This PC seems to be on another network than the browser where you asked for the code. Link it only if it is yours.": "這台電腦似乎與你請求代碼的瀏覽器不在同一網路。只有確定是你自己的電腦時才連結。",
+  "Link anyway": "仍然連結",
+  "Too many tries in a row. Try again later.": "連續嘗試次數過多，請稍後再試。",
+  "Sign out in every browser": "在所有瀏覽器中登出",
+  "The session lasts at most 30 days, or 7 days without use.": "工作階段最長保持 30 天，或在 7 天未使用後失效。"
 }
