@@ -3,10 +3,27 @@
 //
 // Exports: wantLive(), dataState(), rowsOf(house), priceOf(id), pctPrice(p), pctCell(p), WAIT, settled(html), priceNote().
 
+import { getView } from "@/scripts/app/view";
+import { esc } from "@/scripts/lib/dom";
 import { L } from "@/scripts/lib/i18n";
 import { READY_ITEMS } from "@/data/ready";
 import { catalogue } from "./catalogue";
-import { ageText, hpref, houseEntry, houseOptions, indexEntry, itemsEntry, live, type DataState, type Entry, type House, type HouseOptions, type Price } from "./live";
+import {
+  ageText,
+  cancelBackgroundHouses,
+  hpref,
+  houseEntry,
+  houseName,
+  houseOptions,
+  indexEntry,
+  itemsEntry,
+  live,
+  type DataState,
+  type Entry,
+  type House,
+  type HouseOptions,
+  type Price,
+} from "./live";
 
 /** Ids of a house with no catalogue entry: counted and logged once per house (no names, no user data). */
 function warnMissing(h: House): void {
@@ -30,7 +47,7 @@ export function dataState(): { state: DataState; opt: HouseOptions | null } {
   const opt =
     ix.state === "ok" && ix.value ? houseOptions(ix.value, hpref()) : null;
   const parts: Entry<unknown>[] = [ix, itemsEntry()];
-  if (opt?.house) parts.push(houseEntry(opt.house));
+  if (opt?.house) parts.push(houseEntry(opt.house, { priority: true }));
   const state: DataState = parts.some((e) => e.state === "error")
     ? "error"
     : opt && parts.every((e) => e.state === "ok")
@@ -40,14 +57,44 @@ export function dataState(): { state: DataState; opt: HouseOptions | null } {
   return { state, opt };
 }
 
+/** Marks the page container busy while switching from a previously shown house to a new one. */
+export function syncBusyState(): void {
+  if (typeof document === "undefined") return;
+  const view = getView();
+  const main = document.getElementById("view");
+  if (!main) return;
+  const switching =
+    (view === "listas" || view === "subasta") &&
+    live.state === "loading" &&
+    live.shown !== null &&
+    live.house !== null &&
+    live.shown.key !== live.house.key;
+  if (switching && live.house) {
+    main.setAttribute("aria-busy", "true");
+    main.classList.add("is-house-busy");
+    const age = main.querySelector<HTMLElement>('.lw-age[role="status"]');
+    if (age) age.dataset.loadingHouse = houseName(live.house);
+  } else {
+    main.removeAttribute("aria-busy");
+    main.classList.remove("is-house-busy");
+  }
+}
+
 /** Before a public page is drawn: starts the downloads it needs and keeps the chosen house and the state. `shown` keeps the
  * last house drawn: while another one loads, the page keeps its rows and only the numbers wait. */
 export function wantLive(): void {
+  const prevRegion = live.house?.region ?? null;
   const d = dataState();
+  const nextRegion = d.opt?.house?.region ?? null;
+  if (prevRegion && nextRegion && prevRegion !== nextRegion) {
+    cancelBackgroundHouses();
+  }
   live.state = d.state;
   live.opt = d.opt;
   live.house = d.opt?.house ?? null;
   if (d.state === "ok") live.shown = live.house;
+  syncBusyState();
+  queueMicrotask(syncBusyState);
 }
 
 /** The prices of one house by item id, in copper, or null while the file is not there. */
@@ -95,6 +142,6 @@ export function priceNote(): string {
   if (live.state === "error")
     return `<div class="row"><p class="bad" role="alert">${L("No se pudieron cargar los precios.", "The prices could not be loaded.")}</p><button type="button" data-do="retry">${L("Reintentar", "Retry")}</button></div>`;
   if (live.state !== "ok")
-    return `<p class="note" role="status">${L("Cargando precios…", "Loading prices…")}</p>`;
+    return `<p class="note" role="status">${L("Cargando precios…", "Loading prices…")}${live.house ? ` <span class="house-loading-name">(${esc(houseName(live.house))})</span>` : ""}</p>`;
   return `<p class="note" data-age-note>${live.house ? ageText(live.house) : ""}</p>`;
 }

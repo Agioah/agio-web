@@ -41,6 +41,7 @@ describe("server-picker", () => {
     expect(isServerPickerOpen()).toBe(false);
     expect(serverPicker(null)).toBe("");
     const html = renderIn("es", () => serverPicker(sampleOpt));
+    expect(html).toContain('id="sp-toggle"');
     expect(html).toContain('data-sp-toggle');
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain("US · Normal · Alianza");
@@ -54,10 +55,10 @@ describe("server-picker", () => {
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain('id="sp-pop"');
     expect(html).toContain('role="dialog"');
-    expect(html).toContain('data-sp-pick="region:us" aria-pressed="true"');
-    expect(html).toContain('data-sp-pick="type:normal" aria-pressed="true"');
+    expect(html).toContain('id="sp-region-us" data-sp-pick="region:us" aria-pressed="true"');
+    expect(html).toContain('id="sp-type-normal" data-sp-pick="type:normal" aria-pressed="true"');
     expect(html).toContain(
-      'data-sp-pick="faction:alliance" aria-pressed="true"',
+      'id="sp-faction-alliance" data-sp-pick="faction:alliance" aria-pressed="true"',
     );
     setServerPickerOpen(false);
   });
