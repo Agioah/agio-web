@@ -22,12 +22,14 @@ export interface PricesViewState {
   offline: boolean;
   houses: WebPriceHouse[];
   access: AccessInfo | null;
+  signedIn: boolean | null;
   downloading: boolean;
   progress: number;
   progressLabel: string;
   error: string;
   done: boolean;
   historyFailed: boolean;
+  retryableFailure: boolean;
 }
 
 const REGION_LABELS: Readonly<Record<Region, string>> = {
@@ -169,6 +171,11 @@ export function pricesHTML(state: PricesViewState): string {
         "You reached the download limit. ",
       )}<a href="${accountUrl}">${L("Inicia sesión en tu cuenta", "Sign in to your account")}</a>${L(" para tener más actualizaciones.", " for more updates.")}</p>
 
+      <p class="pr-note-warn" id="pr-limit-account" hidden>${L(
+        "Alcanzaste el límite de descargas. Próxima actualización: ",
+        "You reached the download limit. Next update: ",
+      )}<span id="pr-limit-next">—</span>.</p>
+
       <div class="row">
         <button type="button" class="main" id="pr-download" disabled>${L("Descargar ZIP", "Download ZIP")}</button>
         <span class="note" id="pr-hint">${L("Incluye tu casa y la neutral (1 actualización).", "Includes your house and neutral (1 update).")}</span>
@@ -234,7 +241,7 @@ export function syncPricesDom(state: PricesViewState): void {
     !state.offline &&
     !state.downloading &&
     hasOwn &&
-    !limitReached;
+    (!limitReached || state.retryableFailure);
 
   for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-pr-region]")) {
     btn.setAttribute("aria-pressed", String(btn.dataset.prRegion === state.region));
@@ -280,14 +287,25 @@ export function syncPricesDom(state: PricesViewState): void {
   }
 
   const limitEl = $<HTMLElement>("#pr-limit");
-  if (limitEl) limitEl.hidden = state.loading || state.offline || !limitReached;
+  const limitAcctEl = $<HTMLElement>("#pr-limit-account");
+  const limitNextEl = $<HTMLElement>("#pr-limit-next");
+  const showLimit = !state.loading && !state.offline && limitReached;
+  if (limitEl) limitEl.hidden = !showLimit || state.signedIn === true;
+  if (limitAcctEl) limitAcctEl.hidden = !showLimit || state.signedIn !== true;
+  if (limitNextEl) {
+    limitNextEl.textContent = state.access
+      ? formatNext(state.access.next_fetch_at)
+      : "—";
+  }
 
   const dlBtn = $<HTMLButtonElement>("#pr-download");
   if (dlBtn) {
     dlBtn.disabled = !canDownload;
     dlBtn.textContent = state.downloading
       ? L("Preparando ZIP…", "Building ZIP…")
-      : L("Descargar ZIP", "Download ZIP");
+      : state.retryableFailure
+        ? L("Reintentar descarga", "Retry download")
+        : L("Descargar ZIP", "Download ZIP");
   }
 
   const hintEl = $<HTMLElement>("#pr-hint");
@@ -337,11 +355,13 @@ export function initialPricesState(): PricesViewState {
     offline: false,
     houses: [],
     access: null,
+    signedIn: null,
     downloading: false,
     progress: 0,
     progressLabel: "",
     error: "",
     done: false,
     historyFailed: false,
+    retryableFailure: false,
   };
 }

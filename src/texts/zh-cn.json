@@ -557,5 +557,10 @@
   "Link anyway": "仍然连接",
   "Too many tries in a row. Try again later.": "连续尝试次数过多，请稍后再试。",
   "Sign out in every browser": "在所有浏览器中退出登录",
-  "The session lasts at most 30 days, or 7 days without use.": "会话最长保持 30 天，或在 7 天未使用后失效。"
+  "The session lasts at most 30 days, or 7 days without use.": "会话最长保持 30 天，或在 7 天未使用后失效。",
+  "You reached the download limit. Next update: ": "已达到下载上限。下次更新： ",
+  "Retry download": "重试下载",
+  "The service refused the file download.": "服务拒绝了文件下载。",
+  "The price files are not in the expected format.": "价格文件格式不符合预期。",
+  "The browser ran out of memory while building the ZIP.": "浏览器在生成 ZIP 时内存不足。"
 }

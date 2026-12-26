@@ -557,5 +557,10 @@
   "Link anyway": "Всё равно привязать",
   "Too many tries in a row. Try again later.": "Слишком много попыток подряд. Попробуй позже.",
   "Sign out in every browser": "Выйти во всех браузерах",
-  "The session lasts at most 30 days, or 7 days without use.": "Сеанс длится не более 30 дней или 7 дней без использования."
+  "The session lasts at most 30 days, or 7 days without use.": "Сеанс длится не более 30 дней или 7 дней без использования.",
+  "You reached the download limit. Next update: ": "Вы достигли лимита загрузок. Следующее обновление: ",
+  "Retry download": "Повторить загрузку",
+  "The service refused the file download.": "Сервис отклонил загрузку файлов.",
+  "The price files are not in the expected format.": "Файлы цен имеют неожиданный формат.",
+  "The browser ran out of memory while building the ZIP.": "Браузеру не хватило памяти для создания ZIP."
 }
