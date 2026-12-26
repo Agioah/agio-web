@@ -1,11 +1,16 @@
 ---
-// The top band of every public page: the brand on the left, the sign-in button (the account page) on the right, and the
-// menu in the centre of the page (the current page marked). On a phone the brand and the button share the first row.
+// The top band of every public page: the brand on the left, the sign-in on the right, and the menu in the centre of the page
+// (the current page marked). The sign-in is a button that opens a small panel under it (the two providers, a note and a link
+// to the account page). Where popovers are not supported, or on the account page itself, it is only the link to the account page.
 // The links are in the language of the page: each one is the address of its page in `lang` (config/paths.ts).
+// On a phone the brand and the button share the first row.
 import Mark from "./Mark.astro";
+import SignInScript from "./SignInScript.astro";
 import { MENU } from "@/config/site";
 import { textIn } from "@/config/meta";
 import { pathOf, type Lang, type PageKey } from "@/config/paths";
+import { DISCORD_MARK, GOOGLE_MARK } from "@/scripts/account/marks";
+import { authStartUrl } from "@/scripts/vault/api";
 
 interface Props {
   current?: PageKey | "";
@@ -13,6 +18,13 @@ interface Props {
 }
 
 const { current = "", lang } = Astro.props;
+const account = current === "cuenta";
+// The providers come back to the account page in the base language (Spanish or English), as the account page does it.
+const base = lang === "es" ? "es" : "en";
+const googleUrl = authStartUrl("google", pathOf("cuenta", base), base);
+const discordUrl = authStartUrl("discord", pathOf("cuenta", base), base);
+const signIn = textIn(lang, "Iniciar sesión", "Sign in");
+const icon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20.5a7.5 7.5 0 0115 0"/></svg>`;
 ---
 
 <header class="band top">
@@ -24,8 +36,34 @@ const { current = "", lang } = Astro.props;
       </a>
     ))
   }</nav>
-  <a class="btn acc" id="account" href={pathOf("cuenta", lang)} aria-current={current === "cuenta" ? "page" : undefined}>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20.5a7.5 7.5 0 0115 0"/></svg>
-    <span class="acc-label">{textIn(lang, "Iniciar sesión", "Sign in")}</span>
-  </a>
+  <div class="acc">
+    <a class="btn acc-link" id="account" href={pathOf("cuenta", lang)} aria-current={account ? "page" : undefined}>
+      <Fragment set:html={icon} />
+      <span class="acc-label">{signIn}</span>
+    </a>
+    {
+      !account && (
+        <>
+          <button class="btn acc-btn" type="button" popovertarget="accPanel" aria-expanded="false">
+            <Fragment set:html={icon} />
+            <span class="acc-label">{signIn}</span>
+          </button>
+          <div class="acc-panel" id="accPanel" popover="auto" aria-labelledby="accTitle">
+            <h2 id="accTitle">{signIn}</h2>
+            <a class="btn ac-btn-google" href={googleUrl} data-sign-in>
+              <Fragment set:html={GOOGLE_MARK} />
+              <span>{textIn(lang, "Continuar con Google", "Continue with Google")}</span>
+            </a>
+            <a class="btn ac-btn-discord" href={discordUrl} data-sign-in>
+              <Fragment set:html={DISCORD_MARK} />
+              <span>{textIn(lang, "Continuar con Discord", "Continue with Discord")}</span>
+            </a>
+            <p class="note">{textIn(lang, "Con una cuenta, tus precios se actualizan más seguido.", "With an account, your prices update more often.")}</p>
+            <a class="acc-account" href={pathOf("cuenta", lang)}>{textIn(lang, "Cuenta", "Account")}</a>
+          </div>
+          <SignInScript />
+        </>
+      )
+    }
+  </div>
 </header>
