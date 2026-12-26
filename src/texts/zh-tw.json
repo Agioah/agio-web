@@ -701,5 +701,8 @@
   "In list": "已在清單中",
   "Send “{0}” to the list": "將「{0}」傳送到清單",
   "“{0}” is already in the list": "「{0}」已在清單中",
-  "“{0}” sent to the list.": "已將「{0}」傳送到清單。"
+  "“{0}” sent to the list.": "已將「{0}」傳送到清單。",
+  "Buy me a coffee": "請我喝杯咖啡",
+  "Buy me a coffee (opens Ko-fi in a new tab)": "請我喝杯咖啡（在新分頁開啟 Ko-fi）",
+  "Tips are optional and unlock nothing.": "贊助為自願行為，不會解鎖任何內容。"
 }

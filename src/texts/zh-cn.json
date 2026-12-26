@@ -701,5 +701,8 @@
   "In list": "已在列表中",
   "Send “{0}” to the list": "将“{0}”发送到列表",
   "“{0}” is already in the list": "“{0}”已在列表中",
-  "“{0}” sent to the list.": "已将“{0}”发送到列表。"
+  "“{0}” sent to the list.": "已将“{0}”发送到列表。",
+  "Buy me a coffee": "请我喝杯咖啡",
+  "Buy me a coffee (opens Ko-fi in a new tab)": "请我喝杯咖啡（在新标签页打开 Ko-fi）",
+  "Tips are optional and unlock nothing.": "打赏为自愿行为，不会解锁任何内容。"
 }

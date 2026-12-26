@@ -701,5 +701,8 @@
   "In list": "Nella lista",
   "Send “{0}” to the list": "Invia «{0}» alla lista",
   "“{0}” is already in the list": "«{0}» è già nella lista",
-  "“{0}” sent to the list.": "«{0}» inviato alla lista."
+  "“{0}” sent to the list.": "«{0}» inviato alla lista.",
+  "Buy me a coffee": "Offrimi un caffè",
+  "Buy me a coffee (opens Ko-fi in a new tab)": "Offrimi un caffè (apre Ko-fi in una nuova scheda)",
+  "Tips are optional and unlock nothing.": "Le donazioni sono facoltative e non sbloccano nulla."
 }

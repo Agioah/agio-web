@@ -701,5 +701,8 @@
   "In list": "목록에 있음",
   "Send “{0}” to the list": "“{0}” 목록으로 보내기",
   "“{0}” is already in the list": "“{0}”은(는) 이미 목록에 있습니다",
-  "“{0}” sent to the list.": "“{0}”을(를) 목록으로 보냈습니다."
+  "“{0}” sent to the list.": "“{0}”을(를) 목록으로 보냈습니다.",
+  "Buy me a coffee": "커피 한 잔 사주기",
+  "Buy me a coffee (opens Ko-fi in a new tab)": "커피 한 잔 사주기 (새 탭에서 Ko-fi 열기)",
+  "Tips are optional and unlock nothing.": "후원은 선택 사항이며 아무것도 잠금 해제되지 않습니다."
 }
