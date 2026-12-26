@@ -145,7 +145,8 @@ describe("readyDocument (the Copy for Agio text)", () => {
         "          },",
         '          "items": [',
         "            {",
-        '              "id": 9155',
+        '              "id": 9155,',
+        '              "qty": 2',
         "            }",
         "          ]",
         "        },",
@@ -157,7 +158,8 @@ describe("readyDocument (the Copy for Agio text)", () => {
         "          },",
         '          "items": [',
         "            {",
-        '              "id": 13446',
+        '              "id": 13446,',
+        '              "qty": 5',
         "            }",
         "          ]",
         "        }",
@@ -178,7 +180,7 @@ describe("readyDocument (the Copy for Agio text)", () => {
     expect(Object.keys(list)).toEqual(["name", "names", "items", "groups"]);
     expect(list.groups.map((g: { name: string }) => g.name)).toEqual(["Flasks", "Casters", "Emergency"]);
     expect(list.groups[1].names).toEqual({ es: "Mágico", en: "Casters" });
-    expect(list.groups[1].items).toEqual([{ id: 9155 }]);
+    expect(list.groups[1].items).toEqual([{ id: 9155, qty: 2 }]);
   });
 
   it("reads back through readLists with the names ignored", () => {
@@ -197,6 +199,7 @@ describe("readyDocument (the Copy for Agio text)", () => {
       ],
       skipped: [],
       shortened: 0,
+      qtys: [{ "9155": 2, "13446": 5 }],
     });
   });
 });

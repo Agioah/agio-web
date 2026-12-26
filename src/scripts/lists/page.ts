@@ -1,7 +1,8 @@
 // The Lists page (public site): a single Agio-style window with the list chooser on the left (search, My lists with +/import,
-// ready-made lists by group), the open list table on the right (editable quantities, section subtotals, sticky header, fixed
-// footer), one reusable server picker button in the title bar, phone two-pane navigation with browser Back support, and
-// offline / no-price / empty states. Storage and agio-lists v1 compatibility live in ./store.ts and ./codec.ts.
+// ready-made lists by group), the open list on the right (compact multi-column rows with icon and name only, fixed footer
+// with the total of one of each item), one reusable server picker button in the title bar, phone two-pane navigation with
+// browser Back support, and offline / no-price / empty states. Storage and agio-lists v1 compatibility (including hidden
+// optional qty carried per list in "listQty") live in ./store.ts, ./qty.ts, and ./codec.ts.
 //
 // Exports: renderLists(), initLists(), importFromHash(), getPhonePane(), setPhonePane(pane) (for tests).
 
@@ -11,9 +12,9 @@ import { $, copy, esc, toast } from "@/scripts/lib/dom";
 import { L, baseLang, nameIn } from "@/scripts/lib/i18n";
 import { item } from "@/scripts/lib/icons";
 import { money } from "@/scripts/lib/money";
-import { ageText, cash, exParts, live, type LiveItem } from "@/scripts/data/live";
+import { ageText, exParts, live, type LiveItem } from "@/scripts/data/live";
 import { catalogue, liveItem } from "@/scripts/data/catalogue";
-import { pctPrice, priceOf, settled } from "@/scripts/data/prices";
+import { priceOf, settled } from "@/scripts/data/prices";
 import { serverPicker } from "@/scripts/data/server-picker";
 import {
   GROUPS_MAX,
@@ -26,7 +27,7 @@ import {
   newGroup,
   shareHash,
   tidy,
-  type Group,
+  validQty,
   type List,
 } from "./codec";
 import { initDrag } from "./drag";
@@ -37,11 +38,8 @@ import {
   readyBox,
   readyNames,
   readyOf,
-  readyQty,
   readyRow,
   readyState,
-  setReadyQty,
-  restoreReady,
 } from "./ready";
 import {
   dropListQty,
@@ -132,12 +130,12 @@ const importIcon =
 const trashIcon =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
 
-// Title-bar price age / offline / error status.
+// Title-bar price age / offline / error status (the Retry button lives once in statusBanner).
 function titleAge(): string {
   if (isOffline())
     return `<span class="lw-age"><span class="bad">${L("Sin conexión", "Offline")}</span></span>`;
   if (live.state === "error")
-    return `<span class="lw-age"><span class="bad">${L("Sin precios para este servidor.", "No prices for this server.")}</span></span><button type="button" class="quiet lw-retry" data-do="retry">${L("Reintentar", "Retry")}</button>`;
+    return `<span class="lw-age"><span class="bad">${L("Sin precios para este servidor.", "No prices for this server.")}</span></span>`;
   if (live.state !== "ok")
     return `<span class="lw-age" role="status">${L("Cargando precios…", "Loading prices…")}</span>`;
   if (!live.house)
@@ -226,6 +224,9 @@ function importNotice(r: ImportResult & { ok: true }, first: string): string {
   return parts.join(" ");
 }
 
+const groupInputSize = (name: string): number =>
+  Math.max(4, Math.min(28, [...name].length || 4));
+
 const itemNames = (ids: number[]): string[] =>
   ids.flatMap((id) => {
     const i = liveItem(id);
@@ -307,12 +308,6 @@ function sideLists(): string {
   </aside>`;
 }
 
-const ownGroupSum = (listName: string, g: Group): number =>
-  g.items.reduce(
-    (sum, id) => sum + (priceOf(id)?.min ?? 0) * listItemQty(listName, id),
-    0,
-  );
-
 function ownTotals(l: List): { count: number; total: number; missing: number } {
   let total = 0;
   let missing = 0;
@@ -322,16 +317,10 @@ function ownTotals(l: List): { count: number; total: number; missing: number } {
       n++;
       const p = priceOf(id);
       if (!p) missing++;
-      else total += p.min * listItemQty(l.name, id);
+      else total += p.min;
     }
   }
   return { count: n, total, missing };
-}
-
-function ownPctTag(id: number): string {
-  const pct = pctPrice(priceOf(id));
-  if (live.state !== "ok" || pct === null || pct === 100) return "";
-  return ` <span class="lw-pct ${pct <= 100 ? "good" : "bad"}">${pct}%</span>`;
 }
 
 function ownBox(l: List): string {
@@ -349,15 +338,8 @@ function ownBox(l: List): string {
 
   const line = (id: number, at: number): string => {
     const it = liveItem(id);
-    const p = priceOf(id);
-    const q = listItemQty(l.name, id);
-    const noPrice = live.state === "ok" && p === null;
     const nm = esc(nameIn(it));
-    const unitCell = noPrice
-      ? `<span class="lw-noprice">${L("Sin precio", "No price")}</span>`
-      : `${settled(cash(p?.min))}${ownPctTag(id)}`;
-    const totalCell = noPrice ? "—" : settled(cash(p ? p.min * q : null));
-    return `<tr class="lw-row" data-item="${id}" data-at="${at}"><td class="lw-c-item"><span class="it">${item(it)}</span></td><td class="lw-c-qty"><div class="lw-qty"><button type="button" data-oqty-step="${id}:-1" aria-label="${L("Quitar uno de", "Decrease quantity of")} ${nm}">−</button><input type="number" inputmode="numeric" min="1" max="9999" value="${q}" data-oqty="${id}" aria-label="${L("Cantidad de", "Quantity of")} ${nm}"><button type="button" data-oqty-step="${id}:1" aria-label="${L("Agregar uno de", "Increase quantity of")} ${nm}">+</button></div></td><td class="lw-c-num lw-c-unit">${unitCell}</td><td class="lw-c-num lw-total">${totalCell}</td><td class="lw-c-del"><button class="quiet lw-del-item" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${nm}">×</button></td></tr>`;
+    return `<li class="lw-row lw-row-own" data-item="${id}" data-at="${at}"><span class="it">${item(it)}</span><button class="quiet lw-del-item" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${nm}">×</button></li>`;
   };
 
   const hitsMarkup = query
@@ -373,10 +355,10 @@ function ownBox(l: List): string {
       }</div>`
     : "";
 
-  const groupRows = l.groups
+  const groupSections = l.groups
     .map(
       (g, n) =>
-        `<tr class="grp" data-at="${n}"><td colspan="5"><div class="lw-grp-bar"><div class="lw-grp-left"><input id="grp${n}" data-group="${n}" maxlength="${NAME_MAX}" value="${esc(g.name)}" aria-label="${L("Nombre del grupo", "Group name")}"><small>${g.items.length}</small></div><div class="lw-grp-right"><span>${settled(money(ownGroupSum(l.name, g)))}</span>${l.groups.length > 1 ? `<button class="quiet" type="button" data-ungroup="${n}" title="${L("Quitar; sus objetos pasan a otro grupo", "Remove; its items move to another group")}" aria-label="${L("Quitar el grupo", "Remove the group")} ${esc(g.name)}">×</button>` : ""}</div></div></td></tr>${g.items.map((id) => line(id, n)).join("")}`,
+        `<section class="lw-grp" data-at="${n}"><div class="lw-sec lw-grp-bar"><div class="lw-grp-left"><input id="grp${n}" data-group="${n}" size="${groupInputSize(g.name)}" maxlength="${NAME_MAX}" value="${esc(g.name)}" aria-label="${L("Nombre del grupo", "Group name")}"><small class="lw-grp-cnt">${g.items.length}</small></div>${l.groups.length > 1 ? `<button class="quiet lw-ungroup" type="button" data-ungroup="${n}" title="${L("Quitar; sus objetos pasan a otro grupo", "Remove; its items move to another group")}" aria-label="${L("Quitar el grupo", "Remove the group")} ${esc(g.name)}">×</button>` : ""}</div><ul class="lw-items">${g.items.map((id) => line(id, n)).join("")}</ul></section>`,
     )
     .join("");
 
@@ -401,18 +383,16 @@ function ownBox(l: List): string {
     </div>
     ${itemUndoBanner}
     <div class="lw-scroll" data-keep="lists-table">
-      <table class="lw-table">
-        <thead><tr><th class="lw-c-item">${L("Objeto", "Item")}</th><th class="lw-c-qty">${L("Cant.", "Qty")}</th><th class="lw-c-num lw-c-unit">${L("Precio", "Price")}</th><th class="lw-c-num">${L("Total", "Total")}</th><th class="lw-c-del"></th></tr></thead>
-        <tbody>${groupRows}<tr class="lw-add-grp"><td colspan="5"><button class="quiet" type="button" data-do="group">+ ${L("Grupo nuevo", "New group")}</button></td></tr></tbody>
-      </table>
+      ${groupSections}
+      <div class="lw-add-grp"><button class="quiet" type="button" data-do="group">+ ${L("Grupo nuevo", "New group")}</button></div>
       ${l.groups.length > 1 && hasItems ? `<p class="lw-drag-note">${L("Arrastra un objeto para cambiarlo de grupo.", "Drag an item to move it to another group.")}</p>` : ""}
     </div>
     <div class="lw-foot">
       <div class="lw-sum" aria-live="polite">
         <span class="lw-count">${countText}${missingNote}</span>
-        <span class="lw-grand"><span>${L("Total", "Total")}</span> <b>${settled(money(tot.total))}</b></span>
+        <span class="lw-toast" data-lw-toast role="status"></span>
+        <span class="lw-grand"><span>${L("Total, uno de cada uno", "Total, one of each")}</span> <b>${settled(money(tot.total))}</b></span>
       </div>
-      <span class="lw-qty-note">${L("Las cantidades son para calcular el total. En Agio entran los objetos.", "Quantities are for the total. Agio gets the items.")}</span>
       <button class="main lw-foot-copy" type="button" data-do="copy"${hasItems ? "" : " disabled"}>${L("Copiar para Agio", "Copy for Agio")}</button>
     </div>
   </div>`;
@@ -469,6 +449,15 @@ export function renderLists(): string {
   </section>`;
 }
 
+// Persists valid optional quantities returned by importLists into the hidden listQty store.
+function applyImportedQtys(r: ImportResult & { ok: true }): void {
+  for (let i = 0; i < r.count; i++) {
+    const l = lists[r.first + i];
+    const q = r.qtys[i];
+    if (l && q && Object.keys(q).length) setListQtyEntries(l.name, q);
+  }
+}
+
 /** A shared link (/listas#<base64 of an export>) adds its lists as new ones. The fragment is then removed, so a reload adds nothing. */
 export function importFromHash(): void {
   const hash = location.hash.slice(1);
@@ -495,6 +484,7 @@ export function importFromHash(): void {
     toast(refusal(r));
     return;
   }
+  applyImportedQtys(r);
   setCur(r.first);
   readyState.sel = null;
   openDetailPane();
@@ -532,8 +522,8 @@ function saveReady(r: ReadyList): void {
   const qtyEntries: Record<string, number> = {};
   for (const g of r.groups) {
     for (const it of g.items) {
-      const q = readyQty(r.key, it);
-      if (q > 1) qtyEntries[String(it.id)] = q;
+      const q = validQty(it.qty);
+      if (q !== undefined) qtyEntries[String(it.id)] = q;
     }
   }
   setListQtyEntries(name, qtyEntries);
@@ -593,28 +583,10 @@ export function initLists(): void {
       $<HTMLElement>(`[data-list="${d.list}"]`)?.focus({
         preventScroll: true,
       });
-    } else if (d.rqtyStep) {
-      const rl = readyOf(readyState.sel);
-      if (!rl) return;
-      const [idStr, deltaStr] = d.rqtyStep.split(":");
-      const id = Number(idStr);
-      const delta = Number(deltaStr);
-      const found = rl.groups
-        .flatMap((g) => g.items)
-        .find((it) => it.id === id);
-      if (!found) return;
-      setReadyQty(rl.key, id, readyQty(rl.key, found) + delta, found.qty ?? 1);
-      redraw(true);
-    } else if (d.oqtyStep) {
-      const l = lists[cur];
-      if (!l) return;
-      const [idStr, deltaStr] = d.oqtyStep.split(":");
-      const id = Number(idStr);
-      const delta = Number(deltaStr);
-      setListItemQty(l.name, id, listItemQty(l.name, id) + delta);
-      redraw(true);
     } else if (d.add) {
       const r = addTo(Number(d.add));
+      query = "";
+      redraw(true);
       if (r.kind === "unsaved") warnUnsaved();
       else
         toast(
@@ -622,8 +594,6 @@ export function initLists(): void {
             ? L(`Ya está en «${r.name}».`, `Already in “${r.name}”.`)
             : L(`Agregado a «${r.name}».`, `Added to “${r.name}”.`),
         );
-      query = "";
-      redraw(true);
       $<HTMLInputElement>("#search")?.focus({ preventScroll: true });
     } else if (d.del) {
       const l = lists[cur];
@@ -738,12 +708,6 @@ export function initLists(): void {
     } else if (d.do === "rsave") {
       const r = readyOf(readyState.sel);
       if (r) saveReady(r);
-    } else if (d.do === "rrestore") {
-      const r = readyOf(readyState.sel);
-      if (!r) return;
-      restoreReady(r.key);
-      redraw(true);
-      toast(L("Cantidades restauradas.", "Quantities restored."));
     } else if (d.do === "rback") {
       if (pushedDetail && typeof history !== "undefined") {
         history.back();
@@ -752,13 +716,15 @@ export function initLists(): void {
         redraw(true);
       }
     } else if (d.do === "copy") {
+      const l = lists[cur];
       void copy(
-        exportList(lists[cur]),
+        exportList(l, snapshotListQty(l.name) ?? undefined),
         L("Lista copiada. Pégala en Agio.", "List copied. Paste it into Agio."),
       );
     } else if (d.do === "link") {
+      const l = lists[cur];
       void copy(
-        `${location.origin}${pageHref("listas")}#${shareHash(lists[cur])}`,
+        `${location.origin}${pageHref("listas")}#${shareHash(l, snapshotListQty(l.name) ?? undefined)}`,
         L("Enlace copiado.", "Link copied."),
       );
     } else if (d.do === "import") {
@@ -767,6 +733,7 @@ export function initLists(): void {
         toast(refusal(r));
         return;
       }
+      applyImportedQtys(r);
       setCur(r.first);
       readyState.sel = null;
       pasting = false;
@@ -804,27 +771,8 @@ export function initLists(): void {
       redraw(true);
     } else if (t.dataset.group) {
       lists[cur].groups[Number(t.dataset.group)].name = t.value;
+      t.size = groupInputSize(t.value);
       saveOrWarn();
-    } else if (t.dataset.rqty) {
-      const rl = readyOf(readyState.sel);
-      if (!rl) return;
-      const id = Number(t.dataset.rqty);
-      const parsed = Number.parseInt(t.value, 10);
-      if (!Number.isFinite(parsed) || parsed < 1) return;
-      const found = rl.groups
-        .flatMap((g) => g.items)
-        .find((it) => it.id === id);
-      if (!found) return;
-      setReadyQty(rl.key, id, parsed, found.qty ?? 1);
-      redraw(true);
-    } else if (t.dataset.oqty) {
-      const l = lists[cur];
-      if (!l) return;
-      const id = Number(t.dataset.oqty);
-      const parsed = Number.parseInt(t.value, 10);
-      if (!Number.isFinite(parsed) || parsed < 1) return;
-      setListItemQty(l.name, id, parsed);
-      redraw(true);
     }
   });
 

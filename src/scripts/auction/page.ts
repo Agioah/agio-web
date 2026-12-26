@@ -23,6 +23,7 @@ import {
   singleTotals,
 } from "./drag";
 import { renderUndoBar } from "./actions";
+import { loadQtyMap } from "./qty";
 import { nextSort, sortAuctionRows, type SortCol } from "./sort";
 import { auction, readAuctionUrl, writeAuctionUrl } from "./state";
 
@@ -308,7 +309,7 @@ export function initAuction(): void {
     } else if (d.aucCopy) {
       const l = lists[cur] as List | undefined;
       if (l) {
-        void copy(exportList(l), L(`Lista «${l.name}» copiada para Agio.`, `List “${l.name}” copied for Agio.`));
+        void copy(exportList(l, loadQtyMap()[l.name]), L(`Lista «${l.name}» copiada para Agio.`, `List “${l.name}” copied for Agio.`));
       }
     } else if (d.lswitch) {
       setCur(Number(d.lswitch));
