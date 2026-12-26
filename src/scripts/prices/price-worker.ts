@@ -3,6 +3,7 @@
 import {
   parseHistoryBundle,
   parsePricebook,
+  parsePricebookLua,
   renderHouseLuaFromJson,
   renderToc,
   type Faction,
@@ -15,6 +16,16 @@ import { buildCompressedZip } from "./zip";
 import type { AccessInfo, WebPriceFile } from "@/scripts/vault/api";
 
 export const STALL_TIMEOUT_MS = 30_000;
+
+export type WorkerErrorKind =
+  | "offline"
+  | "limit_reached"
+  | "refused"
+  | "bad_data"
+  | "memory"
+  | "unknown";
+
+export type WorkerErrorPhase = "prices" | "history" | "zip" | "worker";
 
 export interface WorkerHouseTask {
   region: Region;
@@ -47,18 +58,51 @@ export type WorkerResponse =
     }
   | {
       type: "error";
-      kind: "offline" | "limit_reached" | "failed";
+      kind: WorkerErrorKind;
+      phase?: WorkerErrorPhase;
+      status?: number;
       access?: AccessInfo;
       message?: string;
     };
 
 const encoder = new TextEncoder();
 
+function classifyError(err: unknown): "memory" | "bad_data" | "unknown" {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (
+    err instanceof RangeError ||
+    /out of memory|allocation|invalid string length|array buffer|memory/i.test(
+      msg,
+    )
+  ) {
+    return "memory";
+  }
+  if (err instanceof SyntaxError) {
+    return "bad_data";
+  }
+  return "unknown";
+}
+
+function logWorkerError(
+  kind: WorkerErrorKind,
+  phase: WorkerErrorPhase,
+  status?: number,
+): void {
+  const payload: Record<string, string | number> = {
+    event: "web_price_zip_error",
+    kind,
+    phase,
+  };
+  if (status !== undefined) payload.status = status;
+  console.error(JSON.stringify(payload));
+}
+
 type FetchBytesResult =
   | { ok: true; text: string; bytes: number }
   | {
       ok: false;
-      kind: "offline" | "limit_reached" | "failed";
+      kind: Exclude<WorkerErrorKind, "unknown">;
+      status?: number;
       access?: AccessInfo;
     };
 
@@ -92,14 +136,15 @@ async function fetchTextWithStallTimeout(
       return {
         ok: false,
         kind: "limit_reached",
+        status: 429,
         access: body.access as AccessInfo | undefined,
       };
     }
     if (res.status >= 500) {
-      return { ok: false, kind: "offline" };
+      return { ok: false, kind: "offline", status: res.status };
     }
     if (!res.ok) {
-      return { ok: false, kind: "failed" };
+      return { ok: false, kind: "refused", status: res.status };
     }
 
     const headerLen = Number(res.headers.get("Content-Length"));
@@ -130,7 +175,10 @@ async function fetchTextWithStallTimeout(
     }
     parts.push(decoder.decode());
     return { ok: true, text: parts.join(""), bytes: total };
-  } catch {
+  } catch (err) {
+    if (classifyError(err) === "memory") {
+      return { ok: false, kind: "memory" };
+    }
     return { ok: false, kind: "offline" };
   } finally {
     clearTimeout(stallTimer);
@@ -142,7 +190,13 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
   const { houses, downloadBaseUrl, mockMode } = req;
 
   if (!houses.length) {
-    post({ type: "error", kind: "failed", message: "no_houses" });
+    logWorkerError("bad_data", "prices");
+    post({
+      type: "error",
+      kind: "bad_data",
+      phase: "prices",
+      message: "no_houses",
+    });
     return;
   }
 
@@ -186,11 +240,18 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
 
     if (import.meta.env.DEV && mockMode) {
       if (mockMode === "offline") {
-        post({ type: "error", kind: "offline" });
+        logWorkerError("offline", "prices");
+        post({ type: "error", kind: "offline", phase: "prices" });
         return;
       }
       if (mockMode === "limit_reached") {
-        post({ type: "error", kind: "limit_reached" });
+        logWorkerError("limit_reached", "prices", 429);
+        post({
+          type: "error",
+          kind: "limit_reached",
+          phase: "prices",
+          status: 429,
+        });
         return;
       }
       const mock = await import("@/scripts/vault/mock");
@@ -229,14 +290,34 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
         reportDownload();
       });
       if (!pRes.ok) {
-        post({ type: "error", kind: pRes.kind, access: pRes.access });
+        logWorkerError(pRes.kind, "prices", pRes.status);
+        post({
+          type: "error",
+          kind: pRes.kind,
+          phase: "prices",
+          status: pRes.status,
+          access: pRes.access,
+        });
         return;
       }
       try {
-        pricebook = parsePricebook(JSON.parse(pRes.text));
-      } catch {
-        post({ type: "error", kind: "failed", message: "invalid_pricebook" });
+        pricebook = h.pricesFile.name.endsWith(".lua")
+          ? parsePricebookLua(pRes.text)
+          : parsePricebook(JSON.parse(pRes.text));
+      } catch (err) {
+        const classified = classifyError(err);
+        const kind: WorkerErrorKind =
+          classified === "memory" ? "memory" : "bad_data";
+        logWorkerError(kind, "prices");
+        post({
+          type: "error",
+          kind,
+          phase: "prices",
+          message: "invalid_pricebook",
+        });
         return;
+      } finally {
+        pRes.text = "";
       }
 
       if (h.historyFile) {
@@ -252,20 +333,31 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
         });
         if (!hRes.ok) {
           if (hRes.kind === "limit_reached") {
+            logWorkerError("limit_reached", "history", 429);
             post({
               type: "error",
               kind: "limit_reached",
+              phase: "history",
+              status: 429,
               access: hRes.access,
             });
             return;
           }
+          logWorkerError(hRes.kind, "history", hRes.status);
           historyFailed = true;
         } else {
           historyByteLength += hRes.bytes;
           try {
             historyBundle = parseHistoryBundle(JSON.parse(hRes.text));
-          } catch {
+          } catch (err) {
+            const classified = classifyError(err);
+            logWorkerError(
+              classified === "memory" ? "memory" : "bad_data",
+              "history",
+            );
             historyFailed = true;
+          } finally {
+            hRes.text = "";
           }
         }
       }
@@ -301,10 +393,23 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
     percent: 93,
   });
 
-  const zipBytes = await buildCompressedZip(entries);
-  const buffer = zipBytes.buffer.slice(
-    zipBytes.byteOffset,
-    zipBytes.byteOffset + zipBytes.byteLength,
+  let zipBytes: Uint8Array;
+  try {
+    zipBytes = await buildCompressedZip(entries);
+  } catch (err) {
+    const kind = classifyError(err);
+    logWorkerError(kind, "zip");
+    post({ type: "error", kind, phase: "zip" });
+    return;
+  }
+
+  const buffer = (
+    zipBytes.byteOffset === 0 && zipBytes.byteLength === zipBytes.buffer.byteLength
+      ? zipBytes.buffer
+      : zipBytes.buffer.slice(
+          zipBytes.byteOffset,
+          zipBytes.byteOffset + zipBytes.byteLength,
+        )
   ) as ArrayBuffer;
   const done: WorkerResponse = {
     type: "done",
@@ -318,9 +423,12 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
 
 self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   void handleRequest(event.data).catch((err) => {
+    const kind = classifyError(err);
+    logWorkerError(kind, "worker");
     const msg: WorkerResponse = {
       type: "error",
-      kind: "failed",
+      kind,
+      phase: "worker",
       message: err instanceof Error ? err.message : String(err),
     };
     self.postMessage(msg);

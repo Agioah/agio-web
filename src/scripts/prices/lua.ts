@@ -106,6 +106,127 @@ export function parsePricebook(raw: unknown): PricebookJson {
   return raw as unknown as PricebookJson;
 }
 
+function unescapeLuaQuoted(raw: string): string {
+  let out = "";
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch !== "\\") {
+      out += ch;
+      continue;
+    }
+    const next = raw[++i];
+    if (next === undefined) break;
+    if (next === "n") out += "\n";
+    else if (next === "r") out += "\r";
+    else if (next === "t") out += "\t";
+    else if (next === "\\" || next === '"' || next === "'") out += next;
+    else if (next >= "0" && next <= "9") {
+      let digits = next;
+      while (
+        digits.length < 3 &&
+        i + 1 < raw.length &&
+        raw[i + 1] >= "0" &&
+        raw[i + 1] <= "9"
+      ) {
+        digits += raw[++i];
+      }
+      out += String.fromCharCode(Number(digits));
+    } else {
+      out += next;
+    }
+  }
+  return out;
+}
+
+function parsePackedRow(raw: string): (number | null)[] {
+  if (!raw) return [];
+  return raw.split(",").map((part) => {
+    const trimmed = part.trim();
+    if (!trimmed) return null;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : null;
+  });
+}
+
+function extractLuaStringField(text: string, field: string): string | null {
+  const re = new RegExp(`(?:^|[,\\s{])${field}\\s*=\\s*(?:"((?:\\\\.|[^"\\\\])*)"|nil)`);
+  const match = re.exec(text);
+  if (!match) return null;
+  return match[1] !== undefined ? unescapeLuaQuoted(match[1]) : null;
+}
+
+/**
+ * Strictly parses a deterministic agio-sync pricebook Lua export (`local book = { ... }`)
+ * into a PricebookJson without evaluating Lua code.
+ */
+export function parsePricebookLua(text: string): PricebookJson {
+  const schema = extractLuaStringField(text, "schema");
+  if (schema !== PRICEBOOK_SCHEMA) {
+    throw new Error(`Unexpected pricebook schema: ${String(schema)}`);
+  }
+
+  const versionMatch = /(?:^|[,\s{])schema_version\s*=\s*(\d+)/.exec(text);
+  const schemaVersion = versionMatch ? Number(versionMatch[1]) : 1;
+  const asOfDate = extractLuaStringField(text, "as_of_date");
+  const noValueMatch = /(?:^|[,\s{])no_value\s*=\s*(-?\d+(?:\.\d+)?)/.exec(text);
+  const noValue = noValueMatch ? Number(noValueMatch[1]) : 0;
+
+  const seriesBlockMatch = /series\s*=\s*\{([^}]*)\}/.exec(text);
+  const seriesText = seriesBlockMatch ? seriesBlockMatch[1] : "";
+  const series: PricebookSeriesOut = {
+    region: extractLuaStringField(seriesText, "region") ?? "",
+    ruleset: extractLuaStringField(seriesText, "ruleset") ?? "",
+    faction: extractLuaStringField(seriesText, "faction") ?? "",
+    external_key: extractLuaStringField(seriesText, "external_key") ?? "",
+    label: extractLuaStringField(seriesText, "label"),
+  };
+
+  const columnsMatch = /columns\s*=\s*\{([^}]*)\}/.exec(text);
+  if (!columnsMatch) {
+    throw new Error("Invalid pricebook Lua: missing items.columns");
+  }
+  const columns: string[] = [];
+  const colRe = /"((?:\\.|[^"\\])*)"/g;
+  let colMatch: RegExpExecArray | null;
+  while ((colMatch = colRe.exec(columnsMatch[1])) !== null) {
+    columns.push(unescapeLuaQuoted(colMatch[1]));
+  }
+  if (columns.length === 0) {
+    throw new Error("Invalid pricebook Lua: empty items.columns");
+  }
+
+  const dataHeaderMatch = /\bdata\s*=\s*\{/.exec(text);
+  if (!dataHeaderMatch) {
+    throw new Error("Invalid pricebook Lua: missing items.data");
+  }
+  const dataStart = dataHeaderMatch.index + dataHeaderMatch[0].length;
+  const dataEnd = text.indexOf("}", dataStart);
+  if (dataEnd === -1) {
+    throw new Error("Invalid pricebook Lua: unterminated items.data");
+  }
+  const dataText = text.slice(dataStart, dataEnd);
+  const data: Record<string, (number | null)[]> = {};
+  const rowRe = /\[\s*(?:(\d+)|"((?:\\.|[^"\\])*)")\s*\]\s*=\s*"((?:\\.|[^"\\])*)"/g;
+  let rowMatch: RegExpExecArray | null;
+  while ((rowMatch = rowRe.exec(dataText)) !== null) {
+    const key =
+      rowMatch[1] !== undefined
+        ? rowMatch[1]
+        : unescapeLuaQuoted(rowMatch[2] ?? "");
+    if (!NUMERIC_KEY_RE.test(key) && !VARIANT_KEY_RE.test(key)) continue;
+    data[key] = parsePackedRow(unescapeLuaQuoted(rowMatch[3] ?? ""));
+  }
+
+  return {
+    schema,
+    schema_version: schemaVersion,
+    series,
+    as_of_date: asOfDate,
+    no_value: noValue,
+    items: { columns, data },
+  };
+}
+
 /** Validates a parsed HistoryBundle JSON object (agio-sync core/src/history_bundle.rs). */
 export function parseHistoryBundle(raw: unknown): HistoryBundleJson {
   if (!isRecord(raw)) throw new Error("Invalid history bundle: expected object");
