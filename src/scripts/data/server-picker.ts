@@ -54,7 +54,7 @@ const groupMarkup = (
   `<div class="sp-group"><span class="sp-lbl">${esc(title)}</span><div class="sp-seg" role="group" aria-label="${esc(title)}">${choices
     .map(
       ([k, es, en]) =>
-        `<button type="button" data-sp-pick="${key}:${esc(k)}" aria-pressed="${k === current}">${key === "region" ? esc(en) : L(es, en)}</button>`,
+        `<button type="button" id="sp-${key}-${esc(k)}" data-sp-pick="${key}:${esc(k)}" aria-pressed="${k === current}">${key === "region" ? esc(en) : L(es, en)}</button>`,
     )
     .join("")}</div></div>`;
 
@@ -67,7 +67,7 @@ export function serverPicker(opt: HouseOptions | null): string {
   const pop = open
     ? `<div class="sp-pop" id="sp-pop" role="dialog" aria-label="${L("Elegir servidor", "Choose server")}">${groupMarkup(L("Región", "Region"), "region", regions, opt.region)}${groupMarkup(L("Tipo de servidor", "Server type"), "type", opt.types, opt.type)}${groupMarkup(L("Casa", "House"), "faction", opt.factions, opt.faction)}</div>`
     : "";
-  return `<div class="sp-wrap"><button type="button" class="sp-btn" data-sp-toggle aria-expanded="${open}" aria-controls="sp-pop" aria-label="${L("Servidor", "Server")}: ${esc(serverLabel(opt))}"><span>${esc(serverLabel(opt))}</span>${chevron}</button>${pop}</div>`;
+  return `<div class="sp-wrap"><button type="button" id="sp-toggle" class="sp-btn" data-sp-toggle aria-expanded="${open}" aria-controls="sp-pop" aria-label="${L("Servidor", "Server")}: ${esc(serverLabel(opt))}"><span>${esc(serverLabel(opt))}</span>${chevron}</button>${pop}</div>`;
 }
 
 /** Registers global click and Escape listeners for the server picker popover. Safe to call once per session. */
