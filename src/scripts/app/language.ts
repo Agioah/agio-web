@@ -6,7 +6,7 @@
 //
 // Exports: Choice, COOKIE, isChoice(v), storedChoice(), Jar, browserJar, alignTarget(...), autoLanguage(languages),
 // targetOf(lang, page, here), alignLanguage(page), chooseLanguage(value, page, repaint), keepLanguage(), syncLanguageList().
-import { isLang, langOf, pathOf, type Lang, type PageKey } from "@/config/paths";
+import { LANGS, isLang, langOf, pathOf, type Lang, type PageKey } from "@/config/paths";
 import { $ } from "@/scripts/lib/dom";
 import { store } from "@/scripts/lib/store";
 import { languageFromAcceptLanguage } from "@/worker/routing";
@@ -115,7 +115,8 @@ export async function chooseLanguage(
   page: PageKey,
   repaint: () => void,
 ): Promise<void> {
-  const choice: Choice = isChoice(value) ? value : "auto";
+  // The site's own value, never the text of the page: it ends up in an address.
+  const choice: Choice = LANGS.find((lang) => lang === value) ?? "auto";
   store.set(KEY, choice);
   try {
     if (choice === "auto") browserJar.clear();
