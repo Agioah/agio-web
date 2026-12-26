@@ -1,0 +1,9 @@
+/* The prototype's own additions: the line that says the data of a page is simulated. */
+.proto-note {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed currentColor;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}

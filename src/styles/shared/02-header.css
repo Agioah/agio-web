@@ -7,25 +7,33 @@ nav { display: flex; gap: 4px; }
 nav a { padding: 10px 12px; min-height: 44px; border-radius: 6px; color: var(--dim); text-decoration: none; font-weight: 500; }
 nav a:hover { color: var(--text); }
 nav a[aria-current] { color: var(--text); background: var(--raised); }
-/* The sign-in: the last thing on the right of the header. Its button opens the panel under it, where popovers work; elsewhere
-   (and on the account page, where it is the link with aria-current) the link to the account page is what shows. */
+/* The sign-in: the last thing on the right of the header. Its button opens the panel under it, where popovers work; without
+   popovers the link to the account page is what shows. The attribute data-signed-in on <html> (scripts/header/sign-in.ts)
+   picks the signed-in label and the signed-in part of the panel. */
 .acc { justify-self: end; color: var(--text); }
 .acc svg { width: 20px; height: 20px; flex: none; color: var(--acc); }
 .acc .acc-link[aria-current] { border-color: var(--acc); background: var(--raised); }
 .acc .acc-btn { display: none; }
 @supports selector(:popover-open) {
   .acc .acc-btn { display: inline-flex; }
-  .acc .acc-link:not([aria-current]) { display: none; }
+  .acc .acc-link { display: none; }
 }
+.acc .acc-in-label { display: none; }
+html[data-signed-in] .acc .acc-out-label { display: none; }
+html[data-signed-in] .acc .acc-in-label { display: inline; }
 /* The panel is a native popover: the UA hides it while closed, so its display is set only when it is open. */
 .acc-panel { inset: auto; top: 72px; right: 12px; left: auto; bottom: auto; margin: 0; width: min(290px, calc(100vw - 24px)); padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); box-shadow: 0 14px 34px #0009; }
 .acc-panel:popover-open { display: grid; gap: 14px; }
+.acc-panel-out, .acc-panel-in { display: grid; gap: 14px; }
+.acc-panel-in { display: none; }
+html[data-signed-in] .acc-panel .acc-panel-out { display: none; }
+html[data-signed-in] .acc-panel .acc-panel-in { display: grid; }
 .acc-panel h2 { margin: 0; font-size: 19px; }
 .acc-panel p { margin: 0; }
-.acc-panel .btn { width: 100%; }
+.acc-panel .btn, .acc-panel button { width: 100%; }
 .acc-panel .btn svg { width: 20px; height: 20px; flex: none; }
 .acc-panel .ac-btn-discord svg { color: #7983f5; }
-.acc-account { justify-self: start; font-size: 14px; }
+.acc-err { color: var(--bad); font-size: 14px; }
 .ac-btn-discord { background: #5865f2; color: #ffffff; border-color: #5865f2; }
 .ac-btn-discord:hover { background: #4752c4; border-color: #4752c4; }
 .ac-btn-google { background: #ffffff; color: #1f1f1f; border-color: #747775; }

@@ -96,3 +96,7 @@ run = "node scripts/prices/download.mjs"
 [tasks.catalogue]
 description = "Generate scripts/catalogue/catalogue.json from the Forever item tables"
 run = "node scripts/catalogue/build.mjs"
+
+[tasks.prototype]
+description = "Build the website as a prototype for a claude.ai artifact (static files, no server); default folder outside the repo, or the folder given"
+run = "node scripts/prototype/build.mjs"
