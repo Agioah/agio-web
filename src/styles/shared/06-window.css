@@ -1,24 +1,29 @@
 
 /* The addon window drawn with a skin: every colour comes from its variables. */
 .wnd, .mini { --tbh: 32px; --row: 30px; --logo: 50%; }
-.wnd { background: var(--b); color: var(--t); border: 1px solid #ffffff1f; border-radius: var(--r); overflow: hidden; box-shadow: 0 24px 60px #0008; font-size: 13px; }
-/* The shapes of the addon (design/prototype/app.css): title, logo, font, heights and corners. */
-[data-shape="recta"]:is(.wnd, .mini) { --tbh: 34px; --row: 26px; --logo: 2px; }
-[data-shape="redondeada"]:is(.wnd, .mini) { --tbh: 42px; --row: 36px; --logo: 6px; font-family: Manrope, sans-serif; }
+.wnd { --tbh: 40px; --row: 38px; background: var(--b); color: var(--t); border: 1px solid #ffffff1f; border-radius: var(--r); overflow: hidden; box-shadow: 0 24px 60px #0008; font-size: 13px; }
+/* The shapes of the addon (design/prototype/app.css): title, logo, font and corners.
+   Keep row height and title height uniform on .wnd so switching shape does not jump height. */
+[data-shape="recta"].mini { --tbh: 34px; --row: 26px; --logo: 2px; }
+[data-shape="redondeada"].mini { --tbh: 42px; --row: 36px; --logo: 6px; font-family: Manrope, sans-serif; }
+[data-shape="recta"].wnd { --logo: 2px; }
+[data-shape="redondeada"].wnd { --logo: 6px; font-family: Manrope, sans-serif; }
 .wnd > b, .mini > b { display: flex; align-items: center; justify-content: center; gap: 8px; height: var(--tbh); padding: 0 12px; border-bottom: 1px solid #ffffff16; font-size: 14px; font-weight: 600; letter-spacing: .3px; }
 [data-shape="recta"]:is(.wnd, .mini) > b { justify-content: flex-start; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
-[data-shape="redondeada"]:is(.wnd, .mini) > b { justify-content: flex-start; letter-spacing: 0; font-size: 16px; font-weight: 700; }
+[data-shape="redondeada"]:is(.wnd, .mini) > b { justify-content: flex-start; letter-spacing: 0; font-size: 15px; font-weight: 700; }
 .lg { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--a); border-radius: var(--logo); color: var(--a); font: 800 10px Inter, sans-serif; }
 .wnd[data-shape="redondeada"] .pn { box-shadow: 0 4px 14px #0003; border-color: transparent; }
-.wnd .in { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; padding: 12px; }
-.wnd .pn { background: var(--p); border: 1px solid #ffffff14; border-radius: var(--r); padding: 8px; }
-.wnd .ln { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: var(--row); padding: 0 6px; border-radius: calc(var(--r) * .5); }
+.wnd .in { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; padding: 12px; align-items: stretch; }
+.wnd .pn { background: var(--p); border: 1px solid #ffffff14; border-radius: var(--r); padding: 8px; display: grid; gap: 4px; align-content: start; }
+.wnd .ln { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: var(--row); padding: 5px 8px; border-radius: calc(var(--r) * .5); }
+.wnd .ln.offer { display: grid; grid-template-columns: 3.1em 2.2em minmax(0, 1fr) auto; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+.wnd .ln.offer span:nth-child(2), .wnd .ln.offer span:nth-child(3) { text-align: right; }
 .wnd .ln:nth-child(even) { background: #ffffff0a; }
 .wnd .ln.on { background: var(--p2); }
 .wnd .ln span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wnd .d { color: var(--d); }
 .wnd .g { color: var(--g); }
-.wnd .bt { background: var(--a); color: var(--o); border-radius: var(--r); padding: 4px 12px; font-weight: 700; }
+.wnd .bt { background: var(--a); color: var(--o); border-radius: var(--r); padding: 5px 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; text-align: center; }
 .wbody { display: flex; }
 .wmain { flex: 1; min-width: 0; }
 .wnd[data-menu="tabs"] .wbody { flex-direction: column; }
@@ -44,7 +49,7 @@
 .menu-row { display: grid; gap: 8px; }
 .menu-row .seg { display: flex; }
 .menu button { flex: 1; white-space: normal; line-height: 1.2; padding-inline: 8px; font-size: 14px; }
-.wnd .wchart { width: 100%; height: 74px; display: block; }
+.wnd .wchart { width: 100%; height: 74px; display: block; margin-bottom: 4px; }
 .dots { display: flex; flex-wrap: wrap; gap: 4px; }
 .dot { width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; background: none; border-radius: 50%; }
 .dot i { width: 28px; height: 28px; border-radius: 50%; border: 6px solid var(--b); background: var(--a); box-shadow: 0 0 0 1px #ffffff40; }

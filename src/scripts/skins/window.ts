@@ -8,6 +8,7 @@ import { store } from "@/scripts/lib/store";
 import { S, money } from "@/scripts/lib/money";
 import type { Item } from "@/scripts/lib/types";
 import { ITEMS, BUILT_IN, SKINS } from "@/data/sample";
+import { skinDisplayName } from "./catalog";
 import { type Skin, skinOf, vars } from "./format";
 
 /** The skins of the data file, as the page paints them. */
@@ -111,7 +112,7 @@ export function wnd(s: Skin): string {
     .map((n, i) => `<div class="ln${i ? "" : " on"}"><span>${esc(nameIn(ITEMS[n]))}</span><span>${money(minOf(ITEMS[n]))}</span></div>`)
     .join("");
   const offers = [[85, 98], [91, 105], [97, 112], [104, 120]]
-    .map(([p, c], i) => `<div class="ln"><span class="${p < 100 ? "g" : "d"}">${p}%</span><span>${20 * (i + 1)}</span><span>${money(c * S)}</span><span class="bt">${L("Comprar", "Buy")}</span></div>`)
+    .map(([p, c], i) => `<div class="ln offer"><span class="${p < 100 ? "g" : "d"}">${p}%</span><span>${20 * (i + 1)}</span><span>${money(c * S)}</span><span class="bt">${L("Comprar", "Buy")}</span></div>`)
     .join("");
   const nav = (at: NavPos): string =>
     `<nav class="wnav ${at}" aria-hidden="true">${navItems()
@@ -122,5 +123,8 @@ export function wnd(s: Skin): string {
 
 /** The row of dots of the skins: each one is a button that chooses its skin in the hero. */
 export function dots(list: readonly Skin[], on: string): string {
-  return `<div class="dots">${list.map((s) => `<button type="button" class="dot" data-skin="${s.id ?? ""}" data-css="${vars(s)}" aria-pressed="${s.id === on}" aria-label="${esc(s.name)}" title="${esc(s.name)}"><i></i></button>`).join("")}</div>`;
+  return `<div class="dots">${list.map((s) => {
+    const label = skinDisplayName(s);
+    return `<button type="button" class="dot" data-skin="${s.id ?? ""}" data-css="${vars(s)}" aria-pressed="${s.id === on}" aria-label="${esc(label)}" title="${esc(label)}"><i></i></button>`;
+  }).join("")}</div>`;
 }

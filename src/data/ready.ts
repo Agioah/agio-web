@@ -1486,11 +1486,16 @@ for (const list of READY_LISTS) {
 }
 
 // The text the "Copy for Agio" button copies: agio-lists version 1, the format the addon imports as a new list. Every group
-// goes in. Only the ids go in: an agio-lists list holds items, so the quantities (qty, shown as ×N on the page) stay on the
-// page and are not copied.
+// goes in. Optional `qty` (whole integer 2..9999) is written right after `id` only when over 1; the addon reads only `id`
+// and ignores `qty`.
 // The list and each group also carry `names`, their name in both languages, right after `name` (which is the page's
 // language). Only this copy has them: a list the visitor creates, or a ready-made list saved to their own lists, keeps
 // only `name` (see saveReady in ../scripts/lists/page.ts).
+const validReadyQty = (v: unknown): number | undefined =>
+  typeof v === "number" && Number.isInteger(v) && v >= 2 && v <= 9999
+    ? v
+    : undefined;
+
 export const readyDocument = (list: ReadyList, lang: BaseLang): string =>
   JSON.stringify(
     {
@@ -1504,7 +1509,10 @@ export const readyDocument = (list: ReadyList, lang: BaseLang): string =>
           groups: list.groups.map((g) => ({
             name: g.name[lang],
             names: { es: g.name.es, en: g.name.en },
-            items: g.items.map((i) => ({ id: i.id })),
+            items: g.items.map((i) => {
+              const q = validReadyQty(i.qty);
+              return q !== undefined ? { id: i.id, qty: q } : { id: i.id };
+            }),
           })),
         },
       ],

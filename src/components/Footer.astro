@@ -1,11 +1,11 @@
 ---
 // The footer of every public page: the mark, the pages as icons with their name, the language list (not on the
-// 404 page) and one legal line.
+// 404 page), an optional support link and one legal line.
 // It is static (no script): the page's column keeps it at the end of the screen when the content is short (site.css).
 // The links are in the language of the page (config/paths.ts).
 import Mark from "./Mark.astro";
-import { FOOT_ICONS } from "./footer-icons";
-import { FOOTER_MENU, LANGUAGES } from "@/config/site";
+import { FOOT_ICONS, SUPPORT_ICON } from "./footer-icons";
+import { FOOTER_MENU, LANGUAGES, SUPPORT_URL } from "@/config/site";
 import { textIn } from "@/config/meta";
 import { pathOf, type Lang, type PageKey } from "@/config/paths";
 
@@ -37,5 +37,22 @@ const { current = "", lang, withLanguage = true } = Astro.props;
       <svg class="lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </span>
   )}
+  <div class="foot-support">
+    <a
+      class="btn quiet foot-coffee"
+      href={SUPPORT_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={textIn(
+        lang,
+        "Invítame un café (abre Ko-fi en una pestaña nueva)",
+        "Buy me a coffee (opens Ko-fi in a new tab)",
+      )}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={SUPPORT_ICON}></svg>
+      <span>{textIn(lang, "Invítame un café", "Buy me a coffee")}</span>
+    </a>
+    <p class="foot-note">{textIn(lang, "Las donaciones son opcionales y no desbloquean nada.", "Tips are optional and unlock nothing.")}</p>
+  </div>
   <p>{textIn(lang, "Proyecto independiente, sin relación con Blizzard Entertainment. Las marcas y los iconos de objetos son de sus dueños.", "An independent project, not affiliated with Blizzard Entertainment. Trademarks and item icons belong to their owners.")}</p>
 </footer>
