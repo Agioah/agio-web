@@ -456,6 +456,7 @@
   "Connecting…": "正在连接…",
   "The code expired. Generate a new one in Agio Sync.": "代码已过期，请在 Agio Sync 中重新生成。",
   "You reached the maximum linked PCs. Remove one before adding another.": "已达到可绑定电脑上限。请先移除一台再添加。",
+  "This PC is linked to another account. Unlink it in Agio Sync first.": "这台电脑已关联到其他账号。请先在 Agio Sync 中取消关联。",
   "Could not connect the PC. Please try again.": "无法连接电脑，请重试。",
   "Provider": "登录方式",
   "Created": "创建时间",

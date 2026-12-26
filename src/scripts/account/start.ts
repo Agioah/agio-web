@@ -160,6 +160,8 @@ async function confirmCode(differentNetworkOk: boolean): Promise<void> {
     state.linkStatus = "different_network";
   else if (res.error === "link_expired") state.linkStatus = "expired";
   else if (res.error === "max_devices_reached") state.linkStatus = "max_devices";
+  else if (res.error === "linked_to_other_account")
+    state.linkStatus = "other_account";
   else state.linkStatus = "error";
   syncAccountDom(state);
 }

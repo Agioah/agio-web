@@ -456,6 +456,7 @@
   "Connecting…": "Verbinde…",
   "The code expired. Generate a new one in Agio Sync.": "Der Code ist abgelaufen. Erstelle einen neuen in Agio Sync.",
   "You reached the maximum linked PCs. Remove one before adding another.": "Du hast das Maximum an verknüpften PCs erreicht. Entferne einen, bevor du einen neuen hinzufügst.",
+  "This PC is linked to another account. Unlink it in Agio Sync first.": "Dieser PC ist mit einem anderen Konto verknüpft. Trenne ihn zuerst in Agio Sync.",
   "Could not connect the PC. Please try again.": "PC konnte nicht verbunden werden. Bitte versuche es erneut.",
   "Provider": "Anbieter",
   "Created": "Erstellt",
