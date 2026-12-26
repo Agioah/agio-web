@@ -456,6 +456,7 @@
   "Connecting…": "Подключение…",
   "The code expired. Generate a new one in Agio Sync.": "Код истёк. Создай новый в Agio Sync.",
   "You reached the maximum linked PCs. Remove one before adding another.": "Достигнут лимит привязанных ПК. Удали один, чтобы добавить новый.",
+  "This PC is linked to another account. Unlink it in Agio Sync first.": "Этот компьютер привязан к другой учётной записи. Сначала отвяжи его в Agio Sync.",
   "Could not connect the PC. Please try again.": "Не удалось подключить ПК. Попробуй ещё раз.",
   "Provider": "Провайдер",
   "Created": "Создан",

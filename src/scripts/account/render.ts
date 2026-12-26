@@ -25,6 +25,7 @@ export interface AccountViewState {
     | "linked"
     | "expired"
     | "max_devices"
+    | "other_account"
     | "error";
   /** The Vault asked for a new sign in before a link or a delete. */
   reauth: boolean;
@@ -319,7 +320,8 @@ export function syncAccountDom(state: AccountViewState): void {
     const done =
       state.linkStatus === "linked" ||
       state.linkStatus === "expired" ||
-      state.linkStatus === "max_devices";
+      state.linkStatus === "max_devices" ||
+      state.linkStatus === "other_account";
     const differentNetwork = state.linkStatus === "different_network";
     const codeEl = $<HTMLElement>("#ac-link-code");
     if (codeEl) {
@@ -365,6 +367,11 @@ export function syncAccountDom(state: AccountViewState): void {
           "Alcanzaste el máximo de PCs vinculadas. Quita una antes de agregar otra.",
           "You reached the maximum linked PCs. Remove one before adding another.",
         );
+      } else if (state.linkStatus === "other_account") {
+        msg = L(
+          "Esta PC está vinculada a otra cuenta. Desvincúlala primero en Agio Sync.",
+          "This PC is linked to another account. Unlink it in Agio Sync first.",
+        );
       } else if (state.linkStatus === "error") {
         msg = L(
           "No se pudo conectar la PC. Inténtalo de nuevo.",
@@ -377,7 +384,7 @@ export function syncAccountDom(state: AccountViewState): void {
   }
 
   const accountNow = state.account?.signed_in === true ? state.account : null;
-  const linkPending = state.linkCode !== "" && !["linked", "expired", "max_devices"].includes(state.linkStatus);
+  const linkPending = state.linkCode !== "" && !["linked", "expired", "max_devices", "other_account"].includes(state.linkStatus);
   // Before a link or a delete the visitor signs in again when the Vault asks for it, or when the last sign in is old.
   const reauthNeeded =
     state.reauth ||
