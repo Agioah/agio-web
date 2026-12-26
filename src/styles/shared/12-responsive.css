@@ -2,13 +2,8 @@
 @media (max-width: 1150px) { .facts { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1000px) {
   .cols.right { grid-template-columns: minmax(0, 1fr); }
-  /* One column: show the chart and three offers with Buy buttons, without hiding controls behind a sticky window. */
   .look { display: grid; gap: 14px; position: static; }
-  #skinWnd { position: static; }
-  #skinWnd .wnd .in { grid-template-columns: minmax(0, 1fr); }
-  #skinWnd .wnd .in .pn:first-child { display: none; }
-  #skinWnd .wnd .pn + .pn .ln.offer:nth-of-type(n + 5) { display: none; }
-  .box .seg, .box input, .box button, .box .pals, .box .wheel, .pin { scroll-margin-top: calc(var(--top, 84px) + 20px); }
+  .box .seg, .box input, .box button { scroll-margin-top: calc(var(--top, 84px) + 20px); }
 }
 @media (max-width: 820px) {
   .split, .cols, .browse { grid-template-columns: minmax(0, 1fr); }
@@ -51,9 +46,6 @@
   .sk-count { margin-left: 0; }
   .gal { grid-template-columns: minmax(0, 1fr); }
   .shapes button { padding: 6px 4px; font-size: 13px; }
-  .pk-top { flex-direction: column; align-items: stretch; }
-  .wheel { align-self: center; }
-  .hexes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* The open item's row in the panel has one background, the row's. */
 .lp-table button[aria-pressed="true"], .lp-table button[aria-current] { background: none; }
