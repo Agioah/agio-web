@@ -9,6 +9,16 @@
   var me = document.currentScript;
   var ROOT = me.src.slice(0, me.src.lastIndexOf("/") + 1);
   var VAULT = "https://vault.agioah.com";
+
+  // Whether an address is of the vault: its exact origin, never only how the text begins.
+  function isVault(u) {
+    try {
+      return new URL(String(u), location.href).origin === VAULT;
+    } catch (error) {
+      console.warn("prototype: not an address", error.name);
+      return false;
+    }
+  }
   var SIM_KEY = "agio-proto.mock";
   var simMemory = "guest";
   var sites = data.sites;
@@ -76,11 +86,11 @@
       return location.origin;
     },
     assign: function (u) {
-      if (String(u).indexOf(VAULT) === 0) return simulateSignIn(String(u));
+      if (isVault(u)) return simulateSignIn(String(u));
       location.assign(realUrl(String(u)));
     },
     replace: function (u) {
-      if (String(u).indexOf(VAULT) === 0) return simulateSignIn(String(u));
+      if (isVault(u)) return simulateSignIn(String(u));
       location.replace(realUrl(String(u)));
     },
   };
@@ -146,7 +156,7 @@
   window.fetch = function (input, init) {
     var url = typeof input === "string" ? input : input instanceof URL ? input.href : null;
     if (url === null) return nativeFetch(input, init);
-    if (url === VAULT || url.indexOf(VAULT + "/") === 0) return answerVault(url, init);
+    if (isVault(url)) return answerVault(url, init);
     if (url.indexOf(ROOT) === 0) return nativeFetch(url, init);
     if (/^[a-z][a-z0-9+.-]*:/i.test(url)) {
       window.__agioHeld.push(url);
@@ -168,7 +178,7 @@
       var a = t.closest("a[href]");
       if (!a) return;
       var href = a.getAttribute("href") || "";
-      if (href.indexOf(VAULT) === 0) {
+      if (isVault(href)) {
         e.preventDefault();
         simulateSignIn(href);
         return;
@@ -187,7 +197,7 @@
     "submit",
     function (e) {
       var f = e.target;
-      if (f instanceof HTMLFormElement && String(f.action).indexOf(VAULT) === 0) {
+      if (f instanceof HTMLFormElement && isVault(f.action)) {
         e.preventDefault();
         simulateSignIn(String(f.action));
       }
@@ -196,7 +206,7 @@
   );
   window.open = function (u) {
     var url = String(u || "");
-    if (url.indexOf(VAULT) === 0) simulateSignIn(url);
+    if (isVault(url)) simulateSignIn(url);
     else window.__agioHeld.push(url);
     return null;
   };
