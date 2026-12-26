@@ -73,7 +73,8 @@ export function reveal(id: number): void {
 
 export function lpAdd(id: number, i: LiveItem): string {
   const nm = esc(nameIn(i));
-  return `<button type="button" class="auc-row-add" data-ladd="${id}" aria-label="${L(`Agregar «${nm}»`, `Add “${nm}”`)}">${lpIcon("M12 5v14M5 12h14")}</button>`;
+  const addLabel = L(`Enviar «${nm}» a la lista`, `Send “${nm}” to the list`);
+  return `<button type="button" class="auc-row-add" data-ladd="${id}" title="${addLabel}" aria-label="${addLabel}">${lpIcon("M12 5v14M5 12h14")}</button>`;
 }
 
 export function lpRow(id: number, i: LiveItem, p: Price): string {

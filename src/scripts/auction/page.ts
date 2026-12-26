@@ -128,12 +128,9 @@ function renderItemRow(id: number, i: LiveItem, p: Price): string {
   const l = (lists[cur] as List | undefined) ?? null;
   const inL = Boolean(l && has(l, id));
   const nm = esc(nameIn(i));
-  const ln = esc(l?.name ?? "");
-  const addLabel = !l
-    ? L(`Agregar «${nm}» a una lista`, `Add “${nm}” to a list`)
-    : inL
-      ? L(`«${nm}» ya está en «${ln}»`, `“${nm}” is already in “${ln}”`)
-      : L(`Agregar «${nm}» a «${ln}»`, `Add “${nm}” to “${ln}”`);
+  const addLabel = inL
+    ? L(`«${nm}» ya está en la lista`, `“${nm}” is already in the list`)
+    : L(`Enviar «${nm}» a la lista`, `Send “${nm}” to the list`);
 
   const rowHtml = `<div class="auc-row${isPicked ? " is-open" : ""}" data-auc-row="${id}">
     <button type="button" class="auc-grip" data-kb-grip="${id}" data-kb-source="auction" aria-label="${L("Mover", "Move")} ${nm}">${gripIcon()}</button>
@@ -144,7 +141,7 @@ function renderItemRow(id: number, i: LiveItem, p: Price): string {
         <span class="auc-row-pct">${settled(pctCell(p))}</span>
       </span>
     </button>
-    <button type="button" class="auc-row-add${inL ? " in" : ""}" data-ladd="${id}" aria-label="${addLabel}">${plusIcon(inL)}</button>
+    <button type="button" class="auc-row-add${inL ? " in" : ""}" data-ladd="${id}" title="${addLabel}" aria-label="${addLabel}">${plusIcon(inL)}</button>
   </div>`;
 
   return isPicked ? `${rowHtml}${renderDetail(id)}` : rowHtml;

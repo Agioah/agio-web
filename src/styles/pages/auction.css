@@ -511,9 +511,27 @@
 }
 
 .auc-detail-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 34px;
   padding: 0 14px;
   font-size: 13px;
+}
+
+.auc-detail-add.in {
+  color: var(--acc);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.auc-detail-add.in:hover {
+  background: var(--field);
+}
+
+.auc-detail-add.in .auc-i {
+  width: 15px;
+  height: 15px;
 }
 
 .auc-detail-close {
@@ -573,12 +591,6 @@
   font-size: 12.5px;
   color: var(--dim);
   margin: 0;
-}
-
-.auc-detail-link {
-  min-height: 30px;
-  padding: 0 12px;
-  font-size: 12.5px;
 }
 
 .auc-cmp-btn {

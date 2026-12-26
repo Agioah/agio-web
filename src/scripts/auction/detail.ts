@@ -2,7 +2,6 @@
 // Shows real snapshot figures and (on demand) one unified full-width house comparison table.
 // Zero inline style attributes so strict CSP passes cleanly.
 
-import { pageHref } from "@/scripts/app/view";
 import { esc } from "@/scripts/lib/dom";
 import { L, nameIn } from "@/scripts/lib/i18n";
 import { icon } from "@/scripts/lib/icons";
@@ -13,6 +12,9 @@ import type { List } from "@/scripts/lists/codec";
 import { cur, has, lists } from "@/scripts/lists/store";
 import { compareTable } from "./compare";
 import { auction } from "./state";
+
+const checkIcon =
+  '<svg class="auc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 function formatAsOf(hour: number): string {
   const ago = hoursAgo(hour);
@@ -32,12 +34,9 @@ export function renderDetail(id: number): string {
   const l = (lists[cur] as List | undefined) ?? null;
   const inList = Boolean(l && has(l, id));
   const nm = esc(nameIn(i));
-  const ln = esc(l?.name ?? "");
-  const addText = inList
-    ? `${L(`En «${ln}»`, `In “${ln}”`)}<span class="auc-sr">${L(", quitar", ", remove")}</span>`
-    : l
-      ? L(`Agregar a «${ln}»`, `Add to “${ln}”`)
-      : L("Agregar a una lista", "Add to a list");
+  const addBtn = inList
+    ? `<button class="quiet auc-detail-add in" type="button" data-tolist="${id}">${checkIcon}<span>${L("En la lista", "In list")}</span></button>`
+    : `<button class="main auc-detail-add" type="button" data-tolist="${id}">${L("Enviar a la lista", "Send to list")}</button>`;
 
   const facts: [string, string][] = [
     [L("Mínimo actual", "Current lowest"), settled(cash(p?.min))],
@@ -63,7 +62,7 @@ export function renderDetail(id: number): string {
     <div class="auc-detail-head">
       <div class="auc-detail-it">${icon(i)}<h2 class="q${i.q}n">${nm}</h2></div>
       <div class="auc-detail-actions">
-        <button class="main auc-detail-add" type="button" data-tolist="${id}">${addText}</button>
+        ${addBtn}
         <button type="button" class="quiet auc-detail-close" data-close-detail="1" aria-label="${L("Cerrar detalle", "Close details")}">×</button>
       </div>
     </div>
@@ -71,7 +70,6 @@ export function renderDetail(id: number): string {
     <div class="auc-detail-cmp">
       <div class="auc-detail-cmp-head">
         <h3>${L("Otras casas de la región", "Other houses of the region")}</h3>
-        <a class="btn auc-detail-link" href="${pageHref("listas")}">${L("Abrir listas de compra", "Open buy lists")}</a>
       </div>
       ${other}
     </div>

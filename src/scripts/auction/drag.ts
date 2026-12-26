@@ -347,7 +347,7 @@ function finishDrag(commit: boolean): void {
       const msg =
         res.outcome.action === "created"
           ? L(`Lista «${res.outcome.listName}» creada con «${itemName}».`, `List “${res.outcome.listName}” created with “${itemName}”.`)
-          : L(`«${itemName}» agregado a «${res.outcome.listName}».`, `“${itemName}” added to “${res.outcome.listName}”.`);
+          : L(`«${itemName}» enviado a la lista.`, `“${itemName}” sent to the list.`);
       showUndo(msg, res.outcome.snapshot);
       announce(msg);
       triggerFlash(d.id);
@@ -472,7 +472,14 @@ function handleKbDragKey(e: KeyboardEvent): void {
       setCur(res.cur);
       setQtyMap(res.qtyMap);
       saveOrWarn();
-      showUndo(L(`«${nameIn(liveItem(job.id))}» agregado.`, `“${nameIn(liveItem(job.id))}” added.`), res.outcome.snapshot);
+      const itemName = nameIn(liveItem(job.id));
+      if (res.outcome.action === "already") {
+        announce(L("Ya está en la lista", "Already in the list"));
+      } else {
+        const msg = L(`«${itemName}» enviado a la lista.`, `“${itemName}” sent to the list.`);
+        showUndo(msg, res.outcome.snapshot);
+        announce(msg);
+      }
     } else {
       const res = applyReorder(lists, cur, getQtyMap(), job.id, job.index);
       if (res.outcome.changed) {
@@ -481,8 +488,8 @@ function handleKbDragKey(e: KeyboardEvent): void {
         setCur(res.cur);
         saveOrWarn();
       }
+      announce(L("Soltado en la lista.", "Dropped in list."));
     }
-    announce(L("Soltado en la lista.", "Dropped in list."));
     triggerFlash(job.id);
     redraw();
   }

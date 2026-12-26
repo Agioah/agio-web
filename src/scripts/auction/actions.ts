@@ -166,8 +166,8 @@ export function quickAddItem(id: number): void {
   saveOrWarn();
   const itemName = nameIn(liveItem(id));
   const msg = L(
-    `«${itemName}» agregado a «${res.outcome.listName}».`,
-    `“${itemName}” added to “${res.outcome.listName}”.`,
+    `«${itemName}» enviado a la lista.`,
+    `“${itemName}” sent to the list.`,
   );
   showUndo(msg, res.outcome.snapshot);
   announce(msg);
