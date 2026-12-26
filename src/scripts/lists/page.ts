@@ -1,5 +1,5 @@
 // The Lists page (public site): a single Agio-style window with the list chooser on the left (search, My lists with +/import,
-// ready-made lists by group), the open list on the right (compact multi-column rows with icon and name only, fixed footer
+// ready-made lists by group), the open list on the right (compact multi-column rows with icon, name, and unit price, fixed footer
 // with the total of one of each item), one reusable server picker button in the title bar, phone two-pane navigation with
 // browser Back support, and offline / no-price / empty states. Storage and agio-lists v1 compatibility (including hidden
 // optional qty carried per list in "listQty") live in ./store.ts, ./qty.ts, and ./codec.ts.
@@ -40,6 +40,7 @@ import {
   readyOf,
   readyRow,
   readyState,
+  unitPriceCell,
 } from "./ready";
 import {
   dropListQty,
@@ -339,7 +340,7 @@ function ownBox(l: List): string {
   const line = (id: number, at: number): string => {
     const it = liveItem(id);
     const nm = esc(nameIn(it));
-    return `<li class="lw-row lw-row-own" data-item="${id}" data-at="${at}"><span class="it">${item(it)}</span><button class="quiet lw-del-item" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${nm}">×</button></li>`;
+    return `<li class="lw-row lw-row-own" data-item="${id}" data-at="${at}"><span class="it">${item(it)}</span><span class="lw-price">${unitPriceCell(id)}</span><button class="quiet lw-del-item" type="button" data-del="${id}" aria-label="${L("Quitar", "Remove")} ${nm}">×</button></li>`;
   };
 
   const hitsMarkup = query
