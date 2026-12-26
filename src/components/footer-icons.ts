@@ -17,3 +17,7 @@ export const FOOT_ICONS: Record<PageKey, string> = {
   report:
     '<path d="M8 9.5a4 4 0 018 0"/><path d="M7 9.5h10V14a5 5 0 01-10 0z"/><path d="M12 9.5V19M9.2 6.1L7.3 3.6M14.8 6.1l1.9-2.5M7 11.5L3.5 9.5M7 14H3M7.8 16.6l-3.3 2.4M17 11.5l3.5-2M17 14h4M16.2 16.6l3.3 2.4"/>',
 };
+
+// The optional support link icon (a simple coffee cup with steam), drawn with the same 24 px stroke style.
+export const SUPPORT_ICON =
+  '<path d="M4 9h12v6a5 5 0 01-5 5H9a5 5 0 01-5-5V9z"/><path d="M16 11h2a2.5 2.5 0 010 5h-2"/><path d="M7.5 4.5v2M10.5 3.5v3M13.5 4.5v2"/>';

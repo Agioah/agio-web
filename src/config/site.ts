@@ -1,8 +1,9 @@
-// The site's shared constants: the public address, the pages of the menus and the language list.
+// The site's shared constants: the public address, the support address, the pages of the menus and the language list.
 // The texts are the ones the pages have always shown: every label carries its Spanish and English text. The addresses of
 // the pages are in ./paths.ts (pathOf), so a menu entry names its page and gets its address in the page's language.
 
 export const SITE = "https://agioah.com";
+export const SUPPORT_URL = "https://ko-fi.com/agio";
 
 import { LANGS, LANGUAGE, type PageKey } from "./paths";
 export type { PageKey };

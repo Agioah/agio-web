@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { SUPPORT_URL } from "./site";
 
 const SRC = fileURLToPath(new URL("../", import.meta.url));
 
@@ -27,5 +28,17 @@ describe("external links", () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("keeps the Ko-fi address in one constant and opens it safely from the footer", () => {
+    expect(SUPPORT_URL).toBe("https://ko-fi.com/agio");
+    const literalHits = filesIn(SRC).filter((file) =>
+      readFileSync(file, "utf8").includes("ko-fi.com/agio"),
+    );
+    expect(literalHits).toEqual([join(SRC, "config", "site.ts")]);
+    const footer = readFileSync(join(SRC, "components", "Footer.astro"), "utf8");
+    expect(footer).toContain("href={SUPPORT_URL}");
+    expect(footer).toContain('target="_blank"');
+    expect(footer).toContain('rel="noopener noreferrer"');
   });
 });
