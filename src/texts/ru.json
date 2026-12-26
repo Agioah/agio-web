@@ -430,7 +430,6 @@
   "Send report": "Отправить отчёт",
   "Could not send the report. Try again later.": "Не удалось отправить отчёт. Попробуй позже.",
   "Connect this PC?": "Подключить этот ПК?",
-  "Compare this code with the one shown in Agio Sync before confirming.": "Сверь этот код с кодом в Agio Sync перед подтверждением.",
   "Connect this PC": "Подключить этот ПК",
   "Sign in below to link this PC to your account.": "Войди ниже, чтобы привязать этот ПК к аккаунту.",
   "This PC is now linked to your account.": "Этот ПК привязан к твоему аккаунту.",
@@ -546,5 +545,16 @@
   "Your scans": "Твои сканы",
   "It does not blend prices: it uses the best source.": "Он не смешивает цены: берёт цену из лучшего источника.",
   "The account is optional: it lets your prices update more often.": "Аккаунт необязателен: с ним твои цены обновляются чаще.",
-  "With an account, your prices update more often.": "С аккаунтом твои цены обновляются чаще."
+  "With an account, your prices update more often.": "С аккаунтом твои цены обновляются чаще.",
+  "For safety, sign in again": "Для безопасности войди снова",
+  "Sign in again before you continue. Then press the action's button again: nothing is done by itself.": "Сначала войди снова, затем снова нажми кнопку действия: ничего не выполняется само собой.",
+  "Sign in with Discord": "Войти через Discord",
+  "Sign in with Google": "Войти через Google",
+  "Confirm only if you just pressed “Sign in” in Agio Sync, on your PC, and the code is the same.": "Подтверждай, только если ты только что нажал «Войти» в Agio Sync на своём ПК и код совпадает.",
+  "If somebody sent you this link, do not confirm it.": "Если эту ссылку тебе отправил кто-то другой, не подтверждай её.",
+  "This PC seems to be on another network than the browser where you asked for the code. Link it only if it is yours.": "Похоже, этот ПК находится в другой сети, чем браузер, в котором ты запросил код. Привязывай его, только если он твой.",
+  "Link anyway": "Всё равно привязать",
+  "Too many tries in a row. Try again later.": "Слишком много попыток подряд. Попробуй позже.",
+  "Sign out in every browser": "Выйти во всех браузерах",
+  "The session lasts at most 30 days, or 7 days without use.": "Сеанс длится не более 30 дней или 7 дней без использования."
 }

@@ -17,6 +17,9 @@ import type {
 
 let mockDownloadsUsed = 0;
 
+/** Signed-in states whose last sign in is old: the Vault asks for a new one before a link or a delete. */
+const STALE_SIGN_IN = new Set(["signed_in_stale", "link_reauth", "delete_reauth"]);
+
 function mockName(): string | null {
   if (typeof window === "undefined") return null;
   return new URLSearchParams(window.location.search).get("mock");
@@ -34,6 +37,8 @@ export function maybeMockAccount(): ApiResult<AccountState> | null {
   const m = mockName();
   if (!m) return null;
   if (m === "offline") return { ok: false, offline: true };
+  if (m === "rate_limited")
+    return { ok: false, offline: false, status: 429, error: "rate_limited", retryAfter: 90 };
   if (
     m === "guest" ||
     m.startsWith("err_") ||
@@ -98,6 +103,8 @@ export function maybeMockAccount(): ApiResult<AccountState> | null {
               },
             ],
       max_devices: 2,
+      recent_sign_in: !STALE_SIGN_IN.has(m),
+      session_expires_at: nowIso(60 * 24 * 20),
     },
   };
 }
@@ -109,10 +116,25 @@ export function maybeMockOk(): ApiResult<{ ok: boolean }> | null {
   return { ok: true, data: { ok: true } };
 }
 
-export function maybeMockLinkConfirm(): ApiResult<{ ok: boolean }> | null {
+export function maybeMockAccountDelete(): ApiResult<{ ok: boolean }> | null {
   const m = mockName();
   if (!m) return null;
   if (m === "offline") return { ok: false, offline: true };
+  if (m === "delete_reauth")
+    return { ok: false, offline: false, status: 403, error: "reauth_required" };
+  return { ok: true, data: { ok: true } };
+}
+
+export function maybeMockLinkConfirm(
+  differentNetworkOk: boolean,
+): ApiResult<{ ok: boolean }> | null {
+  const m = mockName();
+  if (!m) return null;
+  if (m === "offline") return { ok: false, offline: true };
+  if (m === "link_reauth")
+    return { ok: false, offline: false, status: 403, error: "reauth_required" };
+  if (m === "link_different" && !differentNetworkOk)
+    return { ok: false, offline: false, status: 409, error: "different_network" };
   if (m === "link_expired") {
     return { ok: false, offline: false, status: 410, error: "link_expired" };
   }

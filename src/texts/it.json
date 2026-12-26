@@ -430,7 +430,6 @@
   "Send report": "Invia report",
   "Could not send the report. Try again later.": "Impossibile inviare il report. Riprova più tardi.",
   "Connect this PC?": "Collegare questo PC?",
-  "Compare this code with the one shown in Agio Sync before confirming.": "Confronta questo codice con quello mostrato in Agio Sync prima di confermare.",
   "Connect this PC": "Collega questo PC",
   "Sign in below to link this PC to your account.": "Accedi qui sotto per collegare questo PC al tuo account.",
   "This PC is now linked to your account.": "Questo PC è ora collegato al tuo account.",
@@ -546,5 +545,16 @@
   "Your scans": "I tuoi scan",
   "It does not blend prices: it uses the best source.": "Non mescola i prezzi: usa quello della fonte migliore.",
   "The account is optional: it lets your prices update more often.": "L'account è facoltativo: serve a far aggiornare i tuoi prezzi più spesso.",
-  "With an account, your prices update more often.": "Con un account, i tuoi prezzi si aggiornano più spesso."
+  "With an account, your prices update more often.": "Con un account, i tuoi prezzi si aggiornano più spesso.",
+  "For safety, sign in again": "Per sicurezza, accedi di nuovo",
+  "Sign in again before you continue. Then press the action's button again: nothing is done by itself.": "Accedi di nuovo prima di continuare. Poi premi di nuovo il pulsante dell'azione: non succede nulla da solo.",
+  "Sign in with Discord": "Accedi con Discord",
+  "Sign in with Google": "Accedi con Google",
+  "Confirm only if you just pressed “Sign in” in Agio Sync, on your PC, and the code is the same.": "Conferma solo se hai appena premuto «Accedi» in Agio Sync, sul tuo PC, e il codice è lo stesso.",
+  "If somebody sent you this link, do not confirm it.": "Se qualcuno ti ha inviato questo link, non confermarlo.",
+  "This PC seems to be on another network than the browser where you asked for the code. Link it only if it is yours.": "Questo PC sembra essere su una rete diversa da quella del browser con cui hai chiesto il codice. Collegalo solo se è tuo.",
+  "Link anyway": "Collega comunque",
+  "Too many tries in a row. Try again later.": "Troppi tentativi di seguito. Riprova più tardi.",
+  "Sign out in every browser": "Esci da tutti i browser",
+  "The session lasts at most 30 days, or 7 days without use.": "La sessione dura al massimo 30 giorni, o 7 giorni senza usarla."
 }

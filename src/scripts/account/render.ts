@@ -21,10 +21,15 @@ export interface AccountViewState {
   linkStatus:
     | "idle"
     | "confirming"
+    | "different_network"
     | "linked"
     | "expired"
     | "max_devices"
     | "error";
+  /** The Vault asked for a new sign in before a link or a delete. */
+  reauth: boolean;
+  /** The Vault answered 429: too many requests in a row. */
+  limited: boolean;
   confirmDelete: boolean;
   appealMessage: string;
   appealContact: string;
@@ -105,6 +110,18 @@ export function accountHTML(_state: AccountViewState): string {
       <span id="ac-error-ref-wrap" hidden>${L("Referencia", "Reference")}: <code id="ac-error-ref"></code></span>
     </div>
 
+    <div class="box" id="ac-reauth" hidden>
+      <h3>${L("Por seguridad, vuelve a iniciar sesión", "For safety, sign in again")}</h3>
+      <p class="note">${L(
+        "Inicia sesión otra vez antes de continuar. Después, pulsa de nuevo el botón de la acción: no se hace nada solo.",
+        "Sign in again before you continue. Then press the action's button again: nothing is done by itself.",
+      )}</p>
+      <div class="ac-auth-buttons">
+        <a class="btn ac-btn-discord" id="ac-reauth-discord" href="${esc(discordUrl)}">${DISCORD_MARK}<span>${L("Iniciar sesión con Discord", "Sign in with Discord")}</span></a>
+        <a class="btn ac-btn-google" id="ac-reauth-google" href="${esc(googleUrl)}">${GOOGLE_MARK}<span>${L("Iniciar sesión con Google", "Sign in with Google")}</span></a>
+      </div>
+    </div>
+
     <div class="box" id="ac-appeal" hidden>
       <h3>${L("Enviar reporte", "Send a report")}</h3>
       <p class="note">${L(
@@ -135,12 +152,22 @@ export function accountHTML(_state: AccountViewState): string {
     <div class="box" id="ac-link" hidden>
       <h2>${L("¿Conectar esta PC?", "Connect this PC?")}</h2>
       <p id="ac-link-desc">${L(
-        "Compara este código con el que muestra Agio Sync antes de confirmar.",
-        "Compare this code with the one shown in Agio Sync before confirming.",
+        "Confirma solo si acabas de pulsar «Iniciar sesión» en Agio Sync, en tu PC, y el código es el mismo.",
+        "Confirm only if you just pressed “Sign in” in Agio Sync, on your PC, and the code is the same.",
       )}</p>
       <div class="ac-code" id="ac-link-code"></div>
+      <p class="ac-alert ac-alert-warn" id="ac-link-warn">${L(
+        "Si alguien te envió este enlace, no lo confirmes.",
+        "If somebody sent you this link, do not confirm it.",
+      )}</p>
+      <p class="ac-alert ac-alert-warn" id="ac-link-diff" role="alert" hidden>${L(
+        "Esta PC parece estar en otra red que el navegador donde pediste el código. Vincúlala solo si es tuya.",
+        "This PC seems to be on another network than the browser where you asked for the code. Link it only if it is yours.",
+      )}</p>
       <div class="row" id="ac-link-actions" hidden>
         <button type="button" class="main" id="ac-link-confirm">${L("Conectar esta PC", "Connect this PC")}</button>
+        <button type="button" class="main" id="ac-link-anyway" hidden>${L("Vincular de todas formas", "Link anyway")}</button>
+        <button type="button" class="quiet" id="ac-link-cancel">${L("Cancelar", "Cancel")}</button>
       </div>
       <p class="note" id="ac-link-signin" hidden>${L(
         "Inicia sesión abajo para vincular esta PC a tu cuenta.",
@@ -158,6 +185,11 @@ export function accountHTML(_state: AccountViewState): string {
       "The account service is not answering right now. Try again later.",
     )}</div>
 
+    <div class="ac-alert" id="ac-limited" role="alert" hidden>${L(
+      "Demasiados intentos seguidos. Inténtalo más tarde.",
+      "Too many tries in a row. Try again later.",
+    )}</div>
+
     <div class="box" id="ac-loading">
       <p>${L("Cargando…", "Loading…")}</p>
     </div>
@@ -173,6 +205,7 @@ export function accountHTML(_state: AccountViewState): string {
 
       <div class="row">
         <button type="button" id="ac-signout">${L("Cerrar sesión", "Sign out")}</button>
+        <button type="button" id="ac-signout-all">${L("Cerrar sesión en todos los navegadores", "Sign out in every browser")}</button>
         <button type="button" class="ac-danger" id="ac-delete-open">${L("Eliminar cuenta", "Delete account")}</button>
       </div>
 
@@ -287,6 +320,7 @@ export function syncAccountDom(state: AccountViewState): void {
       state.linkStatus === "linked" ||
       state.linkStatus === "expired" ||
       state.linkStatus === "max_devices";
+    const differentNetwork = state.linkStatus === "different_network";
     const codeEl = $<HTMLElement>("#ac-link-code");
     if (codeEl) {
       codeEl.textContent = state.linkCode;
@@ -294,15 +328,25 @@ export function syncAccountDom(state: AccountViewState): void {
     }
     const descEl = $<HTMLElement>("#ac-link-desc");
     if (descEl) descEl.hidden = done;
+    const warnEl = $<HTMLElement>("#ac-link-warn");
+    if (warnEl) warnEl.hidden = done;
+    const diffEl = $<HTMLElement>("#ac-link-diff");
+    if (diffEl) diffEl.hidden = !differentNetwork;
     const actEl = $<HTMLElement>("#ac-link-actions");
-    if (actEl) actEl.hidden = done || !signedIn;
+    if (actEl) actEl.hidden = done;
     const confirmBtn = $<HTMLButtonElement>("#ac-link-confirm");
     if (confirmBtn) {
+      confirmBtn.hidden = !signedIn || differentNetwork;
       confirmBtn.disabled = state.linkStatus === "confirming";
       confirmBtn.textContent =
         state.linkStatus === "confirming"
           ? L("Conectando…", "Connecting…")
           : L("Conectar esta PC", "Connect this PC");
+    }
+    const anyBtn = $<HTMLButtonElement>("#ac-link-anyway");
+    if (anyBtn) {
+      anyBtn.hidden = !signedIn || !differentNetwork;
+      anyBtn.disabled = state.linkStatus === "confirming";
     }
     const signInHint = $<HTMLElement>("#ac-link-signin");
     if (signInHint) signInHint.hidden = done || signedIn || state.loading;
@@ -331,6 +375,30 @@ export function syncAccountDom(state: AccountViewState): void {
       errLink.textContent = msg;
     }
   }
+
+  const accountNow = state.account?.signed_in === true ? state.account : null;
+  const linkPending = state.linkCode !== "" && !["linked", "expired", "max_devices"].includes(state.linkStatus);
+  // Before a link or a delete the visitor signs in again when the Vault asks for it, or when the last sign in is old.
+  const reauthNeeded =
+    state.reauth ||
+    (accountNow?.recent_sign_in === false && (linkPending || state.confirmDelete));
+  const reauthBox = $<HTMLElement>("#ac-reauth");
+  if (reauthBox) {
+    reauthBox.hidden = !accountNow || !reauthNeeded;
+    const rDiscord = $<HTMLAnchorElement>("#ac-reauth-discord");
+    const rGoogle = $<HTMLAnchorElement>("#ac-reauth-google");
+    if (rDiscord && rGoogle && accountNow) {
+      rDiscord.href = authStartUrl("discord", returnPath, baseLang());
+      rGoogle.href = authStartUrl("google", returnPath, baseLang());
+      // The provider of the account comes first.
+      const first = accountNow.provider === "google" ? rGoogle : rDiscord;
+      const group = first.parentElement;
+      if (group && group.firstElementChild !== first) group.prepend(first);
+    }
+  }
+
+  const limitedEl = $<HTMLElement>("#ac-limited");
+  if (limitedEl) limitedEl.hidden = !state.limited;
 
   const offlineEl = $<HTMLElement>("#ac-offline");
   if (offlineEl) offlineEl.hidden = !state.offline;
@@ -394,6 +462,8 @@ export function initialAccountState(): AccountViewState {
     errorRef: "",
     linkCode: "",
     linkStatus: "idle",
+    reauth: false,
+    limited: false,
     confirmDelete: false,
     appealMessage: "",
     appealContact: "",
