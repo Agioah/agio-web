@@ -1,28 +1,155 @@
-/* Skin colours: the wheel, its three dots, the hex fields and the palettes. */
-.pk { display: grid; gap: 14px; }
-.pk-top { display: flex; gap: 16px; align-items: center; }
-.pk-side { display: grid; gap: 12px; flex: 1; min-width: 0; align-content: start; }
-.wheel { position: relative; width: 230px; height: 230px; flex: none; border-radius: 50%; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; background: radial-gradient(closest-side, hsl(0 0% 50%), hsl(0 0% 50% / 0)), conic-gradient(hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%)); box-shadow: 0 0 0 1px var(--line); }
-.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.links line { stroke: #ffffffb0; stroke-width: 1.2; }
-.pin { position: absolute; width: 24px; height: 24px; border-radius: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 0 0 1px #0009, 0 2px 8px #0006; color: #fff; font: 800 11px Inter, sans-serif; line-height: 1; text-shadow: 0 0 2px #000c; cursor: grab; touch-action: none; }
-.pin::after { content: attr(data-letter); }
-.pin.pin-accent { width: 32px; height: 32px; font-size: 13px; }
-.pin.on { box-shadow: 0 0 0 2px var(--gold), 0 0 0 3px #0009, 0 2px 8px #0006; }
-.pin:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-.hx.hot { color: var(--text); }
-.hx.hot input { border-color: var(--gold); }
-.hexes { display: grid; gap: 10px; }
-.hx { font-size: 13px; gap: 4px; }
-.hx input { min-height: 38px; padding: 6px 10px; font: 14px ui-monospace, Consolas, monospace; }
-.hx input.bad, .hx input[aria-invalid="true"] { border-color: var(--bad); color: var(--bad); }
-.lum { display: flex; align-items: center; gap: 12px; }
-.lum input { width: 100%; min-height: 24px; padding: 0; border: 0; background: none; accent-color: var(--acc); }
-.lum output { min-width: 46px; text-align: right; color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; }
-.pals { display: flex; flex-wrap: wrap; gap: 6px; }
-.pal { min-height: 32px; padding: 3px 8px; gap: 4px; font-size: 12px; font-weight: 500; }
-.pal i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #ffffff40; flex: none; }
-.pal i + i { margin-left: 1px; }
-.pal i:last-of-type { margin-right: 4px; }
-.ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); padding-top: 4px; }
+/* Skin editor: single full-width panel with in-window colour markers, anchored popover (bottom sheet on phones),
+   compact "Start from" palette strip, reading check with "Fix it", menu position, Undo, Random, Import and Copy. */
+.sk-ed { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: clamp(14px, 2vw, 22px); display: grid; gap: 16px; width: 100%; }
 
+/* Top bar: editable title with pencil on the left, three shapes on the right. */
+.sk-ed-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+.sk-title-edit { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; max-width: 100%; min-width: 0; color: var(--dim); cursor: text; }
+.sk-title-edit input { width: auto; field-sizing: content; min-width: 8ch; max-width: min(360px, calc(100% - 26px)); min-height: 44px; padding: 6px 14px 6px 10px; background: transparent; border: 1px solid transparent; border-radius: 6px; color: var(--text); font: 800 clamp(20px, 2.4vw, 26px)/1.15 Manrope, Inter, sans-serif; }
+.sk-title-edit input:hover { border-color: var(--line); background: var(--field); }
+.sk-title-edit input:focus { border-color: var(--acc); background: var(--field); }
+.sk-title-edit svg { flex: none; opacity: .7; transition: opacity .15s ease; }
+.sk-title-edit:hover svg, .sk-title-edit:focus-within svg { opacity: 1; color: var(--acc); }
+.sk-ed-shapes { flex: none; }
+.sk-ed-shapes button { min-height: 40px; padding: 6px 14px; font-size: 14px; }
+
+/* Stage: full-width live sample window, three real colour markers, and the anchored popover. */
+.sk-ed-stage { position: relative; display: grid; gap: 10px; width: 100%; }
+.sk-ed #skinWnd .wnd { box-shadow: 0 18px 46px #0006; }
+
+/* Reserve dedicated non-overlapping slots inside the editor window only (Home window is untouched). */
+.sk-ed #skinWnd .wnd > b { padding-right: 112px; }
+.sk-ed #skinWnd .wnd .pn:first-child { padding-bottom: 48px; }
+.sk-ed #skinWnd .wnd .pn:nth-child(2) { padding-bottom: 48px; }
+
+/* Clickable matching zones: subtle outline on hover and while their colour popover is open. */
+.sk-ed #skinWnd [data-skzone] { cursor: pointer; transition: outline-color .15s ease, box-shadow .15s ease; }
+.sk-ed #skinWnd [data-skzone]:hover { outline: 2px dashed color-mix(in srgb, var(--a) 60%, #fff 40%); outline-offset: -2px; }
+.sk-ed #skinWnd [data-skzone].sk-active { outline: 2px solid var(--gold); outline-offset: -2px; }
+
+/* Real marker buttons positioned over matching-colour areas inside the window (desktop). */
+.sk-marks { display: contents; }
+.sk-mark { position: absolute; z-index: 4; display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 3px 10px 3px 7px; border-radius: 999px; border: 1px solid #ffffff38; background: color-mix(in srgb, #10141d 84%, transparent); color: #f4f6fa; font: 600 12.5px/1 Inter, sans-serif; box-shadow: 0 4px 12px #0007; backdrop-filter: blur(6px); cursor: pointer; white-space: nowrap; transition: border-color .15s ease, background-color .15s ease, transform .12s ease; }
+.sk-mark:hover { border-color: var(--gold); background: color-mix(in srgb, #161b26 92%, transparent); }
+.sk-mark.open, .sk-mark[aria-expanded="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 40%, transparent), 0 6px 16px #0008; background: #161b26; }
+.sk-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #ffffffb8; box-shadow: 0 0 0 1px #0006; flex: none; }
+
+/* Popover beside its marker, with pointer triangle. */
+.sk-pop { position: absolute; z-index: 20; width: 296px; max-width: calc(100% - 16px); background: var(--panel); border: 1px solid color-mix(in srgb, var(--line) 100%, #fff 12%); border-radius: 10px; padding: 14px; display: grid; gap: 12px; box-shadow: 0 20px 52px #000c, 0 0 0 1px #ffffff0e; }
+.sk-pop::before { content: ""; position: absolute; width: 12px; height: 12px; background: var(--panel); border: 1px solid color-mix(in srgb, var(--line) 100%, #fff 12%); transform: rotate(45deg); pointer-events: none; }
+.sk-pop[data-side="below"]::before { top: -7px; left: calc(var(--arrow-x, 50%) - 6px); border-right: 0; border-bottom: 0; }
+.sk-pop[data-side="right"]::before { left: -7px; top: calc(var(--arrow-y, 50%) - 6px); border-top: 0; border-right: 0; }
+.sk-pop[data-side="left"]::before { right: -7px; top: calc(var(--arrow-y, 50%) - 6px); border-left: 0; border-bottom: 0; }
+
+.sk-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sk-pop-title { display: inline-flex; align-items: center; gap: 8px; font: 700 15px/1.2 Manrope, Inter, sans-serif; color: var(--text); }
+.sk-pop-close { min-height: 36px; min-width: 36px; padding: 0; border-radius: 6px; color: var(--dim); }
+.sk-pop-close:hover { color: var(--text); border-color: var(--acc); }
+
+/* 24 curated tones: 6 columns x 4 rows radio group. */
+.sk-sw-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+.sk-sw { width: 100%; aspect-ratio: 1; min-height: 32px; padding: 0; border-radius: 6px; border: 1px solid #ffffff30; cursor: pointer; transition: transform .1s ease, box-shadow .12s ease; }
+.sk-sw:hover { transform: scale(1.06); border-color: #fff; }
+.sk-sw[aria-checked="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--gold), 0 0 0 3px #000a; }
+.sk-sw:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Lightness slider inside the popover. */
+.sk-lum { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
+.sk-lum-end { font-size: 12px; color: var(--dim); }
+.sk-lum input { width: 100%; min-height: 28px; padding: 0; border: 0; background: none; accent-color: var(--acc); cursor: pointer; }
+.sk-lum output { min-width: 40px; text-align: right; color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Hex field + native "Other colour" input. */
+.sk-pop-row { display: flex; align-items: center; gap: 10px; }
+.sk-hex-lbl { flex: 1 1 auto; min-width: 0; gap: 0; }
+.sk-hex-lbl input { min-height: 40px; padding: 6px 10px; font: 14px ui-monospace, Consolas, monospace; text-transform: lowercase; }
+.sk-hex-lbl input.bad, .sk-hex-lbl input[aria-invalid="true"] { border-color: var(--bad); color: var(--bad); }
+.sk-native { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; flex: none; font-size: 13px; color: var(--text); cursor: pointer; white-space: nowrap; }
+.sk-native input[type="color"] { width: 40px; height: 40px; min-height: 40px; padding: 2px; border-radius: 6px; cursor: pointer; }
+
+/* Ready palettes strip under the window: "Start from". */
+.sk-ed-pals { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 2px; }
+.sk-pals-lbl { flex: none; font-size: 13px; font-weight: 600; color: var(--dim); }
+.sk-pals-row { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.sk-pal { min-height: 34px; padding: 3px 9px; gap: 5px; font-size: 12.5px; font-weight: 500; background: var(--field); border-radius: 999px; }
+.sk-pal:hover { border-color: var(--acc); background: var(--raised); }
+.sk-pal i { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #ffffff45; flex: none; }
+.sk-pal i + i { margin-left: -3px; }
+
+/* Bottom bar: reading message (+ Fix it), compact menu position, Undo / Random / Import / Copy. */
+.sk-ed-bot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sk-ok-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; flex: 1 1 260px; min-width: 0; }
+.sk-ok-wrap p { font-size: 13.5px; font-weight: 600; }
+.sk-fix { min-height: 36px; padding: 4px 12px; font-size: 13px; border-color: var(--acc); color: var(--acc); }
+.sk-fix:hover { background: color-mix(in srgb, var(--acc) 14%, transparent); }
+
+.sk-bot-menu { flex: 0 1 auto; }
+.sk-bot-menu .menu-row { display: flex; align-items: center; gap: 8px; }
+.sk-bot-menu .menu-row > .note { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.sk-bot-menu .seg { flex-wrap: nowrap; }
+.sk-bot-menu .menu button { flex: 0 0 auto; min-height: 38px; padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+
+.sk-bot-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.sk-bot-acts button { min-height: 42px; padding: 6px 14px; font-size: 14px; }
+.sk-icon-btn svg { flex: none; }
+
+/* Inline import drawer that opens in place inside the editor panel. */
+.sk-import-box { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; }
+.sk-import-box textarea { min-height: 92px; background: var(--panel); }
+.sk-import-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Tablet widths: stack bottom bar neatly if tight. */
+@media (max-width: 960px) {
+  .sk-ed-bot { gap: 12px; }
+  .sk-bot-acts { margin-left: 0; }
+}
+
+/* Phone (<= 640px): marker dock cleanly below window (44px targets), popover as bottom sheet. */
+@media (max-width: 640px) {
+  .sk-ed { padding: 12px; gap: 12px; }
+  .sk-ed-top { gap: 10px; }
+  .sk-title-edit { max-width: 100%; flex-basis: 100%; }
+  .sk-ed-shapes { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sk-ed-shapes button { min-height: 44px; padding: 6px 6px; font-size: 13px; }
+
+  .sk-ed #skinWnd .wnd > b { padding-right: 12px; }
+  .sk-ed #skinWnd .wnav.tabs { overflow-x: auto; scrollbar-width: none; padding: 0 4px; gap: 0; }
+  .sk-ed #skinWnd .wnav.tabs span { flex: none; padding: 0 6px; font-size: 11px; }
+  .sk-ed #skinWnd .wnd .pn:first-child { display: none; }
+  .sk-ed #skinWnd .wnd .in { grid-template-columns: minmax(0, 1fr); }
+  .sk-ed #skinWnd .wnd .pn:nth-child(2) { padding-bottom: 8px; }
+  .sk-ed #skinWnd .wnd .pn + .pn .ln.offer:nth-of-type(n + 5) { display: none; }
+
+  .sk-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .sk-mark { position: static; justify-content: center; min-height: 44px; padding: 6px 8px; font-size: 13px; border-radius: 8px; background: var(--field); border-color: var(--line); backdrop-filter: none; box-shadow: none; }
+
+  /* Bottom sheet attached to the bottom of the screen; window stays visible above it. */
+  .sk-pop { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: 100%; max-width: 100%; z-index: 40; border-radius: 16px 16px 0 0; border-bottom: 0; padding: 16px 16px max(18px, env(safe-area-inset-bottom)); box-shadow: 0 -16px 48px #000c; max-height: 58dvh; overflow-y: auto; }
+  .sk-pop::before { display: none; }
+  .sk-pop-close { min-height: 44px; min-width: 44px; }
+  .sk-sw-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .sk-sw { min-height: 44px; aspect-ratio: auto; }
+  .sk-lum input { min-height: 44px; }
+  .sk-hex-lbl input, .sk-native input[type="color"] { min-height: 44px; height: 44px; }
+
+  .sk-ed-pals { gap: 6px; }
+  .sk-pals-row { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; width: 100%; scrollbar-width: thin; }
+  .sk-pal { flex: none; min-height: 40px; }
+
+  .sk-ed-bot { flex-direction: column; align-items: stretch; gap: 10px; }
+  .sk-ok-wrap { flex-basis: auto; justify-content: space-between; }
+  .sk-fix { min-height: 44px; }
+  .sk-bot-menu .menu-row { flex-direction: column; align-items: stretch; gap: 4px; }
+  .sk-bot-menu .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sk-bot-menu .menu button { min-height: 44px; padding-inline: 4px; font-size: 12px; white-space: normal; }
+  .sk-bot-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .sk-bot-acts button { min-height: 44px; padding-inline: 10px; font-size: 13.5px; }
+  .sk-bot-acts .main { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-title-edit svg,
+  .sk-ed #skinWnd [data-skzone],
+  .sk-mark,
+  .sk-sw { transition: none; }
+}
