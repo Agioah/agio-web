@@ -74,7 +74,7 @@ describe("ready lists", () => {
       hour: 1000,
     };
     const prices = new Map([
-      [first.id, { min: 1000, mkt: 1000, listings: 5, sales: 1, asOf: 1000 }],
+      [first.id, { min: 1000, mkt: 1250, listings: 5, sales: 1, asOf: 1000 }],
     ]);
     live.house = house;
     live.state = "ok";
@@ -89,6 +89,9 @@ describe("ready lists", () => {
     expect(html).toContain("Total, uno de cada uno");
     expect(html).toContain("sin precio");
     expect(html).toContain("Guardar en mis listas");
+    expect(html).toContain('class="lw-price"');
+    expect(html).toContain('class="lw-pct good">80%</span>');
+    expect(html).toContain('<span class="lw-price">—</span>');
     expect(html).not.toContain("data-rqty");
     expect(html).not.toContain("Restaurar");
     expect(html).not.toContain("Las cantidades son para calcular el total");

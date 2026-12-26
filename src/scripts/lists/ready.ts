@@ -1,8 +1,9 @@
 // The ready-made lists of the Lists page: their grouped rows in the left column, compact multi-column item grid per group
-// (icon and name only), missing-price handling, and fixed footer with the total of one of each item.
+// (icon, name, and right-aligned current unit price with % vs market), missing-price handling, and fixed footer with the
+// total of one of each item.
 //
 // Exports: READY, READY_GROUPS, readyState, readyOf(key), shortReadyName(list), readyTotals(list), readyCost(list),
-// fits(names, parts), readyNames(list), readyRow(list, on), readyBox(list).
+// unitPriceCell(id), fits(names, parts), readyNames(list), readyRow(list, on), readyBox(list).
 
 import { esc } from "@/scripts/lib/dom";
 import { L } from "@/scripts/lib/i18n";
@@ -15,9 +16,9 @@ import {
   type ReadyList,
   type ReadyListItem,
 } from "@/data/ready";
-import { foldAll, live } from "@/scripts/data/live";
+import { cash, foldAll, live } from "@/scripts/data/live";
 import { liveItem } from "@/scripts/data/catalogue";
-import { priceOf, settled } from "@/scripts/data/prices";
+import { pctPrice, priceOf, settled } from "@/scripts/data/prices";
 
 const nameOf = (o: Bilingual): string => L(o.es, o.en);
 
@@ -118,15 +119,29 @@ export function readyRow(l: ReadyList, on: boolean): string {
   return `<button type="button" class="lw-item" data-ready="${l.key}" aria-pressed="${on}"><span class="lw-item-main"><span class="lw-item-name">${esc(shortReadyName(l))}</span>${tag}</span><small class="lw-cnt">${uniqueIds(l.groups).length}</small></button>`;
 }
 
+const pctTag = (id: number): string => {
+  const pct = pctPrice(priceOf(id));
+  if (live.state !== "ok" || pct === null || pct === 100) return "";
+  return ` <span class="lw-pct ${pct <= 100 ? "good" : "bad"}">${pct}%</span>`;
+};
+
+/** Unit price (lowest listing) and optional % vs market, or "—" when missing. */
+export function unitPriceCell(id: number): string {
+  if (live.state !== "ok") return settled("");
+  const p = priceOf(id);
+  if (!p) return "—";
+  return `${cash(p.min)}${pctTag(id)}`;
+}
+
 const readyItemRow = (it: ReadyListItem): string => {
   const shown = liveItem(it.id);
-  return `<li class="lw-row"><span class="it">${item(shown)}</span></li>`;
+  return `<li class="lw-row"><span class="it">${item(shown)}</span><span class="lw-price">${unitPriceCell(it.id)}</span></li>`;
 };
 
 const readyGroupSection = (g: ReadyGroup): string =>
   `<section class="lw-grp"><div class="lw-sec"><h3 class="lw-sec-title">${esc(nameOf(g.name))}</h3><small class="lw-grp-cnt">${g.items.length}</small></div><ul class="lw-items">${g.items.map((it) => readyItemRow(it)).join("")}</ul></section>`;
 
-/** The opened ready-made list with compact icon+name rows in a responsive grid and fixed footer. */
+/** The opened ready-made list with icon, name and unit price rows in a responsive grid and fixed footer. */
 export function readyBox(l: ReadyList): string {
   const tot = readyTotals(l);
   const missingNote =

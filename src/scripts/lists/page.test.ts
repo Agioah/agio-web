@@ -4,10 +4,14 @@ import { live } from "@/scripts/data/live";
 import { decodeShare, exportList, shareHash } from "./codec";
 import { getPhonePane, ownQty, renderLists, setOwnQty, setPhonePane } from "./page";
 import { readyState } from "./ready";
+import { lists, setCur } from "./store";
 
 afterEach(() => {
   setPhonePane("lists");
   readyState.sel = null;
+  lists.length = 0;
+  setCur(0);
+  live.rows.clear();
   live.state = "loading";
   live.opt = null;
   live.house = null;
@@ -61,5 +65,36 @@ describe("lists page", () => {
     const html = renderIn("en", () => renderLists());
     expect(html).toContain("No prices for this server.");
     expect(html.match(/data-do="retry"/g)?.length).toBe(1);
+  });
+
+  it("renders unit price and % before the remove button in own list rows", () => {
+    const house = {
+      key: "us-normal-alliance",
+      region: "us",
+      type: "normal",
+      faction: "alliance",
+      file: "us.json",
+      hour: 1000,
+    };
+    live.house = house;
+    live.state = "ok";
+    live.rows.set(
+      house.key,
+      new Map([
+        [13446, { min: 1500, mkt: 1000, listings: 3, sales: 1, asOf: 1000 }],
+      ]),
+    );
+    lists.push({
+      name: "Mi lista",
+      groups: [{ name: "Pociones", items: [13446, 13444] }],
+    });
+    setCur(0);
+    const html = renderIn("es", () => renderLists());
+    const priceIdx = html.indexOf('class="lw-price"');
+    const delIdx = html.indexOf('data-del="13446"');
+    expect(priceIdx).toBeGreaterThan(-1);
+    expect(delIdx).toBeGreaterThan(priceIdx);
+    expect(html).toContain('class="lw-pct bad">150%</span>');
+    expect(html).toContain('<span class="lw-price">—</span>');
   });
 });
