@@ -2,4 +2,5 @@
 @import "./fonts.css";
 @import "./shared/index.css";
 @import "./pages/ready-lists.css";
+@import "./pages/auction.css";
 @import "./pages/not-found.css";
