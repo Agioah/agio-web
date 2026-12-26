@@ -179,7 +179,7 @@ function sideLists(): string {
     ? `<p class="note">${L("Todavía no tienes listas. Crea una o importa las de Agio.", "You have no lists yet. Make one or import yours from Agio.")}</p>`
     : "";
   return `<div class="rl-side"><input id="listFind" type="search" value="${esc(listFind)}" autocomplete="off" placeholder="${L("Buscar lista u objeto", "Search a list or item")}" aria-label="${L("Buscar lista u objeto", "Search a list or item")}">
-      <div class="pick">${ownRows}</div>${own.length || !lists.length ? "" : `<p class="note">${L("Ninguna lista tuya coincide.", "None of your lists match.")}</p>`}${none}
+      ${lists.length ? `<h3 class="rl-head">${L("Tus listas", "Your lists")}</h3>` : ""}<div class="pick">${ownRows}</div>${own.length || !lists.length ? "" : `<p class="note">${L("Ninguna lista tuya coincide.", "None of your lists match.")}</p>`}${none}
       ${ready.length ? `<h3 class="rl-head">${L("Listas hechas", "Ready-made lists")}</h3><div class="pick">${ready.map((l) => readyRow(l, readyState.sel === l.key)).join("")}</div>` : `<p class="note">${L("Ninguna lista hecha coincide.", "No ready-made list matches.")}</p>`}</div>`;
 }
 

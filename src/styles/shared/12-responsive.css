@@ -19,7 +19,7 @@
 }
 /* Up to 560 px the sign-in button is the icon alone; the text stays for screen readers. */
 @media (max-width: 560px) {
-  .acc { padding-inline: 10px; }
+  .acc .btn { padding-inline: 10px; }
   .acc-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 520px) {
