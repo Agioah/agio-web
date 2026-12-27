@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { SUPPORT_URL } from "./site";
+import { CURSEFORGE_URL, SUPPORT_URL } from "./site";
 
 const SRC = fileURLToPath(new URL("../", import.meta.url));
 
@@ -40,5 +40,17 @@ describe("external links", () => {
     expect(footer).toContain("href={SUPPORT_URL}");
     expect(footer).toContain('target="_blank"');
     expect(footer).toContain('rel="noopener noreferrer"');
+  });
+
+  it("keeps the CurseForge address in one constant and opens it safely from the footer and the home page", () => {
+    expect(CURSEFORGE_URL).toBe("https://www.curseforge.com/wow/addons/agio");
+    const literalHits = filesIn(SRC).filter((file) =>
+      readFileSync(file, "utf8").includes("curseforge.com/wow/addons/agio"),
+    );
+    expect(literalHits).toEqual([join(SRC, "config", "site.ts")]);
+    const footer = readFileSync(join(SRC, "components", "Footer.astro"), "utf8");
+    expect(footer).toContain("href={CURSEFORGE_URL}");
+    const home = readFileSync(join(SRC, "scripts", "home", "page.ts"), "utf8");
+    expect(home).toContain('href="${CURSEFORGE_URL}" target="_blank" rel="noopener noreferrer"');
   });
 });

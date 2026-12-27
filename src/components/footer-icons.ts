@@ -1,4 +1,5 @@
 // The icons of the footer's page links: the SVG paths of a 24 px grid, drawn with currentColor (rendered with set:html).
+// The support and download icons are below.
 import type { PageKey } from "@/config/site";
 
 export const FOOT_ICONS: Record<PageKey, string> = {
@@ -21,3 +22,7 @@ export const FOOT_ICONS: Record<PageKey, string> = {
 // The optional support link icon (a simple coffee cup with steam), drawn with the same 24 px stroke style.
 export const SUPPORT_ICON =
   '<path d="M4 9h12v6a5 5 0 01-5 5H9a5 5 0 01-5-5V9z"/><path d="M16 11h2a2.5 2.5 0 010 5h-2"/><path d="M7.5 4.5v2M10.5 3.5v3M13.5 4.5v2"/>';
+
+// The download link icon (a generic tray with an arrow pointing into it, not a brand logo), same 24 px stroke style.
+export const DOWNLOAD_ICON =
+  '<path d="M4 14v4.5a1.5 1.5 0 001.5 1.5h13a1.5 1.5 0 001.5-1.5V14"/><path d="M12 4v10.5M7.5 10.5L12 15l4.5-4.5"/>';
