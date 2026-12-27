@@ -1,11 +1,11 @@
 ---
 // The footer of every public page: the mark, the pages as icons with their name, the language list (not on the
-// 404 page), an optional support link and one legal line.
+// 404 page), the addon's CurseForge page and one legal line. The support link is in the header, not here.
 // It is static (no script): the page's column keeps it at the end of the screen when the content is short (site.css).
 // The links are in the language of the page (config/paths.ts).
 import Mark from "./Mark.astro";
-import { FOOT_ICONS } from "./footer-icons";
-import { FOOTER_MENU, LANGUAGES } from "@/config/site";
+import { DOWNLOAD_ICON, FOOT_ICONS } from "./footer-icons";
+import { CURSEFORGE_URL, FOOTER_MENU, LANGUAGES } from "@/config/site";
 import { textIn } from "@/config/meta";
 import { pathOf, type Lang, type PageKey } from "@/config/paths";
 
@@ -27,7 +27,21 @@ const { current = "", lang, withLanguage = true } = Astro.props;
         <span>{textIn(lang, item.es, item.en)}</span>
       </a>
     ))
-  }</nav>
+  }
+    <a
+      href={CURSEFORGE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={textIn(
+        lang,
+        "Descargar en CurseForge (abre CurseForge en una pestaña nueva)",
+        "Get it on CurseForge (opens CurseForge in a new tab)",
+      )}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={DOWNLOAD_ICON}></svg>
+      <span>CurseForge</span>
+    </a>
+  </nav>
   {withLanguage && (
     <span class="lang-pick">
       <svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.5 2.6 3.6 5.6 3.6 9s-1.1 6.4-3.6 9c-2.5-2.6-3.6-5.6-3.6-9S9.5 5.6 12 3z"/></svg>

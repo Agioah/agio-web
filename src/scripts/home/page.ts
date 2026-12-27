@@ -4,6 +4,7 @@
 import { getView, pageHref } from "@/scripts/app/view";
 import { paintMark } from "@/scripts/app/meta";
 import { ALL, dots, heroSkin, isBuiltIn, menuRow, setHeroSkin } from "@/scripts/skins/window";
+import { CURSEFORGE_URL } from "@/config/site";
 import { L } from "@/scripts/lib/i18n";
 import { enterReel, initReel, reelBind, reelHTML, rerenderReel } from "./reel";
 import { exRows, extrasHTML, flowHTML, frameSkins, homeBind, homeLeave, hydrate } from "./extras";
@@ -27,7 +28,7 @@ export function renderHome(): string {
       <section class="band hero"><div class="hero-copy">
         <h1>${L("Todo tu oro, en un solo addon", "All your gold, in one addon")}</h1>
         <p>${L("Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. Te muestra qué comprar, a cuánto vender y qué fabricar; tú decides cada clic.", "Agio brings together the auction house, mail, professions, farming and accounting of World of Warcraft: Forever. It shows you what to buy, what price to sell at and what to craft; every click is yours.")}</p>
-        <div class="row"><a class="btn main" href="/download/agio-sync">${L("Descargar Agio Sync", "Download Agio Sync")}</a><a class="btn" href="${pageHref("listas")}">${L("Crear una lista", "Make a list")}</a></div>
+        <div class="row"><a class="btn main" href="${CURSEFORGE_URL}" target="_blank" rel="noopener noreferrer" aria-label="${L("Descargar en CurseForge (abre CurseForge en una pestaña nueva)", "Get it on CurseForge (opens CurseForge in a new tab)")}">${L("Descargar en CurseForge", "Get it on CurseForge")}</a><a class="btn" href="${pageHref("listas")}">${L("Crear una lista", "Make a list")}</a></div>
       </div>
         <div class="hero-set"><div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => isBuiltIn(s)), heroSkin())}</div>${menuRow()}</div>
         <div class="hero-reel">${reelHTML()}<p class="note ex-sample">${tx("ex.sample")}</p></div></section>
