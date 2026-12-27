@@ -18,7 +18,7 @@ export function questions(): readonly (readonly [question: string, answer: strin
     [L("¿Necesito TSM o Agio Sync?", "Do I need TSM or Agio Sync?"), L("No. Agio funciona con tus propios escaneos. Con TSM o Agio Sync tiene más precios.", "No. Agio works with your own scans. With TSM or Agio Sync it has more prices.")],
     [L("¿Cómo paso una lista de la página al juego?", "How do I take a list into the game?"), L("Copia su texto aquí. En Agio, abre la lista con «Editar como texto» y elige «Importar como nueva».", "Copy its text here. In Agio, open the list with “Edit as text” and choose “Import as new”.")],
     [L("¿Los precios de la página son en vivo?", "Are the prices on this site live?"), L("No. Son los últimos conocidos, y siempre verás de cuándo son.", "No. They are the last known ones, and you always see how old they are.")],
-    [L("¿En qué idiomas está Agio?", "Which languages does Agio have?"), L("En español, inglés, alemán, francés, italiano, portugués, ruso, coreano y chino simplificado y tradicional. Usa el idioma de tu juego, y puedes elegir otro en la configuración.", "English, Spanish, German, French, Italian, Portuguese, Russian, Korean, and Simplified and Traditional Chinese. It uses the language of your game, and you can choose another in the settings.")],
+    [L("¿En qué idiomas está Agio?", "Which languages does Agio have?"), L("En español, inglés, alemán, francés, italiano, portugués, ruso, coreano y chino simplificado y tradicional. Agio usa el idioma de tu juego, y puedes elegir otro en la configuración.", "English, Spanish, German, French, Italian, Portuguese, Russian, Korean, and Simplified and Traditional Chinese. It uses the language of your game, and you can choose another in the settings.")],
   ];
 }
 

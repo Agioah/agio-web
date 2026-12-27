@@ -496,7 +496,7 @@
   "Prices": "Prezzi",
   "Automatic": "Automatico",
   "An independent project, not affiliated with Blizzard Entertainment. Trademarks and item icons belong to their owners.": "Progetto indipendente, non affiliato a Blizzard Entertainment. Marchi e icone degli oggetti appartengono ai rispettivi proprietari.",
-  "The addon speaks Spanish and English. This site speaks every language of WoW.": "L'addon parla spagnolo e inglese. Questo sito parla tutte le lingue di WoW.",
+  "The addon and this site speak every language of WoW.": "L'addon e questo sito parlano tutte le lingue di WoW.",
   "Price sources": "Fonti dei prezzi",
   "Your scans": "I tuoi scan",
   "It does not blend prices: it uses the best source.": "Non mescola i prezzi: usa quello della fonte migliore.",
@@ -708,5 +708,5 @@
   "Get it on CurseForge (opens CurseForge in a new tab)": "Scarica da CurseForge (apre CurseForge in una nuova scheda)",
   "Available in 10 languages": "Disponibile in 10 lingue",
   "Which languages does Agio have?": "Quali lingue ha Agio?",
-  "English, Spanish, German, French, Italian, Portuguese, Russian, Korean, and Simplified and Traditional Chinese. It uses the language of your game, and you can choose another in the settings.": "Inglese, spagnolo, tedesco, francese, italiano, portoghese, russo, coreano e cinese semplificato e tradizionale. Usa la lingua del tuo gioco, e nelle impostazioni puoi sceglierne un'altra."
+  "English, Spanish, German, French, Italian, Portuguese, Russian, Korean, and Simplified and Traditional Chinese. It uses the language of your game, and you can choose another in the settings.": "Inglese, spagnolo, tedesco, francese, italiano, portoghese, russo, coreano e cinese semplificato e tradizionale. Agio usa la lingua del tuo gioco, e nelle impostazioni puoi sceglierne un'altra."
 }
