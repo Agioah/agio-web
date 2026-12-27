@@ -166,7 +166,7 @@
   "Do I need TSM or Agio Sync?": "需要 TSM 或 Agio Sync 吗？",
   "No. Agio works with your own scans. With TSM or Agio Sync it has more prices.": "不需要。Agio 靠你自己的扫描就能用。配合 TSM 或 Agio Sync 会有更多价格数据。",
   "How do I take a list into the game?": "怎么把清单导入游戏？",
-  "Copy its text here. In Agio, open the list with “Edit as text” and choose “Import as new”.": "在这里复制文本。在 Agio 中用“以文本编辑”打开清单，选择“作为新清单导入”。",
+  "Copy its text here. In Agio, open the list with “Edit as text” and choose “Import as new”.": "在这里复制文本。在 Agio 中用“以文本编辑”打开清单，选择“导入为新列表”。",
   "Are the prices on this site live?": "网站上的价格是实时的吗？",
   "No. They are the last known ones, and you always see how old they are.": "不是。显示的是最新已知价格，且始终会标注数据时效。",
   "All your gold, in one addon": "你的所有金币，尽在一个插件",
