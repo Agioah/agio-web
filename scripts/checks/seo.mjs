@@ -8,7 +8,7 @@
 // pages are not indexed: each needs its language, one h1, its title, noindex, internal links in its language, and no alternates
 // and no sitemap entry.
 // Usage: node scripts/checks/seo.mjs [dist folder]   (the default is dist)
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   LANGS,
@@ -121,12 +121,23 @@ const pages = files.map((rel) => {
 });
 const byAddress = new Map(pages.map((p) => [p.address, p]));
 
-/** Internal links: each one is in the page's language and opens a built page. */
+const redirects = new Set(
+  existsSync("public/_redirects")
+    ? readFileSync("public/_redirects", "utf8")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith("#"))
+        .map((line) => line.split(/\s+/)[0])
+    : [],
+);
+
+/** Internal links: each one is in the page's language and opens a built page (or a configured redirect). */
 function checkLinks(page, lang) {
   for (const m of page.html.matchAll(/<a [^>]*>/g)) {
     const href = attrs(m[0]).href;
     if (!href || !href.startsWith("/") || href.startsWith("//")) continue;
     const address = href.split(/[?#]/)[0].replace(/\/$/, "") || "/";
+    if (redirects.has(address)) continue;
     if (langOf(address) !== lang)
       problem(page.rel, `link ${href} leaves the ${lang} page for another language`);
     if (!byAddress.has(address) && !files.includes(fileOf(address)))
