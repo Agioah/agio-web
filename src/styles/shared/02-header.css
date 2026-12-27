@@ -10,7 +10,13 @@ nav a[aria-current] { color: var(--text); background: var(--raised); }
 /* The sign-in: the last thing on the right of the header. Its button opens the panel under it, where popovers work; without
    popovers the link to the account page is what shows. The attribute data-signed-in on <html> (scripts/header/sign-in.ts)
    picks the signed-in label and the signed-in part of the panel. */
-.acc { justify-self: end; color: var(--text); }
+.top-actions { justify-self: end; display: flex; align-items: center; gap: 8px; }
+.top-coffee { min-height: 44px; padding: 8px 14px; gap: 7px; border-radius: 999px; border-color: var(--line); background: var(--panel); color: var(--text); font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+.top-coffee svg { flex: none; width: 17px; height: 17px; color: var(--acc); }
+.top-coffee:hover { border-color: var(--acc); background: var(--raised); }
+.top-coffee:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.acc { color: var(--text); }
+@media (max-width: 980px) { .top-coffee span { display: none; } .top-coffee { padding: 8px 10px; } }
 .acc svg { width: 20px; height: 20px; flex: none; color: var(--acc); }
 .acc .acc-link[aria-current] { border-color: var(--acc); background: var(--raised); }
 .acc .acc-btn { display: none; }

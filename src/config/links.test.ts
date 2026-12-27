@@ -30,15 +30,15 @@ describe("external links", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("keeps the Ko-fi address in one constant and opens it safely from the footer", () => {
+  it("keeps the Ko-fi address in one constant and opens it safely from the header", () => {
     expect(SUPPORT_URL).toBe("https://ko-fi.com/agio");
     const literalHits = filesIn(SRC).filter((file) =>
       readFileSync(file, "utf8").includes("ko-fi.com/agio"),
     );
     expect(literalHits).toEqual([join(SRC, "config", "site.ts")]);
-    const footer = readFileSync(join(SRC, "components", "Footer.astro"), "utf8");
-    expect(footer).toContain("href={SUPPORT_URL}");
-    expect(footer).toContain('target="_blank"');
-    expect(footer).toContain('rel="noopener noreferrer"');
+    const header = readFileSync(join(SRC, "components", "Header.astro"), "utf8");
+    expect(header).toContain("href={SUPPORT_URL}");
+    expect(header).toContain('target="_blank"');
+    expect(header).toContain('rel="noopener noreferrer"');
   });
 });
