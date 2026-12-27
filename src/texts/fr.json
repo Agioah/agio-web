@@ -704,5 +704,8 @@
   "“{0}” sent to the list.": "« {0} » envoyé à la liste.",
   "Buy me a coffee": "Offrez-moi un café",
   "Buy me a coffee (opens Ko-fi in a new tab)": "Offrez-moi un café (ouvre Ko-fi dans un nouvel onglet)",
-  "Tips are optional and unlock nothing.": "Les dons sont facultatifs et ne débloquent rien."
+  "Tips are optional and unlock nothing.": "Les dons sont facultatifs et ne débloquent rien.",
+  "Download Agio Sync": "Télécharger Agio Sync",
+  "Download Agio Sync (Windows)": "Télécharger Agio Sync (Windows)",
+  "Open source on GitHub": "Code source ouvert sur GitHub"
 }
