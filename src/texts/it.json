@@ -171,12 +171,10 @@
   "No. They are the last known ones, and you always see how old they are.": "No. Sono gli ultimi conosciuti, e vedi sempre a quando risalgono.",
   "All your gold, in one addon": "Tutto il tuo oro, in un solo addon",
   "Agio brings together the auction house, mail, professions, farming and accounting of World of Warcraft: Forever. It shows you what to buy, what price to sell at and what to craft; every click is yours.": "Agio riunisce casa d'aste, posta, professioni, farming e contabilità di World of Warcraft: Forever. Ti mostra cosa comprare, a quanto vendere e cosa creare; ogni clic è tuo.",
-  "Download coming soon": "Download in arrivo",
   "Make a list": "Crea una lista",
   "Try its built-in colours:": "Prova i suoi colori integrati:",
   "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.": "Agio funziona da solo. L'app opzionale Agio Sync aggiunge lo storico dei prezzi e i prezzi di altre case d'aste.",
   "Optional and free": "Opzionale e gratis",
-  "Source code coming soon": "Codice sorgente in arrivo",
   "Works in the background": "Lavora in background",
   "Questions": "Domande",
   "Prepare your lists outside the game": "Prepara le tue liste fuori dal gioco",
@@ -704,7 +702,8 @@
   "“{0}” sent to the list.": "«{0}» inviato alla lista.",
   "Buy me a coffee": "Offrimi un caffè",
   "Buy me a coffee (opens Ko-fi in a new tab)": "Offrimi un caffè (apre Ko-fi in una nuova scheda)",
-  "Tips are optional and unlock nothing.": "Le donazioni sono facoltative e non sbloccano nulla.",
+  "Download Agio Sync (Windows)": "Scarica Agio Sync (Windows)",
+  "Open source on GitHub": "Open source su GitHub",
   "Get it on CurseForge": "Scarica da CurseForge",
   "Get it on CurseForge (opens CurseForge in a new tab)": "Scarica da CurseForge (apre CurseForge in una nuova scheda)"
 }
