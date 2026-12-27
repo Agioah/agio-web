@@ -73,7 +73,7 @@ export const ILL_TEXT: Readonly<Record<string, readonly [string, string]>> = {
   "ex.tip.min": ["Mínimo hoy en subasta", "Today's AH low"],
   "ex.tip.stock": ["Stock en cuenta", "Account stock"],
   "ex.tip.npc": ["Venta a NPC", "Sell to vendor"],
-  "ex.lang.t": ["El addon habla español e inglés. Esta web, todos los idiomas de WoW.", "The addon speaks Spanish and English. This site speaks every language of WoW."],
+  "ex.lang.t": ["El addon y esta web hablan todos los idiomas de WoW.", "The addon and this site speak every language of WoW."],
   "ex.h": ["Y en cada ventana", "And in every window"],
   "ex.sample": ["Ejemplo con precios inventados", "Example with made-up prices"],
   "flow.h": ["Se lleva bien con tus otros addons", "Plays well with your other addons"],

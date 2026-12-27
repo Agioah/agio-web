@@ -496,7 +496,7 @@
   "Prices": "Prix",
   "Automatic": "Automatique",
   "An independent project, not affiliated with Blizzard Entertainment. Trademarks and item icons belong to their owners.": "Projet indépendant, non affilié à Blizzard Entertainment. Les marques et les icônes d'objets appartiennent à leurs propriétaires respectifs.",
-  "The addon speaks Spanish and English. This site speaks every language of WoW.": "L'addon parle espagnol et anglais. Ce site parle toutes les langues de WoW.",
+  "The addon and this site speak every language of WoW.": "L'addon et ce site parlent toutes les langues de WoW.",
   "Price sources": "Sources de prix",
   "Your scans": "Tes scans",
   "It does not blend prices: it uses the best source.": "Il ne mélange pas les prix : il prend celui de la meilleure source.",
@@ -705,5 +705,8 @@
   "Download Agio Sync (Windows)": "Télécharger Agio Sync (Windows)",
   "Open source on GitHub": "Code source ouvert sur GitHub",
   "Get it on CurseForge": "Télécharger sur CurseForge",
-  "Get it on CurseForge (opens CurseForge in a new tab)": "Télécharger sur CurseForge (ouvre CurseForge dans un nouvel onglet)"
+  "Get it on CurseForge (opens CurseForge in a new tab)": "Télécharger sur CurseForge (ouvre CurseForge dans un nouvel onglet)",
+  "Available in 10 languages": "Disponible en 10 langues",
+  "Which languages does Agio have?": "Quelles langues Agio propose-t-il ?",
+  "English, Spanish, German, French, Italian, Portuguese, Russian, Korean, and Simplified and Traditional Chinese. It uses the language of your game, and you can choose another in the settings.": "Anglais, espagnol, allemand, français, italien, portugais, russe, coréen, ainsi que chinois simplifié et chinois traditionnel. Il utilise la langue de ton jeu, et tu peux en choisir une autre dans les paramètres."
 }
