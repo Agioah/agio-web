@@ -702,7 +702,8 @@
   "“{0}” sent to the list.": "«{0}» inviato alla lista.",
   "Buy me a coffee": "Offrimi un caffè",
   "Buy me a coffee (opens Ko-fi in a new tab)": "Offrimi un caffè (apre Ko-fi in una nuova scheda)",
-  "Download Agio Sync": "Scarica Agio Sync",
   "Download Agio Sync (Windows)": "Scarica Agio Sync (Windows)",
-  "Open source on GitHub": "Open source su GitHub"
+  "Open source on GitHub": "Open source su GitHub",
+  "Get it on CurseForge": "Scarica da CurseForge",
+  "Get it on CurseForge (opens CurseForge in a new tab)": "Scarica da CurseForge (apre CurseForge in una nuova scheda)"
 }

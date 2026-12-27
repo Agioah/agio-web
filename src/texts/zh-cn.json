@@ -702,7 +702,8 @@
   "“{0}” sent to the list.": "已将“{0}”发送到列表。",
   "Buy me a coffee": "请我喝杯咖啡",
   "Buy me a coffee (opens Ko-fi in a new tab)": "请我喝杯咖啡（在新标签页打开 Ko-fi）",
-  "Download Agio Sync": "下载 Agio Sync",
   "Download Agio Sync (Windows)": "下载 Agio Sync (Windows)",
-  "Open source on GitHub": "在 GitHub 上开源"
+  "Open source on GitHub": "在 GitHub 上开源",
+  "Get it on CurseForge": "在 CurseForge 上下载",
+  "Get it on CurseForge (opens CurseForge in a new tab)": "在 CurseForge 上下载（在新标签页中打开 CurseForge）"
 }

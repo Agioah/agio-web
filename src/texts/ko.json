@@ -702,7 +702,8 @@
   "“{0}” sent to the list.": "“{0}”을(를) 목록으로 보냈습니다.",
   "Buy me a coffee": "커피 한 잔 사주기",
   "Buy me a coffee (opens Ko-fi in a new tab)": "커피 한 잔 사주기 (새 탭에서 Ko-fi 열기)",
-  "Download Agio Sync": "Agio Sync 다운로드",
   "Download Agio Sync (Windows)": "Agio Sync 다운로드 (Windows)",
-  "Open source on GitHub": "GitHub에서 오픈 소스 보기"
+  "Open source on GitHub": "GitHub에서 오픈 소스 보기",
+  "Get it on CurseForge": "CurseForge에서 받기",
+  "Get it on CurseForge (opens CurseForge in a new tab)": "CurseForge에서 받기 (새 탭에서 CurseForge를 엽니다)"
 }
