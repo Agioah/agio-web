@@ -496,7 +496,7 @@
   "Prices": "價格",
   "Automatic": "自動",
   "An independent project, not affiliated with Blizzard Entertainment. Trademarks and item icons belong to their owners.": "獨立專案，與 Blizzard Entertainment 無關。商標及物品圖示歸其各自所有者所有。",
-  "The addon speaks Spanish and English. This site speaks every language of WoW.": "插件支援西班牙文和英文，本網站支援魔獸世界的所有語言。",
+  "The addon and this site speak every language of WoW.": "插件和本網站支援魔獸世界的所有語言。",
   "Price sources": "價格來源",
   "Your scans": "你的掃描",
   "It does not blend prices: it uses the best source.": "不混合價格，而是使用最優來源的價格。",
@@ -705,5 +705,8 @@
   "Download Agio Sync (Windows)": "下載 Agio Sync (Windows)",
   "Open source on GitHub": "在 GitHub 上開源",
   "Get it on CurseForge": "在 CurseForge 上下載",
-  "Get it on CurseForge (opens CurseForge in a new tab)": "在 CurseForge 上下載（在新分頁中開啟 CurseForge）"
+  "Get it on CurseForge (opens CurseForge in a new tab)": "在 CurseForge 上下載（在新分頁中開啟 CurseForge）",
+  "Available in 10 languages": "提供 10 種語言",
+  "Which languages does Agio have?": "Agio 有哪些語言？",
+  "English, Spanish, German, French, Italian, Portuguese, Russian, Korean, and Simplified and Traditional Chinese. It uses the language of your game, and you can choose another in the settings.": "英文、西班牙文、德文、法文、義大利文、葡萄牙文、俄文、韓文，以及簡體中文和繁體中文。它會使用你遊戲的語言，你也可以在設定中選擇其他語言。"
 }
