@@ -113,13 +113,16 @@ export function accountHTML(_state: AccountViewState): string {
 
     <div class="box" id="ac-reauth" hidden>
       <h3>${L("Por seguridad, vuelve a iniciar sesión", "For safety, sign in again")}</h3>
-      <p class="note">${L(
+      <p class="note" id="ac-reauth-note">${L(
         "Inicia sesión otra vez antes de continuar. Después, pulsa de nuevo el botón de la acción: no se hace nada solo.",
         "Sign in again before you continue. Then press the action's button again: nothing is done by itself.",
       )}</p>
       <div class="ac-auth-buttons">
         <a class="btn ac-btn-discord" id="ac-reauth-discord" href="${esc(discordUrl)}">${DISCORD_MARK}<span>${L("Iniciar sesión con Discord", "Sign in with Discord")}</span></a>
         <a class="btn ac-btn-google" id="ac-reauth-google" href="${esc(googleUrl)}">${GOOGLE_MARK}<span>${L("Iniciar sesión con Google", "Sign in with Google")}</span></a>
+      </div>
+      <div class="row">
+        <button type="button" class="quiet" id="ac-reauth-cancel">${L("Cancelar", "Cancel")}</button>
       </div>
     </div>
 
@@ -234,7 +237,7 @@ export function accountHTML(_state: AccountViewState): string {
       )}</p>
     </div>
 
-    <div class="box">
+    <div class="box" id="ac-limits">
       <h2>${L("Límites de actualización", "Update limits")}</h2>
       <table class="ac-limits">
         <thead>
@@ -262,8 +265,60 @@ export function accountHTML(_state: AccountViewState): string {
 </section>`;
 }
 
+export interface AccountPanels {
+  linkPending: boolean;
+  showReauth: boolean;
+  showLink: boolean;
+  showAccount: boolean;
+  showSignedOut: boolean;
+  showLimits: boolean;
+  showSignInOk: boolean;
+  showNotice: boolean;
+}
+
+/** Resolves which panels on the Account page are visible so only one step shows at a time. */
+export function accountPanels(state: AccountViewState): AccountPanels {
+  const accountNow = state.account?.signed_in === true ? state.account : null;
+  const linkPending =
+    state.linkCode !== "" &&
+    !["linked", "expired", "max_devices", "other_account"].includes(
+      state.linkStatus,
+    );
+  // Before a link or a delete the visitor signs in again when the Vault asks for it, or when the last sign in is old.
+  const reauthNeeded =
+    state.reauth ||
+    (accountNow?.recent_sign_in === false && (linkPending || state.confirmDelete));
+  const ready = !state.loading && !state.offline;
+  // While the visitor must sign in again, only the sign in again box shows: no code, no account, no limits.
+  const showReauth = ready && accountNow !== null && reauthNeeded;
+  // Recent sign-in with a pending link code shows only the link code and Connect button.
+  const showLinkOnly =
+    ready && accountNow !== null && !showReauth && linkPending;
+  // The code does not flash before the account is known (first load), and it stays after a link (the account is set).
+  const showLink =
+    state.linkCode !== "" &&
+    !showReauth &&
+    !(state.loading && state.account === null);
+  const showAccount =
+    ready && accountNow !== null && !showReauth && !showLinkOnly;
+  const showSignedOut = ready && accountNow === null;
+  const showLimits = !showReauth && !showLinkOnly;
+  return {
+    linkPending,
+    showReauth,
+    showLink,
+    showAccount,
+    showSignedOut,
+    showLimits,
+    showSignInOk: state.signInOk && !showReauth && !showLinkOnly,
+    showNotice: state.notice !== "" && !showReauth && !showLinkOnly,
+  };
+}
+
 /** Updates only changed DOM elements on the Account page without replacing #view. */
 export function syncAccountDom(state: AccountViewState): void {
+  const accountNow = state.account?.signed_in === true ? state.account : null;
+  const panels = accountPanels(state);
   const returnPath =
     pathOf("cuenta", baseLang()) +
     (state.linkCode ? `?link=${encodeURIComponent(state.linkCode)}` : "");
@@ -274,11 +329,11 @@ export function syncAccountDom(state: AccountViewState): void {
   if (googleA) googleA.href = authStartUrl("google", returnPath, baseLang());
 
   const okEl = $<HTMLElement>("#ac-signin-ok");
-  if (okEl) okEl.hidden = !state.signInOk;
+  if (okEl) okEl.hidden = !panels.showSignInOk;
 
   const noticeEl = $<HTMLElement>("#ac-notice");
   if (noticeEl) {
-    noticeEl.hidden = !state.notice;
+    noticeEl.hidden = !panels.showNotice;
     noticeEl.textContent = state.notice;
   }
 
@@ -315,7 +370,7 @@ export function syncAccountDom(state: AccountViewState): void {
 
   const linkBox = $<HTMLElement>("#ac-link");
   if (linkBox) {
-    linkBox.hidden = !state.linkCode;
+    linkBox.hidden = !panels.showLink;
     const signedIn = state.account?.signed_in === true;
     const done =
       state.linkStatus === "linked" ||
@@ -383,15 +438,9 @@ export function syncAccountDom(state: AccountViewState): void {
     }
   }
 
-  const accountNow = state.account?.signed_in === true ? state.account : null;
-  const linkPending = state.linkCode !== "" && !["linked", "expired", "max_devices", "other_account"].includes(state.linkStatus);
-  // Before a link or a delete the visitor signs in again when the Vault asks for it, or when the last sign in is old.
-  const reauthNeeded =
-    state.reauth ||
-    (accountNow?.recent_sign_in === false && (linkPending || state.confirmDelete));
   const reauthBox = $<HTMLElement>("#ac-reauth");
   if (reauthBox) {
-    reauthBox.hidden = !accountNow || !reauthNeeded;
+    reauthBox.hidden = !panels.showReauth;
     const rDiscord = $<HTMLAnchorElement>("#ac-reauth-discord");
     const rGoogle = $<HTMLAnchorElement>("#ac-reauth-google");
     if (rDiscord && rGoogle && accountNow) {
@@ -402,6 +451,15 @@ export function syncAccountDom(state: AccountViewState): void {
       const group = first.parentElement;
       if (group && group.firstElementChild !== first) group.prepend(first);
     }
+    // The note explains which action asks for a fresh sign-in; Cancel stays available in both cases.
+    const noteEl = $<HTMLElement>("#ac-reauth-note");
+    if (noteEl)
+      noteEl.textContent = panels.linkPending
+        ? L("Inicia sesión otra vez para conectar esta PC.", "Sign in again to connect this PC.")
+        : L(
+            "Inicia sesión otra vez antes de continuar. Después, pulsa de nuevo el botón de la acción: no se hace nada solo.",
+            "Sign in again before you continue. Then press the action's button again: nothing is done by itself.",
+          );
   }
 
   const limitedEl = $<HTMLElement>("#ac-limited");
@@ -415,10 +473,13 @@ export function syncAccountDom(state: AccountViewState): void {
 
   const signedInBox = $<HTMLElement>("#ac-signed-in");
   const signedOutBox = $<HTMLElement>("#ac-signed-out");
-  const signedIn = !state.loading && !state.offline && state.account?.signed_in === true;
+  const signedIn = panels.showAccount;
 
-  if (signedInBox) signedInBox.hidden = !signedIn;
-  if (signedOutBox) signedOutBox.hidden = state.loading || state.offline || signedIn;
+  if (signedInBox) signedInBox.hidden = !panels.showAccount;
+  if (signedOutBox) signedOutBox.hidden = !panels.showSignedOut;
+
+  const limitsBox = $<HTMLElement>("#ac-limits");
+  if (limitsBox) limitsBox.hidden = !panels.showLimits;
 
   if (signedIn && state.account?.signed_in) {
     const metaEl = $<HTMLElement>("#ac-session-meta");
