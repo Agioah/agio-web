@@ -4,6 +4,7 @@
 import { getView, pageHref } from "@/scripts/app/view";
 import { paintMark } from "@/scripts/app/meta";
 import { ALL, dots, heroSkin, isBuiltIn, menuRow, setHeroSkin } from "@/scripts/skins/window";
+import { CURSEFORGE_URL } from "@/config/site";
 import { L } from "@/scripts/lib/i18n";
 import { enterReel, initReel, reelBind, reelHTML, rerenderReel } from "./reel";
 import { exRows, extrasHTML, flowHTML, frameSkins, homeBind, homeLeave, hydrate } from "./extras";
@@ -17,6 +18,7 @@ export function questions(): readonly (readonly [question: string, answer: strin
     [L("¿Necesito TSM o Agio Sync?", "Do I need TSM or Agio Sync?"), L("No. Agio funciona con tus propios escaneos. Con TSM o Agio Sync tiene más precios.", "No. Agio works with your own scans. With TSM or Agio Sync it has more prices.")],
     [L("¿Cómo paso una lista de la página al juego?", "How do I take a list into the game?"), L("Copia su texto aquí. En Agio, abre la lista con «Editar como texto» y elige «Importar como nueva».", "Copy its text here. In Agio, open the list with “Edit as text” and choose “Import as new”.")],
     [L("¿Los precios de la página son en vivo?", "Are the prices on this site live?"), L("No. Son los últimos conocidos, y siempre verás de cuándo son.", "No. They are the last known ones, and you always see how old they are.")],
+    [L("¿En qué idiomas está Agio?", "Which languages does Agio have?"), L("En español, inglés, alemán, francés, italiano, portugués, ruso, coreano y chino simplificado y tradicional. Agio usa el idioma de tu juego, y puedes elegir otro en la configuración.", "English, Spanish, German, French, Italian, Portuguese, Russian, Korean, and Simplified and Traditional Chinese. It uses the language of your game, and you can choose another in the settings.")],
   ];
 }
 
@@ -27,15 +29,16 @@ export function renderHome(): string {
       <section class="band hero"><div class="hero-copy">
         <h1>${L("Todo tu oro, en un solo addon", "All your gold, in one addon")}</h1>
         <p>${L("Agio reúne la subasta, el correo, las profesiones, el farmeo y la contabilidad de World of Warcraft: Forever. Te muestra qué comprar, a cuánto vender y qué fabricar; tú decides cada clic.", "Agio brings together the auction house, mail, professions, farming and accounting of World of Warcraft: Forever. It shows you what to buy, what price to sell at and what to craft; every click is yours.")}</p>
-        <div class="row"><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button><a class="btn" href="${pageHref("listas")}">${L("Crear una lista", "Make a list")}</a></div>
+        <div class="row"><a class="btn main" href="${CURSEFORGE_URL}" target="_blank" rel="noopener noreferrer" aria-label="${L("Descargar en CurseForge (abre CurseForge en una pestaña nueva)", "Get it on CurseForge (opens CurseForge in a new tab)")}">${L("Descargar en CurseForge", "Get it on CurseForge")}</a><a class="btn" href="${pageHref("listas")}">${L("Crear una lista", "Make a list")}</a></div>
+        <p class="note">${L("Disponible en 10 idiomas", "Available in 10 languages")}</p>
       </div>
         <div class="hero-set"><div><p class="note">${L("Prueba los colores que trae:", "Try its built-in colours:")}</p>${dots(ALL.filter((s) => isBuiltIn(s)), heroSkin())}</div>${menuRow()}</div>
         <div class="hero-reel">${reelHTML()}<p class="note ex-sample">${tx("ex.sample")}</p></div></section>
       ${extrasHTML()}
       ${flowHTML()}
-      <section class="band split"><div><h2>Agio Sync</h2><p>${L("Agio funciona solo. La app opcional Agio Sync añade historial de precios y precios de otras casas de subastas.", "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.")}</p><button class="main" type="button" disabled>${L("Descarga próximamente", "Download coming soon")}</button><ul class="sync-facts">${[
+      <section class="band split"><div><h2>Agio Sync</h2><p>${L("Agio funciona solo. La app opcional Agio Sync añade historial de precios y precios de otras casas de subastas.", "Agio works on its own. The optional app Agio Sync adds price history and prices from other auction houses.")}</p><a class="btn main" href="/download/agio-sync">${L("Descargar Agio Sync (Windows)", "Download Agio Sync (Windows)")}</a><ul class="sync-facts">${[
         [L("Opcional y gratis", "Optional and free"), "M12 3a9 9 0 100 18 9 9 0 000-18zM8.5 12.2l2.4 2.4 4.6-5.2"],
-        [L("Código abierto próximamente", "Source code coming soon"), "M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"],
+        [`<a href="https://github.com/Agioah/agio-sync" target="_blank" rel="noopener noreferrer">${L("Código abierto en GitHub", "Open source on GitHub")}</a>`, "M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"],
         [L("Funciona en segundo plano", "Works in the background"), "M12 3a9 9 0 100 18 9 9 0 000-18zM12 7.5V12l3 2"],
       ].map(([t, d]) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${t}</li>`).join("")}</ul></div>
         <div><h2>${L("Preguntas", "Questions")}</h2>${questions().map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></section>
