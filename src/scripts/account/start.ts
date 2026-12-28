@@ -10,6 +10,7 @@ import { L } from "@/scripts/lib/i18n";
 import { markSignedIn } from "@/scripts/header/sign-in";
 import {
   confirmLink,
+  currentMockMode,
   deleteAccount,
   getAccount,
   removeDevice,
@@ -20,6 +21,12 @@ import {
   type SignInErrorCode,
 } from "@/scripts/vault/api";
 import { isLinkCode, isRef } from "@/scripts/vault/shape";
+import {
+  markLinkCodeExpired,
+  markLinkCodeUsed,
+  readLinkCodeStatus,
+  rememberLinkCode,
+} from "./link-memory";
 import { initialAccountState, syncAccountDom } from "./render";
 import { hasPopover, stayOnAccountPage } from "./stay";
 
@@ -43,11 +50,28 @@ const MOCK_LINK_STATES = new Set([
 
 const state = initialAccountState();
 
+/** Removes ?link= from the address while keeping any other query parameters and hash. */
+function stripLinkParam(): void {
+  const url = new URL(location.href);
+  if (!url.searchParams.has("link")) return;
+  url.searchParams.delete("link");
+  history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+}
+
 function readUrlParams(): void {
   const search = new URLSearchParams(window.location.search);
+  const mock = import.meta.env.DEV ? (search.get("mock") ?? "") : "";
   // A code of another shape is ignored: it is neither shown nor sent.
   const link = search.get("link")?.trim() ?? "";
-  if (isLinkCode(link)) state.linkCode = link;
+  if (isLinkCode(link)) {
+    const remembered = mock ? "pending" : rememberLinkCode(link);
+    if (remembered === "used") {
+      stripLinkParam();
+    } else {
+      state.linkCode = link;
+      if (remembered === "expired") state.linkStatus = "expired";
+    }
+  }
 
   if (import.meta.env.DEV) {
     const mock = search.get("mock") ?? "";
@@ -128,9 +152,7 @@ async function loadAccount(accountDeleted = false): Promise<void> {
 
 /** Leaves the code: the address loses its ?link= and the page shows no code. The hash stays as it is. */
 function cancelLink(): void {
-  const url = new URL(location.href);
-  url.searchParams.delete("link");
-  history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+  stripLinkParam();
   state.linkCode = "";
   state.linkStatus = "idle";
   state.reauth = false;
@@ -143,11 +165,20 @@ function cancelLink(): void {
  */
 async function confirmCode(differentNetworkOk: boolean): Promise<void> {
   if (!state.linkCode || state.linkStatus === "confirming") return;
+  const isMock = currentMockMode() !== null;
+  if (!isMock && readLinkCodeStatus(state.linkCode) === "expired") {
+    state.linkStatus = "expired";
+    syncAccountDom(state);
+    return;
+  }
   state.linkStatus = "confirming";
   state.reauth = false;
   syncAccountDom(state);
   const res = await confirmLink(state.linkCode, differentNetworkOk);
   if (res.ok) {
+    if (!isMock) markLinkCodeUsed(state.linkCode);
+    stripLinkParam();
+    state.signInOk = false;
     state.linkStatus = "linked";
     await loadAccount();
     return;
@@ -158,8 +189,10 @@ async function confirmCode(differentNetworkOk: boolean): Promise<void> {
   else if (res.status === 403 && res.error === "reauth_required") state.reauth = true;
   else if (res.status === 409 && res.error === "different_network")
     state.linkStatus = "different_network";
-  else if (res.error === "link_expired") state.linkStatus = "expired";
-  else if (res.error === "max_devices_reached") state.linkStatus = "max_devices";
+  else if (res.error === "link_expired") {
+    if (!isMock) markLinkCodeExpired(state.linkCode);
+    state.linkStatus = "expired";
+  } else if (res.error === "max_devices_reached") state.linkStatus = "max_devices";
   else if (res.error === "linked_to_other_account")
     state.linkStatus = "other_account";
   else state.linkStatus = "error";
@@ -203,6 +236,17 @@ async function onClick(e: Event): Promise<void> {
     state.reauth = false;
     syncAccountDom(state);
     document.getElementById("ac-delete-open")?.focus();
+    return;
+  }
+  if (btn.id === "ac-reauth-cancel") {
+    if (state.confirmDelete) {
+      state.confirmDelete = false;
+      state.reauth = false;
+      syncAccountDom(state);
+      document.getElementById("ac-delete-open")?.focus();
+      return;
+    }
+    cancelLink();
     return;
   }
   if (btn.id === "ac-delete-confirm") {
