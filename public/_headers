@@ -165,6 +165,12 @@
 /zh-tw
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+# The changelog page: one English address, no other language version. The Worker fills its content from the addon's branch
+# (src/worker/changelog.ts) and keeps the cache of that content itself; the built page is revalidated on each visit.
+# The pictures are not in this rule: the Worker serves them under /changelog/media/ with their own headers.
+/changelog
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 # The 404 pages: English at the root, and one under each language code (/es/404.html, /de/404.html...). The Spanish one is
 # also fetched by the English page (scripts/not-found).
 /404.html

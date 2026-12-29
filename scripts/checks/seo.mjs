@@ -7,6 +7,8 @@
 // Each language has its 404 page: English at /404.html, the others at /<code>/404.html (/es/404.html, /de/404.html...). The 404
 // pages are not indexed: each needs its language, one h1, its title, noindex, internal links in its language, and no alternates
 // and no sitemap entry.
+// The changelog page (/changelog) is English only: one address, its alternates are English and x-default only, its Open Graph
+// locale has no alternate, and its one sitemap entry has the same two alternates. Every footer links to it, in any language.
 // Usage: node scripts/checks/seo.mjs [dist folder]   (the default is dist)
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -17,6 +19,7 @@ import {
   pageOf,
   pathOf,
 } from "../../src/config/paths.ts";
+import { CHANGELOG_PATH } from "../../src/config/changelog.ts";
 
 const DIST = process.argv[2] ?? "dist";
 const SITE = "https://agioah.com";
@@ -138,10 +141,43 @@ function checkLinks(page, lang) {
     if (!href || !href.startsWith("/") || href.startsWith("//")) continue;
     const address = href.split(/[?#]/)[0].replace(/\/$/, "") || "/";
     if (redirects.has(address)) continue;
-    if (langOf(address) !== lang)
+    // The changelog page is English in every language: a footer of another language links to it on purpose.
+    if (address !== CHANGELOG_PATH && langOf(address) !== lang)
       problem(page.rel, `link ${href} leaves the ${lang} page for another language`);
     if (!byAddress.has(address) && !files.includes(fileOf(address)))
       problem(page.rel, `link ${href} does not open a built page`);
+  }
+}
+
+/** The changelog page: English, one h1, its text, its head, its alternates (English and x-default only), its structured data. */
+function checkChangelog(page) {
+  const where = page.rel;
+  if (page.lang !== LANGUAGE.en.tag) problem(where, `lang is "${page.lang}", the changelog is English`);
+  const h1 = (page.html.match(/<h1[\s>]/g) ?? []).length;
+  if (h1 !== 1) problem(where, `${h1} h1 elements, one is needed`);
+  const words = wordsIn(textOf(page.html), LANGUAGE.en.tag);
+  if (words < MIN_WORDS.default) problem(where, `only ${words} words in main (at least ${MIN_WORDS.default})`);
+  if (!page.title) problem(where, "no title");
+  if (!page.description) problem(where, "no description");
+  if (page.canonical !== `${SITE}${CHANGELOG_PATH}`)
+    problem(where, `canonical is ${page.canonical}, not its own address`);
+  const want = [
+    `en ${SITE}${CHANGELOG_PATH}`,
+    `x-default ${SITE}${CHANGELOG_PATH}`,
+  ].sort();
+  const got = page.alternates.map((a) => `${a.hreflang} ${a.href}`).sort();
+  if (got.join("\n") !== want.join("\n"))
+    problem(where, `alternates are ${got.join(", ") || "none"}, expected only en and x-default for ${CHANGELOG_PATH}`);
+  if (page.ogLocale !== LANGUAGE.en.og)
+    problem(where, `og:locale is ${page.ogLocale}, expected ${LANGUAGE.en.og}`);
+  if (page.ogAlternates.length)
+    problem(where, "og:locale:alternate is set, the changelog has no other language");
+  for (const m of page.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try {
+      JSON.parse(m[1]);
+    } catch (error) {
+      problem(where, `structured data is not valid JSON: ${error.message}`);
+    }
   }
 }
 
@@ -166,6 +202,13 @@ for (const page of pages) {
     if (page.alternates.length)
       problem(where, "the 404 page has hreflang alternates");
     checkLinks(page, lang);
+    continue;
+  }
+
+  // The changelog page: English only, with its own address, its own alternates and no other language.
+  if (page.address === CHANGELOG_PATH) {
+    checkChangelog(page);
+    checkLinks(page, "en");
     continue;
   }
 

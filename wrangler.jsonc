@@ -13,7 +13,7 @@
   "ratelimits": [
     { "name": "LIVE_RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }
   ],
-  // The Worker runs only for the English root pages and legacy redirects (src/worker/routing.ts keeps the
+  // The Worker runs only for the English root pages, legacy redirects, /live/ and the changelog (src/worker/routing.ts keeps the
   // same list). Every other file is served by the assets alone.
   "main": "src/worker/index.ts",
   "assets": {
@@ -44,7 +44,9 @@
       "/precios",
       "/cuenta",
       "/privacidad",
-      "/live/*"
+      "/live/*",
+      "/changelog",
+      "/changelog/media/*"
     ]
   },
   "routes": [

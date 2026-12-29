@@ -1,7 +1,7 @@
 // The search metadata the build writes: the language alternates of a page, the structured data (JSON-LD) of each page and
 // the sitemap. Only the build uses this file; the browser never reads it.
 //
-// Exports: absolute(path), alternatesOf(page), Question, jsonLd(data), structuredData(page, lang, questions),
+// Exports: absolute(path), alternatesOf(page), changelogAlternates(), Question, jsonLd(data), structuredData(page, lang, questions),
 // sitemapXml().
 import { AUCTION, FOOTER_MENU, SITE } from "./site";
 import {
@@ -13,6 +13,7 @@ import {
   type PageKey,
 } from "./paths";
 import { headOf, textIn } from "./meta";
+import { CHANGELOG_PATH } from "./changelog";
 // Every page of the build uses this file, so the translated texts are registered here.
 import "@/texts/all";
 
@@ -32,6 +33,14 @@ export function alternatesOf(page: PageKey): Alternate[] {
       href: absolute(pathOf(page, lang)),
     })),
     { hreflang: "x-default", href: absolute(pathOf(page, "en")) },
+  ];
+}
+
+/** The language alternates of the changelog page: its English address only, and x-default, which is that address too. */
+export function changelogAlternates(): Alternate[] {
+  return [
+    { hreflang: "en", href: absolute(CHANGELOG_PATH) },
+    { hreflang: "x-default", href: absolute(CHANGELOG_PATH) },
   ];
 }
 
@@ -106,7 +115,7 @@ export function structuredData(
   ];
 }
 
-/** The sitemap: every public page in every language, each with its alternates (the Auction page only while it is on). */
+/** The sitemap: every public page in every language, each with its alternates (the Auction page only while it is on), and the changelog page once, in English. */
 export function sitemapXml(): string {
   const pages = PAGE_KEYS.filter((p) => AUCTION || p !== "subasta");
   const urls = pages.flatMap((page) =>
@@ -120,5 +129,8 @@ export function sitemapXml(): string {
       return `  <url>\n    <loc>${absolute(pathOf(page, lang))}</loc>\n${alternates}\n  </url>`;
     }),
   );
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`;
+  const changelog = `  <url>\n    <loc>${absolute(CHANGELOG_PATH)}</loc>\n${changelogAlternates()
+    .map((a) => `    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${a.href}"/>`)
+    .join("\n")}\n  </url>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...urls, changelog].join("\n")}\n</urlset>\n`;
 }
