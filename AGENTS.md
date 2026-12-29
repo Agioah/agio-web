@@ -15,8 +15,14 @@ contribute, security, conduct) go in `.github/`. `.claude/CLAUDE.md` only import
   (`/de/404.html`...) and `sitemap.xml.ts`. A page file only names its page and its language; the page is built in that
   language. The 404 pages share one block (`components/NotFound.astro`); the English one also runs the script that shows the
   Spanish page to a visitor who wants Spanish (`scripts/not-found/`).
+- `src/pages/changelog.astro`: the illustrated changelog at `/changelog`, the one English-only page (no `/es/changelog`, no
+  other language). Its content is read by the Worker from the `changelog` branch of `Agioah/agio-addon` (no deploy to publish a
+  version): `src/worker/changelog.ts` (content cache, `/changelog/media/` proxy), `src/config/changelog.ts` (repo, branch,
+  limits), `src/scripts/changelog/` (parser, checks, render shared by the build and the Worker, browser script), the
+  snapshot in `src/data/changelog/` (the build's fallback). Pictures are not in this repository. How to publish:
+  `docs/publish-changelog.md`.
 - `src/layouts/`, `src/components/`: the page frame (`Base`), the kinds of page (`AppPage`, `ReportPage`, `PricesPage`,
-  `AccountPage`, `PrivacyPage`), the header, the footer (with the language list) and the page script component.
+  `AccountPage`, `PrivacyPage`), the header, the footer (with the language list and the Changelog link) and the page script component.
 - `src/scripts/`: the browser code, TypeScript modules by area: `lib/` (i18n, money, store, dom, icons), `data/` (price
   files), `auction/`, `lists/` (buy lists), `skins/`, `home/`, `app/` (router, drawer, events, entry, the language choice
   in `language.ts`, the markup of the app pages in `render.ts`), `report/`, `not-found/` (the Spanish 404 page for a visitor
@@ -32,8 +38,9 @@ contribute, security, conduct) go in `.github/`. `.claude/CLAUDE.md` only import
 - `public/`: files served as they are (`_headers`, favicon, `og.png`, `robots.txt`, `licenses/`). `public/data/` (prices)
   and `public/icons/` (icon sheets) are generated and git-ignored.
 - `scripts/`: Node tools, by job: `catalogue/` (item names), `prices/` (make or copy the price files), `icons/` (icon sheets),
-  `checks/` (the built site: CSP, search metadata), `texts/` (the translations: `collect.mjs`, `check.mjs`, `import.mjs`).
-- `docs/`: the README, `deploy.md`, `issue-triage.md`, `trademarks.md`.
+  `checks/` (the built site: CSP, search metadata), `texts/` (the translations: `collect.mjs`, `check.mjs`, `import.mjs`),
+  `changelog/` (`fetch.mjs`: refreshes the snapshot from the addon's branch, `mise run changelog`).
+- `docs/`: the README, `deploy.md`, `issue-triage.md`, `trademarks.md`, `publish-changelog.md` (how to publish a changelog version).
 - `tests/fixtures/`: shared test cases read by both the site and the addon (`agio-lists.json`, the format of the lists text),
   used by `src/scripts/lists/codec.test.ts`; the addon's own tests are meant to read the same file (not wired yet: the addon lives in another repository).
 
@@ -91,11 +98,14 @@ mise run check          # types, unit tests, sample icons, texts, build, strict 
 mise run check:texts    # every translation in src/texts is there and keeps the placeholders, tags, quotes and spaces
 mise run check:history  # secret scan of every commit
 mise run format         # prettier on the files it covers (.prettierignore)
+mise run changelog      # refresh the changelog snapshot (fallback) in src/data/changelog/ from the addon's branch (docs/publish-changelog.md)
 mise run deploy         # publish agioah.com: only with the owner's approval, see docs/deploy.md
 ```
 
 ## Rules
 
+- The changelog page (`/changelog`) is the one exception to the ten languages: it is English only, texts and pictures, by the
+  owner's decision. Its footer label, "Changelog", is the same word in every language.
 - Everything is in English: code, docs, commits (Conventional Commits). The UI is in the ten languages of the site: every
   text carries its translations (`L(es, en)` for Spanish and English, `src/texts/<lang>.json` for the eight others), and the
   Spanish is neutral, no voseo.

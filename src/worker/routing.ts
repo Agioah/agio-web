@@ -4,6 +4,7 @@
 // language from an English root address to the address of that language, and marks the English root pages as varying by language and cookie.
 
 import { isLang, pageOf, pathOf, type Lang } from "../config/paths";
+import { CHANGELOG_PATH, MEDIA_PATH } from "../config/changelog";
 import { isLivePath } from "./live";
 
 export type Route =
@@ -15,12 +16,19 @@ export type Route =
     }
   | { kind: "asset"; vary: boolean }
   // The price files under /live/ (live.ts decides which exist and who may read them).
-  | { kind: "live" };
+  | { kind: "live" }
+  // The changelog page (changelog.ts): the built page with its content from the addon's branch.
+  | { kind: "changelog" }
+  // One picture of the changelog, proxied from the addon's branch (changelog.ts).
+  | { kind: "media" };
 
 export const CANONICAL_HOST = "agioah.com";
 export const WWW_HOST = "www.agioah.com";
 export const LANGUAGE_COOKIE = "agio_lang";
 export const VARY = "Accept-Language, Cookie";
+
+// The addresses the Worker answers for the changelog. wrangler.jsonc lists the same addresses in run_worker_first.
+export const CHANGELOG_ROUTES: readonly string[] = [CHANGELOG_PATH, `${MEDIA_PATH}*`];
 
 // The root pages in English. The other languages are under their code (/es, /de). wrangler.jsonc lists the same
 // addresses in run_worker_first: a page added here is added there too.
@@ -136,6 +144,12 @@ export function routeFor(request: Request): Route {
     };
   }
   if (isLivePath(url.pathname)) return { kind: "live" };
+  // The changelog is English only and never redirects by language: its page is the same for every visitor.
+  if (url.pathname === CHANGELOG_PATH) {
+    const readsPage = request.method === "GET" || request.method === "HEAD";
+    return readsPage ? { kind: "changelog" } : { kind: "asset", vary: false };
+  }
+  if (url.pathname.startsWith(MEDIA_PATH)) return { kind: "media" };
   if (!ENGLISH_PAGES.includes(url.pathname))
     return { kind: "asset", vary: false };
   const readsPage = request.method === "GET" || request.method === "HEAD";

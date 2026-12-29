@@ -2,20 +2,24 @@
 // The footer of every public page: the mark, the pages as icons with their name, the language list (not on the
 // 404 page), the addon's CurseForge page and one legal line. The support link is in the header, not here.
 // It is static (no script): the page's column keeps it at the end of the screen when the content is short (site.css).
-// The links are in the language of the page (config/paths.ts).
+// The links are in the language of the page (config/paths.ts). Every footer links to the changelog page (config/changelog.ts),
+// which is English only.
 import Mark from "./Mark.astro";
-import { DOWNLOAD_ICON, FOOT_ICONS } from "./footer-icons";
+import { CHANGELOG_ICON, DOWNLOAD_ICON, FOOT_ICONS } from "./footer-icons";
 import { CURSEFORGE_URL, FOOTER_MENU, LANGUAGES } from "@/config/site";
+import { CHANGELOG_PATH } from "@/config/changelog";
 import { textIn } from "@/config/meta";
 import { pathOf, type Lang, type PageKey } from "@/config/paths";
 
 interface Props {
-  current?: PageKey | "";
+  current?: PageKey | "changelog" | "";
   lang: Lang;
   withLanguage?: boolean;
+  // The value the language list shows (a language or "auto"); the page's script sets it when the page has none.
+  listLanguage?: string;
 }
 
-const { current = "", lang, withLanguage = true } = Astro.props;
+const { current = "", lang, withLanguage = true, listLanguage } = Astro.props;
 ---
 
 <footer class="band foot">
@@ -28,6 +32,10 @@ const { current = "", lang, withLanguage = true } = Astro.props;
       </a>
     ))
   }
+    <a href={CHANGELOG_PATH} aria-current={current === "changelog" ? "page" : undefined}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={CHANGELOG_ICON}></svg>
+      <span>{textIn(lang, "Changelog", "Changelog")}</span>
+    </a>
     <a
       href={CURSEFORGE_URL}
       target="_blank"
@@ -46,7 +54,7 @@ const { current = "", lang, withLanguage = true } = Astro.props;
     <span class="lang-pick">
       <svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.5 2.6 3.6 5.6 3.6 9s-1.1 6.4-3.6 9c-2.5-2.6-3.6-5.6-3.6-9S9.5 5.6 12 3z"/></svg>
       <select id="lang" aria-label="Idioma / Language" autocomplete="off">
-        {LANGUAGES.map(([id, es, en]) => <option value={id}>{id === "auto" ? textIn(lang, es, en) : en}</option>)}
+        {LANGUAGES.map(([id, es, en]) => <option value={id} selected={id === listLanguage}>{id === "auto" ? textIn(lang, es, en) : en}</option>)}
       </select>
       <svg class="lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </span>
