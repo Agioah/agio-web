@@ -33,6 +33,14 @@ into one addon.
 const lists = (blocks: Block[]) => blocks.filter((b) => b.kind === "list");
 
 describe("parseChangelog", () => {
+  it("shows nothing of a comment, on one line or on several", () => {
+    const { versions } = parseChangelog("## 0.2.0\n\nShown.\n\n<!-- one -->\n<!-- two\n- hidden item\n-->\n\n- Item.\n");
+    const page = JSON.stringify(versions);
+    expect(page).toContain("Shown.");
+    expect(page).toContain("Item.");
+    expect(page).not.toMatch(/one|two|hidden|--/);
+  });
+
   it("reads the versions in the order of the file and leaves the preamble out", () => {
     const { versions } = parseChangelog(SAMPLE);
     expect(versions.map((v) => v.version)).toEqual(["0.2.0", "0.1.0"]);

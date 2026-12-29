@@ -1,5 +1,3 @@
-<!-- Copied by scripts/changelog/fetch.mjs from the latest release of the addon, while its changelog branch does not exist. Do not edit: run mise run changelog. -->
-
 # Changelog
 
 What changed for players in each version. The section of a version is also its text in CurseForge and in GitHub.

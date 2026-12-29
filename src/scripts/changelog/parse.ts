@@ -100,9 +100,14 @@ export function parseChangelog(markdown: string): Changelog {
     version = null;
   };
 
+  // A comment starts a line of its own and may take several lines: none of them is shown.
+  let inComment = false;
   for (const raw of markdown.split("\n")) {
     const line = raw.replace(/\s+$/, "");
-    if (/^<!--.*-->$/.test(line.trim())) continue;
+    if (inComment || line.trimStart().startsWith("<!--")) {
+      inComment = !line.endsWith("-->");
+      continue;
+    }
     if (/^##\s/.test(line)) {
       closeVersion();
       version = { version: versionOfHeading(line.replace(/^##\s+/, "")), intro: [], sections: [] };
