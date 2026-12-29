@@ -100,3 +100,7 @@ run = "node scripts/catalogue/build.mjs"
 [tasks.prototype]
 description = "Build the website as a prototype for a claude.ai artifact (static files, no server); default folder outside the repo, or the folder given"
 run = "node scripts/prototype/build.mjs"
+
+[tasks.changelog]
+description = "Download the addon's changelog (latest release) and its release dates into src/data/changelog/"
+run = "node scripts/changelog/fetch.mjs"

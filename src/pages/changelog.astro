@@ -1,0 +1,39 @@
+---
+// The illustrated changelog (/changelog): English only, at this one address (config/changelog.ts). The page is built from the
+// snapshot in src/data/changelog (scripts/changelog/load.ts); the Worker replaces that content with the current one from the
+// addon's branch on each request (src/worker/changelog.ts), using the same render functions. A problem in the snapshot stops
+// the build, so a broken card is never published. The pictures are not in this build: the Worker serves them.
+import Base from "@/layouts/Base.astro";
+import { snapshotHtml } from "@/scripts/changelog/load";
+import "@/styles/changelog.css";
+
+const content = snapshotHtml();
+---
+
+<Base page="changelog" lang="en" listLanguage="en">
+  <main id="view" tabindex="-1" class="cl">
+    <section class="band cl-hero">
+      <h1>Changelog</h1>
+      <p>What changed in each version of Agio, with before and after pictures of the screens that changed.</p>
+    </section>
+    <changelog-root set:html={content}></changelog-root>
+  </main>
+  <dialog id="zoom" class="cl-zoom-dialog" aria-labelledby="zoom-title">
+    <div class="cl-zoom-head">
+      <h2 id="zoom-title"></h2>
+      <form method="dialog">
+        <button type="submit" class="btn quiet">Close</button>
+      </form>
+    </div>
+    <div id="zoom-tools" class="cl-zoom-tools" hidden>
+      <button type="button" class="btn quiet" data-zoom-side="before" aria-pressed="false">Before</button>
+      <button type="button" class="btn quiet" data-zoom-side="after" aria-pressed="true">After</button>
+    </div>
+    <img id="zoom-img" class="cl-zoom-img" alt="" decoding="async" />
+  </dialog>
+</Base>
+
+<script>
+  import { start } from "@/scripts/changelog/start";
+  start();
+</script>

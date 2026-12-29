@@ -73,3 +73,15 @@ describe("public/_headers", () => {
     expect(workerPolicy?.headers.get("Content-Security-Policy")).toContain("connect-src 'self' https://vault.agioah.com");
   });
 });
+
+describe("the changelog cache", () => {
+  const rule = (address: string) => rules.find((r) => r.address === address);
+
+  it("gives the changelog page the no-transform cache of the other pages", () => {
+    expect(rule("/changelog")?.headers.get("Cache-Control")).toBe("public, max-age=0, must-revalidate, no-transform");
+  });
+
+  it("has no rule for the pictures: the Worker serves them under /changelog/media/ with its own headers", () => {
+    expect(rules.some((r) => r.address.startsWith("/changelog/"))).toBe(false);
+  });
+});

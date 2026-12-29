@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import worker from "./index";
 import {
+  CHANGELOG_ROUTES,
   ENGLISH_PAGES,
   LEGACY_REDIRECTS,
   languageFromAcceptLanguage,
@@ -435,5 +437,50 @@ describe("fetch", () => {
     expect(response.headers.get("Location")).toBe("/es/subasta?x=2");
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Vary")).toBe("Accept-Language, Cookie");
+  });
+});
+
+describe("the changelog page", () => {
+  it("is never redirected for a visitor who wants another language", () => {
+    const cases: Record<string, string>[] = [
+      { "Accept-Language": "es-ES" },
+      { Cookie: "agio_lang=es" },
+      { "Accept-Language": "de", Cookie: "agio_lang=fr" },
+    ];
+    for (const headers of cases) {
+      expect(routeFor(req("/changelog", { headers }))).toEqual({ kind: "changelog" });
+    }
+  });
+
+  it("is not an English root page, so it is never sent to a language", () => {
+    expect(ENGLISH_PAGES).not.toContain("/changelog");
+  });
+
+  it("answers any other method on the page from the assets, unchanged", () => {
+    expect(routeFor(req("/changelog", { method: "POST" }))).toEqual({ kind: "asset", vary: false });
+  });
+
+  it("sends the pictures of the changelog to the media handler, whatever the method", () => {
+    expect(routeFor(req("/changelog/media/0.18.1/window-after.webp"))).toEqual({ kind: "media" });
+    expect(routeFor(req("/changelog/media/0.18.1/window.webp", { method: "POST" }))).toEqual({ kind: "media" });
+  });
+
+  it("gives the content of the page from the branch, with the built page as the shell", async () => {
+    const { env } = fakeAssets(() => new Response("<html><changelog-root></changelog-root></html>"));
+    const response = await worker.fetch(req("/changelog"), env);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("<changelog-root>");
+  });
+});
+
+describe("wrangler.jsonc runs the Worker for the same addresses as routing.ts", () => {
+  const config = JSON.parse(
+    readFileSync(new URL("../../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""),
+  ) as { assets: { run_worker_first: string[] } };
+  const listed = [...config.assets.run_worker_first].sort();
+  const expected = [...ENGLISH_PAGES, ...Object.keys(LEGACY_REDIRECTS), "/live/*", ...CHANGELOG_ROUTES].sort();
+
+  it("lists exactly the English pages, the legacy redirects, /live/* and the changelog", () => {
+    expect(listed).toEqual(expected);
   });
 });

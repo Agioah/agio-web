@@ -4,51 +4,33 @@
 // A choice switches the open page in place (switch-language.ts). A page moves at its start only for a visitor who has a
 // choice in localStorage but no cookie (see alignTarget).
 //
-// Exports: Choice, COOKIE, isChoice(v), storedChoice(), Jar, browserJar, alignTarget(...), autoLanguage(languages),
-// targetOf(lang, page, here), alignLanguage(page), chooseLanguage(value, page, repaint), keepLanguage(), syncLanguageList().
-import { LANGS, isLang, langOf, pathOf, type Lang, type PageKey } from "@/config/paths";
+// The pure choice (Choice, storedChoice, saveChoice, autoLanguage, the cookie) is in choice.ts and re-exported here.
+// The changelog page (/changelog) keeps the language of the visitor: keepLanguage() does nothing on that page.
+// Exports: alignTarget(...), targetOf(lang, page, here), alignLanguage(page), chooseLanguage(value, page, repaint),
+// keepLanguage(), syncLanguageList(), and the re-exports of choice.ts.
+import { langOf, pathOf, type Lang, type PageKey } from "@/config/paths";
+import { isChangelogPath } from "@/config/changelog";
 import { $ } from "@/scripts/lib/dom";
-import { store } from "@/scripts/lib/store";
-import { languageFromAcceptLanguage } from "@/worker/routing";
 import { switchLanguage } from "./switch-language";
+import {
+  autoLanguage,
+  browserJar,
+  COOKIE,
+  isChoice,
+  saveChoice,
+  storedChoice,
+  type Choice,
+  type Jar,
+} from "./choice";
 
-export type Choice = "auto" | Lang;
-
-export const COOKIE = "agio_lang";
-const KEY = "lang";
-const ONE_YEAR = 31536000;
-
-export const isChoice = (v: unknown): v is Choice =>
-  v === "auto" || isLang(v);
-
-/** The visitor's stored choice; "auto" when there is none, or when the stored value is not a choice. */
-export function storedChoice(): Choice {
-  const v = store.get<unknown>(KEY, "auto");
-  return isChoice(v) ? v : "auto";
-}
-
-/** Where the language cookie is kept: the browser's cookies, or a fake one in the tests. */
-export interface Jar {
-  /** The value of the cookie, or null when it is missing. */
-  read(): string | null;
-  write(lang: Lang): void;
-  clear(): void;
-}
-
-export const browserJar: Jar = {
-  read() {
-    for (const part of document.cookie.split(";")) {
-      const [name, ...value] = part.trim().split("=");
-      if (name === COOKIE) return value.join("=");
-    }
-    return null;
-  },
-  write(lang) {
-    document.cookie = `${COOKIE}=${lang}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax; Secure`;
-  },
-  clear() {
-    document.cookie = `${COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; Secure`;
-  },
+export {
+  autoLanguage,
+  browserJar,
+  COOKIE,
+  isChoice,
+  storedChoice,
+  type Choice,
+  type Jar,
 };
 
 /**
@@ -75,10 +57,6 @@ export function alignTarget(
   if (jar.read() !== choice || choice === pageLang) return null;
   return addressOf(choice);
 }
-
-/** The language "auto" opens: the first language of the browser's list that the site has, English when none is. */
-export const autoLanguage = (languages: readonly string[]): Lang =>
-  languageFromAcceptLanguage(languages.join(",")) ?? "en";
 
 /**
  * The address of a page in a language, with the query and the hash kept. Returns null when the page is already that address.
@@ -115,17 +93,7 @@ export async function chooseLanguage(
   page: PageKey,
   repaint: () => void,
 ): Promise<void> {
-  // The site's own value, never the text of the page: it ends up in an address.
-  const choice: Choice = LANGS.find((lang) => lang === value) ?? "auto";
-  store.set(KEY, choice);
-  try {
-    if (choice === "auto") browserJar.clear();
-    else browserJar.write(choice);
-  } catch (error) {
-    console.warn("agio: language cookie refused", {
-      name: error instanceof Error ? error.name : undefined,
-    });
-  }
+  const choice = saveChoice(value);
   const lang =
     choice === "auto"
       ? autoLanguage(navigator.languages ?? [navigator.language])
@@ -136,6 +104,8 @@ export async function chooseLanguage(
 
 /** Keeps the page's language in the cookie, for a visit that leaves the site and comes back to an English address. */
 export function keepLanguage(): void {
+  // The changelog page is English whatever the visitor chose: a sign-in there keeps the stored choice as it is.
+  if (isChangelogPath(location.pathname)) return;
   try {
     browserJar.write(langOf(location.pathname));
   } catch (error) {

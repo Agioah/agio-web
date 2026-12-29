@@ -37,17 +37,17 @@ mise run check        # every check that CI runs
 
 ## Where things are
 
-| Folder                            | What it holds                                                                               |
-| --------------------------------- | ------------------------------------------------------------------------------------------- |
-| `src/pages/`                      | One file per address: English at the root, Spanish under `es/`, the others under `[lang]/`. |
-| `src/layouts/`, `src/components/` | The page frames, the header and the footer.                                                 |
-| `src/scripts/`                    | The code that runs in the browser, one folder per area.                                     |
-| `src/styles/`                     | The stylesheets: `shared/` for the whole site, `pages/` for one page.                       |
-| `src/texts/`                      | The translations of the eight languages written from English, one JSON per language.        |
-| `src/data/`, `src/config/`        | Sample data and the settings of the site (addresses, menu, languages, titles).              |
-| `public/`                         | Files served as they are: icon, headers, `robots.txt`.                                      |
-| `scripts/`                        | Tools that run on a computer: item catalogue, prices, icon sheets, translations and checks. |
-| `docs/`                           | This page, the deploy notes, the issue triage design and the trademarks.                    |
+| Folder                            | What it holds                                                                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `src/pages/`                      | One file per address: English at the root, Spanish under `es/`, the others under `[lang]/`.                             |
+| `src/layouts/`, `src/components/` | The page frames, the header and the footer.                                                                             |
+| `src/scripts/`                    | The code that runs in the browser, one folder per area.                                                                 |
+| `src/styles/`                     | The stylesheets: `shared/` for the whole site, `pages/` for one page.                                                   |
+| `src/texts/`                      | The translations of the eight languages written from English, one JSON per language.                                    |
+| `src/data/`, `src/config/`        | Sample data and the settings of the site (addresses, menu, languages, titles).                                          |
+| `public/`                         | Files served as they are: icon, headers, `robots.txt`.                                                                  |
+| `scripts/`                        | Tools that run on a computer: item catalogue, prices, icon sheets, translations and checks.                             |
+| `docs/`                           | This page, the deploy notes, the issue triage design, the trademarks, and the changelog page with how to publish to it. |
 
 Commands and rules for coding agents and contributors are in [AGENTS.md](../AGENTS.md). How to contribute is in
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md). Deploy notes are in [deploy.md](deploy.md).
