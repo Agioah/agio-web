@@ -17,8 +17,9 @@ export const isChangelogPath = (path: string): boolean =>
 
 /**
  * Where the changelog content is read from: one public repository and one branch of it. The files at the root of the branch
- * are CHANGELOG.md, releases.json (version: "YYYY-MM-DD"), <version>.json (the cards) and <version>/<file>.webp (the pictures).
- * Production always reads this address. The Worker accepts another base only on a local address, for local runs (wrangler dev).
+ * are CHANGELOG.md, releases.json (version: "YYYY-MM-DD"), coming-up.json (optional planned items), <version>.json (the cards)
+ * and <version>/<file>.webp (the pictures). Production always reads this address. The Worker accepts another base only on a
+ * local address, for local runs (wrangler dev).
  */
 export const CHANGELOG_SOURCE = {
   repo: "Agioah/agio-addon",
@@ -50,6 +51,10 @@ export const CHANGELOG_LIMITS = {
   itemsPerBlock: 300,
   runChars: 2_000,
   releases: 500,
+  comingUpItems: 12,
+  comingUpVersion: 40,
+  comingUpArea: 40,
+  comingUpText: 160,
   cardsPerVersion: 80,
   cardTitle: 160,
   cardArea: 60,

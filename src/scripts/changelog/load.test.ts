@@ -38,8 +38,19 @@ describe("the snapshot in src/data/changelog", () => {
 
   it("gives the same page the Worker gives for the same content, so the build and the Worker agree", () => {
     const shell = `<main><${CONTENT_TAG}></${CONTENT_TAG}></main>`;
-    const fromWorker = fillChangelog(shell, renderChangelog(buildEntries(snapshotBundle())));
+    const bundle = snapshotBundle();
+    const fromWorker = fillChangelog(shell, renderChangelog(buildEntries(bundle), bundle.comingUp));
     expect(fromWorker).toBe(`<main><${CONTENT_TAG}>${snapshotHtml()}</${CONTENT_TAG}></main>`);
+  });
+
+  it("loads the sample coming-up.json and renders it above the versions", () => {
+    const bundle = snapshotBundle();
+    expect(bundle.comingUp?.schema).toBe(1);
+    expect(bundle.comingUp?.items).toHaveLength(9);
+    const html = snapshotHtml();
+    expect(html).toContain("Coming up");
+    expect(html).toContain("Subject to change");
+    expect(html.indexOf("Coming up")).toBeLessThan(html.indexOf('id="v0-18-1"'));
   });
 
   it("points its pictures at the Worker's media folder, never at the public folder", () => {

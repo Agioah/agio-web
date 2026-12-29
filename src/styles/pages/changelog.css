@@ -9,6 +9,11 @@ html { scroll-padding-top: calc(var(--sticky-top, 0px) + 16px); }
 .cl-hero h1 { margin: 0 0 12px; }
 .cl-hero p { font-size: 18px; max-width: 60ch; }
 
+.cl-coming { padding-top: 12px; padding-bottom: 16px; }
+.cl-coming-groups { display: grid; gap: 18px; }
+.cl-coming-group { display: grid; gap: 8px; }
+.cl-coming-group .cl-area { margin: 0; }
+
 .cl-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; padding-top: 12px; }
 
 /* The version index: a column that sticks under the header on a wide screen, a row of chips on a phone. */
@@ -54,6 +59,7 @@ html { scroll-padding-top: calc(var(--sticky-top, 0px) + 16px); }
 .cl-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 1px 9px; border-radius: 999px; font: 700 12px Inter, sans-serif; }
 .cl-badge-changed { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
 .cl-badge-new { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.cl-badge-planned { background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--acc); }
 
 /* The pictures. Without the script, a changed card shows its two pictures one above the other, each with its caption. */
 .cl-pic { position: relative; margin: 0; min-width: 0; }

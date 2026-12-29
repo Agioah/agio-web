@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { CURSEFORGE_URL } from "../../config/site";
 import { buildEntries, type Bundle } from "./entries";
 import type { Change, Pictures } from "./pictures";
-import { CONTENT_TAG, escapeHtml, fillChangelog, renderChangelog } from "./render";
+import { CONTENT_TAG, escapeHtml, fillChangelog, renderChangelog, renderComingUp } from "./render";
 
 const shot = (src: string) => ({ src, width: 800, height: 600 });
 const changed = (id: string, extra: Partial<Change> = {}): Change => ({
@@ -117,6 +117,43 @@ describe("renderChangelog", () => {
   it("writes the same HTML for the same content every time", () => {
     const data = bundle(TEXT, { "0.18.1": { version: "0.18.1", previous: "0.18.0", changes: [changed("a")] } }, { "0.18.1": "2026-12-27" });
     expect(renderChangelog(buildEntries(data))).toBe(renderChangelog(buildEntries(data)));
+  });
+});
+
+describe("renderComingUp", () => {
+  it("returns nothing when missing or empty", () => {
+    expect(renderComingUp(null)).toBe("");
+    expect(renderComingUp({ schema: 1, items: [] })).toBe("");
+  });
+
+  it("renders above the versions list, grouped by version then area, with the Subject to change badge", () => {
+    const html = renderChangelog(buildEntries(bundle(TEXT)), {
+      schema: 1,
+      items: [
+        { version: "0.19.0", area: "Auction House", text: "First AH item." },
+        { version: "0.19.0", area: "Prices", text: "Price item." },
+        { version: "0.19.0", area: "Auction House", text: "Second AH item." },
+        { version: "0.20.0", area: "Professions", text: "Later item." },
+      ],
+    });
+    expect(html.indexOf("Coming up")).toBeGreaterThan(-1);
+    expect(html.indexOf("Coming up")).toBeLessThan(html.indexOf('class="cl-layout band"'));
+    expect(html).toContain("Subject to change");
+    expect(html.split("Auction House").length - 1).toBe(1);
+    expect(html.indexOf("0.19.0")).toBeLessThan(html.indexOf("0.20.0"));
+    expect(html).not.toMatch(/\sstyle=/);
+  });
+
+  it("escapes markup in version, area and text", () => {
+    const html = renderComingUp({
+      schema: 1,
+      items: [{ version: "0.19.0", area: "<b>Area</b>", text: '<script>alert(1)</script> & <img src=x onerror=alert(2)>' }],
+    });
+    expect(html).not.toContain("<script");
+    expect(html).not.toContain("<b>Area</b>");
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(html).toContain("&lt;b&gt;Area&lt;/b&gt;");
   });
 });
 
