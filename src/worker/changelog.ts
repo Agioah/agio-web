@@ -12,7 +12,7 @@ import { buildEntries, type Bundle } from "../scripts/changelog/entries";
 import { parseChangelog } from "../scripts/changelog/parse";
 import { validatePictureFile, isMediaVersion, type Pictures } from "../scripts/changelog/pictures";
 import { fillChangelog, renderChangelog } from "../scripts/changelog/render";
-import { releasesOf, textProblems } from "../scripts/changelog/validate";
+import { comingUpOf, releasesOf, textProblems, type ComingUp } from "../scripts/changelog/validate";
 import type { EdgeCache } from "./live-serve";
 
 /** What the Worker needs from its runtime: a fetch, the cache of the zone (or null), and a clock. */
@@ -38,6 +38,7 @@ const USER_AGENT = "agio-web-changelog";
 const TIMED_OUT = Symbol("timed out");
 const MAX_JSON_BYTES = 256 * 1024;
 const MAX_RELEASES_BYTES = 64 * 1024;
+const MAX_COMING_UP_BYTES = 16 * 1024;
 const REV = /^[A-Za-z0-9._-]+$/;
 const MEDIA_FILE = /^(\d+\.\d+\.\d+)\/([a-z0-9-]+\.webp)$/;
 
@@ -112,9 +113,10 @@ function jsonOf(body: string): unknown {
  */
 export async function refresh(src: Source, last: Bundle | null): Promise<Bundle | null> {
   const started = src.now();
-  const [textPart, releasePart] = await Promise.all([
+  const [textPart, releasePart, comingUpPart] = await Promise.all([
     download(src, `${src.base}/CHANGELOG.md`, CHANGELOG_TIMING.fetchMs, L.textBytes),
     download(src, `${src.base}/releases.json`, CHANGELOG_TIMING.fetchMs, MAX_RELEASES_BYTES),
+    download(src, `${src.base}/coming-up.json`, CHANGELOG_TIMING.fetchMs, MAX_COMING_UP_BYTES),
   ]);
 
   let text: string | null = null;
@@ -150,6 +152,18 @@ export async function refresh(src: Source, last: Bundle | null): Promise<Bundle 
     }
   }
 
+  let comingUp: ComingUp | null = null;
+  if (comingUpPart.state === "ok") {
+    const parsed = comingUpOf(jsonOf(comingUpPart.body));
+    if (parsed.problems.length > 0) {
+      log("warn", "changelog.coming_up_refused", { problems: parsed.problems.length, first: parsed.problems[0] ?? "" });
+    } else if (parsed.comingUp && parsed.comingUp.items.length > 0) {
+      comingUp = parsed.comingUp;
+    }
+  } else if (comingUpPart.state === "failed") {
+    log("warn", "changelog.coming_up_unavailable", { state: comingUpPart.state, reason: comingUpPart.reason });
+  }
+
   const versions = parseChangelog(text).versions.map((v) => v.version).filter(isMediaVersion);
   const pictures: Record<string, Pictures> = {};
   await Promise.all(
@@ -171,7 +185,7 @@ export async function refresh(src: Source, last: Bundle | null): Promise<Bundle 
     }),
   );
   log("info", "changelog.refreshed", { versions: versions.length, ms: src.now() - started });
-  return { text, releases, pictures };
+  return { text, releases, pictures, comingUp };
 }
 
 /** Reads the stored copy: from the cache of the zone, or from the isolate's memory when there is no cache. */
@@ -201,7 +215,10 @@ function isStored(value: unknown): value is Stored {
     typeof b.releases === "object" &&
     b.releases !== null &&
     typeof b.pictures === "object" &&
-    b.pictures !== null
+    b.pictures !== null &&
+    (b.comingUp === undefined ||
+      b.comingUp === null ||
+      (typeof b.comingUp === "object" && !Array.isArray(b.comingUp)))
   );
 }
 
@@ -319,7 +336,7 @@ export async function servePage(
   const text = await shell.text();
   let html: string | null = null;
   try {
-    html = fillChangelog(text, renderChangelog(buildEntries(bundle)));
+    html = fillChangelog(text, renderChangelog(buildEntries(bundle), bundle.comingUp));
   } catch (error) {
     log("error", "changelog.render_failed", { name: error instanceof Error ? error.name : "error" });
   }

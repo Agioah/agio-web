@@ -20,6 +20,13 @@ const SHELL =
 const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 1, 2, 3, 4]);
 const TEXT = "# Changelog\n\n## 0.18.1\n\n### Interface\n\n- Shows the new window.\n\n## 0.18.0\n\n- Earlier change.\n";
 const RELEASES = JSON.stringify({ "0.18.1": "2026-12-27", "0.18.0": "2026-12-27" });
+const COMING_UP = JSON.stringify({
+  schema: 1,
+  items: [
+    { version: "0.19.0", area: "Auction House", text: "A clear message when the game is busy." },
+    { version: "0.19.0", area: "Prices", text: "Read prices of other auction addons." },
+  ],
+});
 const card = (version: string, previous: string | null = "0.18.0") =>
   JSON.stringify({
     version,
@@ -337,6 +344,75 @@ describe("the content from the branch", () => {
     const response = await servePage(pageRequest("HEAD"), src, assets, j.waitUntil);
     expect(response.status).toBe(200);
     expect(response.body).toBeNull();
+    await j.done();
+  });
+
+  it("renders coming-up.json above the versions when valid", async () => {
+    const { src } = makeSource(files({ "coming-up.json": COMING_UP }));
+    const j = jobs();
+    const response = await servePage(pageRequest(), src, assets, j.waitUntil);
+    const html = await response.text();
+    expect(html).toContain("Coming up");
+    expect(html).toContain("Subject to change");
+    expect(html).toContain("A clear message when the game is busy.");
+    expect(html.indexOf("Coming up")).toBeLessThan(html.indexOf('id="v0-18-1"'));
+    await j.done();
+  });
+
+  it("hides the Coming up section when coming-up.json is missing, leaving the rest unchanged", async () => {
+    const { src } = makeSource(files());
+    const j = jobs();
+    const response = await servePage(pageRequest(), src, assets, j.waitUntil);
+    const html = await response.text();
+    expect(html).not.toContain("Coming up");
+    expect(html).toContain('id="v0-18-1"');
+    await j.done();
+  });
+
+  it("hides the Coming up section and logs when coming-up.json has a bad shape or too many/long items", async () => {
+    const badCases = [
+      "<html>not json</html>",
+      JSON.stringify({ schema: 2, items: [] }),
+      JSON.stringify({
+        schema: 1,
+        items: Array.from({ length: CHANGELOG_LIMITS.comingUpItems + 1 }, () => ({
+          version: "0.19.0",
+          area: "Auction House",
+          text: "Item.",
+        })),
+      }),
+      JSON.stringify({
+        schema: 1,
+        items: [
+          { version: "0.19.0", area: "Good", text: "Good." },
+          { version: "0.19.0", area: "a".repeat(CHANGELOG_LIMITS.comingUpArea + 1), text: "Too long." },
+        ],
+      }),
+    ];
+    for (const bad of badCases) {
+      const { src } = makeSource(files({ "coming-up.json": bad }));
+      const j = jobs();
+      const response = await servePage(pageRequest(), src, assets, j.waitUntil);
+      const html = await response.text();
+      expect(html).not.toContain("Coming up");
+      expect(html).toContain('id="v0-18-1"');
+      await j.done();
+    }
+    expect(console.warn).toHaveBeenCalled();
+  });
+
+  it("shows markup inside coming-up.json as escaped text", async () => {
+    const hostile = JSON.stringify({
+      schema: 1,
+      items: [{ version: "0.19.0", area: "<b>AH</b>", text: "<script>alert(1)</script> item" }],
+    });
+    const { src } = makeSource(files({ "coming-up.json": hostile }));
+    const j = jobs();
+    const response = await servePage(pageRequest(), src, assets, j.waitUntil);
+    const html = await response.text();
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt; item");
+    expect(html).toContain("&lt;b&gt;AH&lt;/b&gt;");
+    expect(html).not.toContain("<script>alert");
     await j.done();
   });
 });

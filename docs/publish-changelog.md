@@ -9,12 +9,13 @@ the new content within about five minutes.
 The branch is `changelog` of [`Agioah/agio-addon`](https://github.com/Agioah/agio-addon). Its files sit at the root of the
 branch:
 
-| File               | What it holds                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
-| `CHANGELOG.md`     | The text of every version, one `## <version>` section each, newest first.                              |
-| `releases.json`    | The release date of each version: `{ "0.18.2": "2026-12-27" }`.                                        |
-| `<version>.json`   | The cards of one version (what changed on screen). Optional: a version without it shows its text only. |
-| `<version>/*.webp` | The pictures that the cards of that version name. They are served by the Worker, not by the site.      |
+| File               | What it holds                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `CHANGELOG.md`     | The text of every version, one `## <version>` section each, newest first.                                      |
+| `releases.json`    | The release date of each version: `{ "0.18.2": "2026-12-27" }`.                                                |
+| `coming-up.json`   | Optional planned items shown in a collapsed "Coming up" rollup above the versions, marked "Subject to change". |
+| `<version>.json`   | The cards of one version (what changed on screen). Optional: a version without it shows its text only.         |
+| `<version>/*.webp` | The pictures that the cards of that version name. They are served by the Worker, not by the site.              |
 
 The site never stores these pictures or this text. The Worker reads them from the branch with no token, and serves them
 from its cache.
@@ -77,6 +78,8 @@ The Worker checks every file before it shows it. These are the limits:
 
 - `CHANGELOG.md`: 300 KB; 60 versions; 40 sections per version; 300 items per list; 2000 characters per line.
 - `releases.json`: 500 entries.
+- `coming-up.json`: `schema: 1`; at most 12 items; `version` made of digits and dots (up to 40 characters); `area` up to 40
+  characters; `text` up to 160 characters. No release date is shown.
 - `<version>.json`: 80 cards per version; `id` up to 60 characters; `title` up to 160; `area` up to 60; `text` up to 1000;
   `rev` up to 32 characters.
 - A picture: WebP, at most 2 MB, at most 10000 pixels per side.
@@ -89,6 +92,8 @@ The page never shows an error and never goes empty. The Worker keeps the last go
 
 - A text or a date file that fails its checks, or cannot be read, keeps the last good copy. A date file with some valid entries
   keeps the valid ones.
+- A `coming-up.json` file that is missing, cannot be read, or fails any check (even a single bad item) hides the whole
+  "Coming up" section and leaves the rest of the page unchanged.
 - A card file that fails its checks drops only the pictures of that version. The text and the other versions are unchanged.
 - A picture that cannot be read hides its own card on the page. A picture that is not WebP is refused.
 - Before the first copy of the branch is read, the page shows the snapshot built into the site (see below).
@@ -108,7 +113,7 @@ limits above.
 
 ## The snapshot in the site
 
-The site keeps a copy of the content in `src/data/changelog/` (`CHANGELOG.md`, `releases.json`, `<version>.json`). It is the
+The site keeps a copy of the content in `src/data/changelog/` (`CHANGELOG.md`, `releases.json`, `coming-up.json`, `<version>.json`). It is the
 build's fallback, shown when the branch cannot be read before the first copy is stored. It is not the source of the page.
 To refresh the snapshot from the branch, run this in the repository (PowerShell):
 

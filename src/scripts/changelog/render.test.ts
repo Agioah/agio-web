@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { CURSEFORGE_URL } from "../../config/site";
 import { buildEntries, type Bundle } from "./entries";
 import type { Change, Pictures } from "./pictures";
-import { CONTENT_TAG, escapeHtml, fillChangelog, renderChangelog } from "./render";
+import { CONTENT_TAG, escapeHtml, fillChangelog, renderChangelog, renderComingUp } from "./render";
 
 const shot = (src: string) => ({ src, width: 800, height: 600 });
 const changed = (id: string, extra: Partial<Change> = {}): Change => ({
@@ -117,6 +117,71 @@ describe("renderChangelog", () => {
   it("writes the same HTML for the same content every time", () => {
     const data = bundle(TEXT, { "0.18.1": { version: "0.18.1", previous: "0.18.0", changes: [changed("a")] } }, { "0.18.1": "2026-12-27" });
     expect(renderChangelog(buildEntries(data))).toBe(renderChangelog(buildEntries(data)));
+  });
+});
+
+describe("renderComingUp", () => {
+  it("returns nothing when missing or empty", () => {
+    expect(renderComingUp(null)).toBe("");
+    expect(renderComingUp({ schema: 1, items: [] })).toBe("");
+  });
+
+  it("renders a closed details rollup above the versions list for multiple versions, with version headings", () => {
+    const html = renderChangelog(buildEntries(bundle(TEXT)), {
+      schema: 1,
+      items: [
+        { version: "0.19.0", area: "Auction House", text: "First AH item." },
+        { version: "0.19.0", area: "Prices", text: "Price item." },
+        { version: "0.19.0", area: "Auction House", text: "Second AH item." },
+        { version: "0.20.0", area: "Professions", text: "Later item." },
+      ],
+    });
+    expect(html.indexOf("Coming up")).toBeGreaterThan(-1);
+    expect(html.indexOf("Coming up")).toBeLessThan(html.indexOf('class="cl-layout band"'));
+    expect(html).toContain('<details class="cl-coming-details">');
+    expect(html).not.toContain("<details class=\"cl-coming-details\" open");
+    expect(html).toContain('id="coming-up-title"><span class="cl-coming-text"><span>Coming up · 4 planned changes</span>');
+    expect(html).toContain("Subject to change");
+    expect(html).toContain('<h2 class="cl-coming-version">0.19.0</h2>');
+    expect(html).toContain('<h2 class="cl-coming-version">0.20.0</h2>');
+    expect(html).toContain('<h3 class="cl-coming-area">Auction House</h3>');
+    expect(html.split("Auction House").length - 1).toBe(1);
+    expect(html.indexOf("0.19.0")).toBeLessThan(html.indexOf("0.20.0"));
+    expect(html).not.toMatch(/\sstyle=/);
+  });
+
+  it("names the single version in the summary, uses singular for one change, and omits the version heading", () => {
+    const single = renderComingUp({
+      schema: 1,
+      items: [{ version: "0.19.0", area: "Prices", text: "Only item." }],
+    });
+    expect(single).toContain("<span>Coming up in 0.19.0 · 1 planned change</span>");
+    expect(single).toContain("Subject to change");
+    expect(single).not.toContain("cl-coming-version");
+    expect(single).toContain('<h2 class="cl-coming-area">Prices</h2>');
+
+    const plural = renderComingUp({
+      schema: 1,
+      items: [
+        { version: "0.19.0", area: "Prices", text: "First item." },
+        { version: "0.19.0", area: "Deals", text: "Second item." },
+      ],
+    });
+    expect(plural).toContain("<span>Coming up in 0.19.0 · 2 planned changes</span>");
+    expect(plural).toContain("Subject to change");
+    expect(plural).not.toContain("cl-coming-version");
+  });
+
+  it("escapes markup in version, area and text", () => {
+    const html = renderComingUp({
+      schema: 1,
+      items: [{ version: "0.19.0", area: "<b>Area</b>", text: '<script>alert(1)</script> & <img src=x onerror=alert(2)>' }],
+    });
+    expect(html).not.toContain("<script");
+    expect(html).not.toContain("<b>Area</b>");
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(html).toContain("&lt;b&gt;Area&lt;/b&gt;");
   });
 });
 

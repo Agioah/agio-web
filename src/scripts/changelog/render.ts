@@ -1,11 +1,12 @@
 // The HTML of the changelog's content: the version index and the versions with their cards and text. Pure functions that return
 // strings: the build writes them into the page (src/pages/changelog.astro, the snapshot), and the Worker writes the same ones
 // into the page it serves (src/worker/changelog.ts). Every text of the content is escaped: the branch is data, never markup.
-// Exports: escapeHtml(text), renderChangelog(entries), fillChangelog(shell, content), CONTENT_TAG.
+// Exports: escapeHtml(text), renderComingUp(comingUp), renderChangelog(entries, comingUp), fillChangelog(shell, content), CONTENT_TAG.
 import { CURSEFORGE_URL } from "../../config/site";
 import type { Block, Run } from "./parse";
 import type { Entry } from "./entries";
 import type { Change, Focus, Shot } from "./pictures";
+import type { ComingUp } from "./validate";
 
 /** The element of the page that holds the content: the Worker replaces what it holds (fillChangelog). */
 export const CONTENT_TAG = "changelog-root";
@@ -95,8 +96,49 @@ function section(entry: Entry, latest: boolean): string {
   return `<section class="wnd cl-ver" id="${entry.id}" aria-labelledby="${titleId}" data-version="${escapeHtml(entry.version)}"><header class="cl-ver-bar"><div class="cl-ver-head"><h2 id="${titleId}">${escapeHtml(entry.version)}</h2><p class="cl-ver-meta">${date}${badge}</p></div><div class="cl-ver-actions"><a class="cl-anchor" href="#${entry.id}" aria-label="Link to version ${escapeHtml(entry.version)}">#</a><button type="button" class="btn quiet" data-copy-link="${entry.id}" hidden>Copy link</button>${download}</div></header><div class="cl-ver-body">${intro}${cards}${sections}</div></section>`;
 }
 
-/** The content of the page: the version index, then the versions, newest first. The first version is the latest. */
-export function renderChangelog(entries: readonly Entry[]): string {
+/** The "Coming up" rollup: closed by default, grouped by version then area in order of appearance. Empty when none exist. */
+export function renderComingUp(comingUp: ComingUp | null | undefined): string {
+  if (!comingUp || comingUp.items.length === 0) return "";
+  const versions = new Map<string, Map<string, string[]>>();
+  for (const item of comingUp.items) {
+    let areas = versions.get(item.version);
+    if (!areas) {
+      areas = new Map();
+      versions.set(item.version, areas);
+    }
+    let texts = areas.get(item.area);
+    if (!texts) {
+      texts = [];
+      areas.set(item.area, texts);
+    }
+    texts.push(item.text);
+  }
+  const count = comingUp.items.length;
+  const countText = count === 1 ? "1 planned change" : `${count} planned changes`;
+  const multiVersion = versions.size > 1;
+  const title = multiVersion
+    ? `Coming up · ${countText}`
+    : `Coming up in ${escapeHtml([...versions.keys()][0] ?? "")} · ${countText}`;
+  const label = `<span class="cl-coming-text"><span>${title}</span><span class="cl-coming-sep" aria-hidden="true">·</span><span class="cl-coming-note">Subject to change</span></span>`;
+  const areaTag = multiVersion ? "h3" : "h2";
+  const body = [...versions.entries()]
+    .map(([version, areas]) => {
+      const groups = [...areas.entries()]
+        .map(
+          ([area, texts]) =>
+            `<div class="cl-coming-group"><${areaTag} class="cl-coming-area">${escapeHtml(area)}</${areaTag}><ul class="cl-coming-list">${texts.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`,
+        )
+        .join("");
+      return multiVersion
+        ? `<section class="cl-coming-ver"><h2 class="cl-coming-version">${escapeHtml(version)}</h2><div class="cl-coming-groups">${groups}</div></section>`
+        : `<div class="cl-coming-groups">${groups}</div>`;
+    })
+    .join("");
+  return `<section class="band cl-coming" aria-labelledby="coming-up-title"><details class="cl-coming-details"><summary class="cl-coming-summary" id="coming-up-title">${label}</summary><div class="cl-coming-body">${body}</div></details></section>`;
+}
+
+/** The content of the page: optional "Coming up" section, the version index, then the versions, newest first. */
+export function renderChangelog(entries: readonly Entry[], comingUp?: ComingUp | null): string {
   const index = entries
     .map(
       (e, i) =>
@@ -104,7 +146,7 @@ export function renderChangelog(entries: readonly Entry[]): string {
     )
     .join("");
   const versions = entries.map((e, i) => section(e, i === 0)).join("");
-  return `<div class="cl-layout band"><nav class="cl-index" aria-label="Versions" data-index><ul>${index}</ul></nav><div class="cl-versions">${versions}</div></div>`;
+  return `${renderComingUp(comingUp)}<div class="cl-layout band"><nav class="cl-index" aria-label="Versions" data-index><ul>${index}</ul></nav><div class="cl-versions">${versions}</div></div>`;
 }
 
 const SLOT = new RegExp(`<${CONTENT_TAG}>[\\s\\S]*?</${CONTENT_TAG}>`);

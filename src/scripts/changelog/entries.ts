@@ -4,12 +4,14 @@
 import { MEDIA_PATH } from "../../config/changelog";
 import { parseChangelog, type Block, type Section } from "./parse";
 import type { Pictures, Shown } from "./pictures";
+import type { ComingUp } from "./validate";
 
-/** The three parts of the content, each already checked: the text as written, the dates, and the cards of each version. */
+/** The parts of the content, each already checked: the text as written, the dates, the cards of each version, and optional planned items. */
 export interface Bundle {
   text: string;
   releases: Record<string, string>;
   pictures: Record<string, Pictures>;
+  comingUp?: ComingUp | null;
 }
 
 /** One version as the page shows it. `changes` are the cards that are not hidden; `media` is the address of its pictures. */

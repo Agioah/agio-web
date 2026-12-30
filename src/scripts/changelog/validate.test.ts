@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { CHANGELOG_LIMITS } from "../../config/changelog";
-import { releasesOf, TEXT_VERSION, textProblems } from "./validate";
+import { COMING_UP_VERSION, comingUpOf, releasesOf, TEXT_VERSION, textProblems } from "./validate";
 
 describe("textProblems", () => {
   it("accepts a text with versions, sections and lists", () => {
@@ -69,5 +69,53 @@ describe("TEXT_VERSION", () => {
     expect(TEXT_VERSION.test("0.18.0-beta1")).toBe(true);
     expect(TEXT_VERSION.test("0.18.1/../x")).toBe(false);
     expect(TEXT_VERSION.test("v0.18.1")).toBe(false);
+  });
+});
+
+describe("COMING_UP_VERSION", () => {
+  it("matches digits and dots only", () => {
+    expect(COMING_UP_VERSION.test("0.19.0")).toBe(true);
+    expect(COMING_UP_VERSION.test("0.19")).toBe(true);
+    expect(COMING_UP_VERSION.test("0.19.0-beta1")).toBe(false);
+    expect(COMING_UP_VERSION.test("v0.19.0")).toBe(false);
+    expect(COMING_UP_VERSION.test("../x")).toBe(false);
+    expect(COMING_UP_VERSION.test(".19.0")).toBe(false);
+    expect(COMING_UP_VERSION.test("0.19.")).toBe(false);
+  });
+});
+
+describe("comingUpOf", () => {
+  const item = (extra: Record<string, unknown> = {}) => ({
+    version: "0.19.0",
+    area: "Auction House",
+    text: "A planned change.",
+    ...extra,
+  });
+
+  it("accepts a valid file", () => {
+    const data = { schema: 1, items: [item()] };
+    expect(comingUpOf(data)).toEqual({ comingUp: data, problems: [] });
+  });
+
+  it("refuses a bad shape or wrong schema", () => {
+    expect(comingUpOf(null).comingUp).toBeNull();
+    expect(comingUpOf([]).comingUp).toBeNull();
+    expect(comingUpOf({ schema: 2, items: [item()] }).comingUp).toBeNull();
+    expect(comingUpOf({ schema: 1, items: "nope" }).comingUp).toBeNull();
+  });
+
+  it("refuses too many items", () => {
+    const items = Array.from({ length: CHANGELOG_LIMITS.comingUpItems + 1 }, () => item());
+    const result = comingUpOf({ schema: 1, items });
+    expect(result.comingUp).toBeNull();
+    expect(result.problems).toHaveLength(1);
+  });
+
+  it("refuses the entire file when one item is bad or too long", () => {
+    expect(comingUpOf({ schema: 1, items: [item(), item({ version: "0.19.0-beta1" })] }).comingUp).toBeNull();
+    expect(comingUpOf({ schema: 1, items: [item(), item({ area: "a".repeat(CHANGELOG_LIMITS.comingUpArea + 1) })] }).comingUp).toBeNull();
+    expect(comingUpOf({ schema: 1, items: [item(), item({ text: "t".repeat(CHANGELOG_LIMITS.comingUpText + 1) })] }).comingUp).toBeNull();
+    expect(comingUpOf({ schema: 1, items: [item(), item({ area: "   " })] }).comingUp).toBeNull();
+    expect(comingUpOf({ schema: 1, items: [item(), item({ text: "bad\nline" })] }).comingUp).toBeNull();
   });
 });
