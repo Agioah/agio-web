@@ -9,13 +9,13 @@ the new content within about five minutes.
 The branch is `changelog` of [`Agioah/agio-addon`](https://github.com/Agioah/agio-addon). Its files sit at the root of the
 branch:
 
-| File               | What it holds                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
-| `CHANGELOG.md`     | The text of every version, one `## <version>` section each, newest first.                              |
-| `releases.json`    | The release date of each version: `{ "0.18.2": "2026-12-27" }`.                                        |
-| `coming-up.json`   | Optional planned items shown above the versions under "Coming up" with a "Subject to change" badge.    |
-| `<version>.json`   | The cards of one version (what changed on screen). Optional: a version without it shows its text only. |
-| `<version>/*.webp` | The pictures that the cards of that version name. They are served by the Worker, not by the site.      |
+| File               | What it holds                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `CHANGELOG.md`     | The text of every version, one `## <version>` section each, newest first.                                      |
+| `releases.json`    | The release date of each version: `{ "0.18.2": "2026-12-27" }`.                                                |
+| `coming-up.json`   | Optional planned items shown in a collapsed "Coming up" rollup above the versions, marked "Subject to change". |
+| `<version>.json`   | The cards of one version (what changed on screen). Optional: a version without it shows its text only.         |
+| `<version>/*.webp` | The pictures that the cards of that version name. They are served by the Worker, not by the site.              |
 
 The site never stores these pictures or this text. The Worker reads them from the branch with no token, and serves them
 from its cache.

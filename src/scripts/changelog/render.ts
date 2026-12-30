@@ -96,7 +96,7 @@ function section(entry: Entry, latest: boolean): string {
   return `<section class="wnd cl-ver" id="${entry.id}" aria-labelledby="${titleId}" data-version="${escapeHtml(entry.version)}"><header class="cl-ver-bar"><div class="cl-ver-head"><h2 id="${titleId}">${escapeHtml(entry.version)}</h2><p class="cl-ver-meta">${date}${badge}</p></div><div class="cl-ver-actions"><a class="cl-anchor" href="#${entry.id}" aria-label="Link to version ${escapeHtml(entry.version)}">#</a><button type="button" class="btn quiet" data-copy-link="${entry.id}" hidden>Copy link</button>${download}</div></header><div class="cl-ver-body">${intro}${cards}${sections}</div></section>`;
 }
 
-/** The "Coming up" section: planned items grouped by version, then area, in order of appearance. Empty when none exist. */
+/** The "Coming up" rollup: closed by default, grouped by version then area in order of appearance. Empty when none exist. */
 export function renderComingUp(comingUp: ComingUp | null | undefined): string {
   if (!comingUp || comingUp.items.length === 0) return "";
   const versions = new Map<string, Map<string, string[]>>();
@@ -113,18 +113,28 @@ export function renderComingUp(comingUp: ComingUp | null | undefined): string {
     }
     texts.push(item.text);
   }
+  const count = comingUp.items.length;
+  const countText = count === 1 ? "1 planned change" : `${count} planned changes`;
+  const multiVersion = versions.size > 1;
+  const title = multiVersion
+    ? `Coming up · ${countText}`
+    : `Coming up in ${escapeHtml([...versions.keys()][0] ?? "")} · ${countText}`;
+  const label = `<span class="cl-coming-text"><span>${title}</span><span class="cl-coming-sep" aria-hidden="true">·</span><span class="cl-coming-note">Subject to change</span></span>`;
+  const areaTag = multiVersion ? "h3" : "h2";
   const body = [...versions.entries()]
     .map(([version, areas]) => {
       const groups = [...areas.entries()]
         .map(
           ([area, texts]) =>
-            `<div class="cl-coming-group"><h4 class="cl-area">${escapeHtml(area)}</h4><ul class="cl-list">${texts.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`,
+            `<div class="cl-coming-group"><${areaTag} class="cl-coming-area">${escapeHtml(area)}</${areaTag}><ul class="cl-coming-list">${texts.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`,
         )
         .join("");
-      return `<section class="cl-sec"><h3>${escapeHtml(version)}</h3><div class="cl-coming-groups">${groups}</div></section>`;
+      return multiVersion
+        ? `<section class="cl-coming-ver"><h2 class="cl-coming-version">${escapeHtml(version)}</h2><div class="cl-coming-groups">${groups}</div></section>`
+        : `<div class="cl-coming-groups">${groups}</div>`;
     })
     .join("");
-  return `<section class="band cl-coming" aria-labelledby="coming-up-title"><div class="wnd cl-ver cl-coming-card"><header class="cl-ver-bar"><div class="cl-ver-head"><h2 id="coming-up-title">Coming up</h2><p class="cl-ver-meta"><span class="cl-badge cl-badge-planned">Subject to change</span></p></div></header><div class="cl-ver-body">${body}</div></div></section>`;
+  return `<section class="band cl-coming" aria-labelledby="coming-up-title"><details class="cl-coming-details"><summary class="cl-coming-summary" id="coming-up-title">${label}</summary><div class="cl-coming-body">${body}</div></details></section>`;
 }
 
 /** The content of the page: optional "Coming up" section, the version index, then the versions, newest first. */

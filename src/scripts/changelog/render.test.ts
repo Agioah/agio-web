@@ -126,7 +126,7 @@ describe("renderComingUp", () => {
     expect(renderComingUp({ schema: 1, items: [] })).toBe("");
   });
 
-  it("renders above the versions list, grouped by version then area, with the Subject to change badge", () => {
+  it("renders a closed details rollup above the versions list for multiple versions, with version headings", () => {
     const html = renderChangelog(buildEntries(bundle(TEXT)), {
       schema: 1,
       items: [
@@ -138,10 +138,38 @@ describe("renderComingUp", () => {
     });
     expect(html.indexOf("Coming up")).toBeGreaterThan(-1);
     expect(html.indexOf("Coming up")).toBeLessThan(html.indexOf('class="cl-layout band"'));
+    expect(html).toContain('<details class="cl-coming-details">');
+    expect(html).not.toContain("<details class=\"cl-coming-details\" open");
+    expect(html).toContain('id="coming-up-title"><span class="cl-coming-text"><span>Coming up · 4 planned changes</span>');
     expect(html).toContain("Subject to change");
+    expect(html).toContain('<h2 class="cl-coming-version">0.19.0</h2>');
+    expect(html).toContain('<h2 class="cl-coming-version">0.20.0</h2>');
+    expect(html).toContain('<h3 class="cl-coming-area">Auction House</h3>');
     expect(html.split("Auction House").length - 1).toBe(1);
     expect(html.indexOf("0.19.0")).toBeLessThan(html.indexOf("0.20.0"));
     expect(html).not.toMatch(/\sstyle=/);
+  });
+
+  it("names the single version in the summary, uses singular for one change, and omits the version heading", () => {
+    const single = renderComingUp({
+      schema: 1,
+      items: [{ version: "0.19.0", area: "Prices", text: "Only item." }],
+    });
+    expect(single).toContain("<span>Coming up in 0.19.0 · 1 planned change</span>");
+    expect(single).toContain("Subject to change");
+    expect(single).not.toContain("cl-coming-version");
+    expect(single).toContain('<h2 class="cl-coming-area">Prices</h2>');
+
+    const plural = renderComingUp({
+      schema: 1,
+      items: [
+        { version: "0.19.0", area: "Prices", text: "First item." },
+        { version: "0.19.0", area: "Deals", text: "Second item." },
+      ],
+    });
+    expect(plural).toContain("<span>Coming up in 0.19.0 · 2 planned changes</span>");
+    expect(plural).toContain("Subject to change");
+    expect(plural).not.toContain("cl-coming-version");
   });
 
   it("escapes markup in version, area and text", () => {
