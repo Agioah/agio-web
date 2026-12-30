@@ -6,6 +6,7 @@ import { copy } from "@/scripts/lib/dom";
 import { saveChoice } from "@/scripts/app/choice";
 import { changelogTarget } from "./language";
 import { clampSplit, splitFromPointer, splitOf } from "./compare";
+import { defaultActiveId, nextActiveId } from "./index-state";
 
 const LIST = "#lang";
 
@@ -123,26 +124,52 @@ function copyLinks(): void {
   }
 }
 
-/** The index chip of the version in view is marked; without IntersectionObserver the index has no mark. */
+/** The index chip of the version in view is marked; Latest is marked by default, Upcoming only by hash or click. */
 function indexHighlight(): void {
-  if (typeof IntersectionObserver === "undefined") return;
   const chips = new Map(
     [...document.querySelectorAll<HTMLAnchorElement>("[data-index] a")].map((a) => [a.hash.slice(1), a]),
   );
+  if (chips.size === 0) return;
+  const upcomingIds = [...document.querySelectorAll<HTMLElement>(".cl-ver[data-upcoming]")].map((s) => s.id);
+  const publishedSections = [...document.querySelectorAll<HTMLElement>(".cl-ver[data-version]")];
+  const publishedIds = publishedSections.map((s) => s.id);
+
+  let current: string | null = null;
+  let pinnedUpcoming = false;
+  const setCurrent = (id: string | null): void => {
+    current = id;
+    pinnedUpcoming = id !== null && upcomingIds.includes(id);
+    for (const [chipId, chip] of chips) {
+      if (chipId === id) chip.setAttribute("aria-current", "true");
+      else chip.removeAttribute("aria-current");
+    }
+  };
+
+  setCurrent(defaultActiveId(location.hash, upcomingIds, publishedIds));
+  for (const [id, chip] of chips) chip.addEventListener("click", () => setCurrent(id));
+  window.addEventListener("hashchange", () => {
+    const next = defaultActiveId(location.hash, upcomingIds, publishedIds);
+    if (next !== null) setCurrent(next);
+  });
+  const unpin = (): void => {
+    pinnedUpcoming = false;
+  };
+  window.addEventListener("wheel", unpin, { passive: true });
+  window.addEventListener("touchmove", unpin, { passive: true });
+  window.addEventListener("keydown", (event) => {
+    if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) unpin();
+  });
+
+  if (typeof IntersectionObserver === "undefined") return;
   const observer = new IntersectionObserver(
     (entries) => {
-      for (const entry of entries) {
-        const chip = chips.get(entry.target.id);
-        if (!chip) continue;
-        if (entry.isIntersecting) {
-          for (const other of chips.values()) other.removeAttribute("aria-current");
-          chip.setAttribute("aria-current", "true");
-        }
-      }
+      const intersecting = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target.id);
+      const next = nextActiveId(current, intersecting, pinnedUpcoming, upcomingIds);
+      if (next !== current) setCurrent(next);
     },
     { rootMargin: "-20% 0px -70% 0px" },
   );
-  for (const section of document.querySelectorAll<HTMLElement>(".cl-ver")) observer.observe(section);
+  for (const section of publishedSections) observer.observe(section);
 }
 
 /** The header's height is a custom property, so the version index sticks just under the header on every width. */
