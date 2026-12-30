@@ -43,14 +43,16 @@ describe("the snapshot in src/data/changelog", () => {
     expect(fromWorker).toBe(`<main><${CONTENT_TAG}>${snapshotHtml()}</${CONTENT_TAG}></main>`);
   });
 
-  it("loads the sample coming-up.json and renders it above the versions", () => {
+  it("loads the sample coming-up.json and renders an open Upcoming box above the versions", () => {
     const bundle = snapshotBundle();
     expect(bundle.comingUp?.schema).toBe(1);
     expect(bundle.comingUp?.items).toHaveLength(9);
     const html = snapshotHtml();
-    expect(html).toContain("Coming up");
+    expect(html).toContain("Coming up in 0.19.0");
     expect(html).toContain("Subject to change");
-    expect(html.indexOf("Coming up")).toBeLessThan(html.indexOf('id="v0-18-1"'));
+    expect(html).toContain('<span class="cl-upcoming">Upcoming</span>');
+    expect(html).not.toContain("<details");
+    expect(html.indexOf('id="upcoming-0-19-0"')).toBeLessThan(html.indexOf('id="v0-18-1"'));
   });
 
   it("points its pictures at the Worker's media folder, never at the public folder", () => {

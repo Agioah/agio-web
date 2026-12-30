@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { CURSEFORGE_URL } from "../../config/site";
 import { buildEntries, type Bundle } from "./entries";
 import type { Change, Pictures } from "./pictures";
-import { CONTENT_TAG, escapeHtml, fillChangelog, renderChangelog, renderComingUp } from "./render";
+import { CONTENT_TAG, escapeHtml, fillChangelog, renderChangelog, renderComingUp, upcomingAnchorOf } from "./render";
 
 const shot = (src: string) => ({ src, width: 800, height: 600 });
 const changed = (id: string, extra: Partial<Change> = {}): Change => ({
@@ -42,16 +42,17 @@ describe("renderChangelog", () => {
     expect(html.split(CURSEFORGE_URL).length - 1).toBe(1);
   });
 
-  it("writes a changed card with two pictures on the media folder, lazy and sized", () => {
+  it("writes a changed card with title first, area and status beneath, and two pictures on the media folder", () => {
     const html = renderChangelog(
       buildEntries(bundle(TEXT, { "0.18.1": { version: "0.18.1", previous: "0.18.0", rev: "r1", changes: [changed("window")] } })),
     );
+    expect(html).toContain('<h4>Window window</h4><div class="cl-card-meta"><span class="cl-area">Interface</span><span class="cl-badge cl-badge-changed">Changed</span></div>');
+    expect(html).toContain('<div class="cl-shots-head"><h3>What changed on screen</h3><p class="cl-note">Before: 0.18.0. After: 0.18.1.</p></div>');
     expect(html).toContain('<div class="cl-ba" data-ba>');
     expect(html).toContain('src="/changelog/media/0.18.1/window-before.webp?v=r1" width="800" height="600" loading="lazy" decoding="async" draggable="false"');
     expect(html).toContain('src="/changelog/media/0.18.1/window-after.webp?v=r1"');
     expect(html).toContain('<label class="cl-ba-control" data-ba-control hidden>');
     expect(html).toContain('<input type="range" min="0" max="100" step="0.5" value="50" data-split>');
-    expect(html).toContain("Before: 0.18.0. After: 0.18.1.");
   });
 
   it("writes a new card with one picture and no divider", () => {
@@ -126,7 +127,12 @@ describe("renderComingUp", () => {
     expect(renderComingUp({ schema: 1, items: [] })).toBe("");
   });
 
-  it("renders a closed details rollup above the versions list for multiple versions, with version headings", () => {
+  it("builds upcoming anchors that never collide with published version anchors", () => {
+    expect(upcomingAnchorOf("0.19.0")).toBe("upcoming-0-19-0");
+    expect(upcomingAnchorOf("0.18.1")).not.toBe("v0-18-1");
+  });
+
+  it("renders one open window box and one index entry per planned version, above the published versions", () => {
     const html = renderChangelog(buildEntries(bundle(TEXT)), {
       schema: 1,
       items: [
@@ -136,40 +142,37 @@ describe("renderComingUp", () => {
         { version: "0.20.0", area: "Professions", text: "Later item." },
       ],
     });
-    expect(html.indexOf("Coming up")).toBeGreaterThan(-1);
-    expect(html.indexOf("Coming up")).toBeLessThan(html.indexOf('class="cl-layout band"'));
-    expect(html).toContain('<details class="cl-coming-details">');
-    expect(html).not.toContain("<details class=\"cl-coming-details\" open");
-    expect(html).toContain('id="coming-up-title"><span class="cl-coming-text"><span>Coming up · 4 planned changes</span>');
-    expect(html).toContain("Subject to change");
-    expect(html).toContain('<h2 class="cl-coming-version">0.19.0</h2>');
-    expect(html).toContain('<h2 class="cl-coming-version">0.20.0</h2>');
+    expect(html).not.toContain("<details");
+    expect(html).toContain('<li><a href="#upcoming-0-19-0"><span>0.19.0</span> <span class="cl-upcoming">Upcoming</span></a></li>');
+    expect(html).toContain('<li><a href="#upcoming-0-20-0"><span>0.20.0</span> <span class="cl-upcoming">Upcoming</span></a></li>');
+    expect(html).toContain('<li><a href="#v0-18-1"><span>0.18.1</span><span class="cl-latest">Latest</span></a></li>');
+    expect(html.indexOf('href="#upcoming-0-19-0"')).toBeLessThan(html.indexOf('href="#upcoming-0-20-0"'));
+    expect(html.indexOf('href="#upcoming-0-20-0"')).toBeLessThan(html.indexOf('href="#v0-18-1"'));
+    expect(html.indexOf('id="upcoming-0-19-0"')).toBeLessThan(html.indexOf('id="upcoming-0-20-0"'));
+    expect(html.indexOf('id="upcoming-0-20-0"')).toBeLessThan(html.indexOf('id="v0-18-1"'));
+    expect(html.indexOf('class="cl-versions"')).toBeLessThan(html.indexOf('id="upcoming-0-19-0"'));
+    expect(html).toContain('<section class="wnd cl-ver cl-coming" id="upcoming-0-19-0" aria-labelledby="upcoming-0-19-0-title" data-upcoming="0.19.0">');
+    expect(html).toContain('<h2 id="upcoming-0-19-0-title">Coming up in 0.19.0</h2><p class="cl-ver-meta"><span>Subject to change</span><span class="cl-upcoming">Upcoming</span></p>');
+    expect(html).toContain('<h2 id="upcoming-0-20-0-title">Coming up in 0.20.0</h2>');
     expect(html).toContain('<h3 class="cl-coming-area">Auction House</h3>');
     expect(html.split("Auction House").length - 1).toBe(1);
-    expect(html.indexOf("0.19.0")).toBeLessThan(html.indexOf("0.20.0"));
+    expect(html.split(CURSEFORGE_URL).length - 1).toBe(1);
+    expect(html).not.toContain('data-copy-link="upcoming-0-19-0"');
     expect(html).not.toMatch(/\sstyle=/);
   });
 
-  it("names the single version in the summary, uses singular for one change, and omits the version heading", () => {
+  it("renders a single planned version box without CurseForge or copy link controls", () => {
     const single = renderComingUp({
       schema: 1,
       items: [{ version: "0.19.0", area: "Prices", text: "Only item." }],
     });
-    expect(single).toContain("<span>Coming up in 0.19.0 · 1 planned change</span>");
-    expect(single).toContain("Subject to change");
-    expect(single).not.toContain("cl-coming-version");
-    expect(single).toContain('<h2 class="cl-coming-area">Prices</h2>');
-
-    const plural = renderComingUp({
-      schema: 1,
-      items: [
-        { version: "0.19.0", area: "Prices", text: "First item." },
-        { version: "0.19.0", area: "Deals", text: "Second item." },
-      ],
-    });
-    expect(plural).toContain("<span>Coming up in 0.19.0 · 2 planned changes</span>");
-    expect(plural).toContain("Subject to change");
-    expect(plural).not.toContain("cl-coming-version");
+    expect(single).toContain('<h2 id="upcoming-0-19-0-title">Coming up in 0.19.0</h2>');
+    expect(single).toContain("<span>Subject to change</span>");
+    expect(single).toContain('<span class="cl-upcoming">Upcoming</span>');
+    expect(single).toContain('<h3 class="cl-coming-area">Prices</h3>');
+    expect(single).not.toContain("<details");
+    expect(single).not.toContain("data-copy-link");
+    expect(single).not.toContain(CURSEFORGE_URL);
   });
 
   it("escapes markup in version, area and text", () => {

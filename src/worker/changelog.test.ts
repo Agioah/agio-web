@@ -347,16 +347,28 @@ describe("the content from the branch", () => {
     await j.done();
   });
 
-  it("renders coming-up.json above the versions when valid", async () => {
-    const { src } = makeSource(files({ "coming-up.json": COMING_UP }));
-    const j = jobs();
-    const response = await servePage(pageRequest(), src, assets, j.waitUntil);
+  it("renders coming-up.json as an open Upcoming box and index entry above the versions, also from cache", async () => {
+    const { src, calls } = makeSource(files({ "coming-up.json": COMING_UP }));
+    const first = jobs();
+    const response = await servePage(pageRequest(), src, assets, first.waitUntil);
     const html = await response.text();
-    expect(html).toContain("Coming up");
+    expect(html).toContain('id="upcoming-0-19-0"');
+    expect(html).toContain("Coming up in 0.19.0");
     expect(html).toContain("Subject to change");
     expect(html).toContain("A clear message when the game is busy.");
-    expect(html.indexOf("Coming up")).toBeLessThan(html.indexOf('id="v0-18-1"'));
-    await j.done();
+    expect(html).toContain('<li><a href="#upcoming-0-19-0"><span>0.19.0</span> <span class="cl-upcoming">Upcoming</span></a></li>');
+    expect(html).not.toContain("<details");
+    expect(html.indexOf('id="upcoming-0-19-0"')).toBeLessThan(html.indexOf('id="v0-18-1"'));
+    await first.done();
+
+    const downloads = calls.length;
+    clock += 60_000;
+    const cached = jobs();
+    const second = await servePage(pageRequest(), src, assets, cached.waitUntil);
+    const cachedHtml = await second.text();
+    expect(calls.length).toBe(downloads);
+    expect(cachedHtml).toContain('id="upcoming-0-19-0"');
+    expect(cachedHtml).toContain("Coming up in 0.19.0");
   });
 
   it("hides the Coming up section when coming-up.json is missing, leaving the rest unchanged", async () => {
